@@ -9,8 +9,14 @@ const BOTTOM_COLUMN_BY_HOLD: Readonly<Record<number, string>> = { 1: 'K', 2: 'I'
  * (see the layout comment in src/services/ImportService.ts) from the Appendix C
  * values in src/fixtures/kavkaz-iv.ts. Plain values only — no formula cells.
  * `appendix-c-load-plan.xlsx` is this workbook written by scripts/generate-import-fixture.ts.
+ *
+ * `formulas: true` builds the variant the operators' file really has: the hold volume (Q),
+ * the remain (R, row 27) and the bottom-table Loaded / Discharged cells carry a formula with
+ * its cached result. The formula text is a stand-in; only the cached result is the fixture value.
  */
-export function buildLoadPlanWorkbook(): ExcelJS.Workbook {
+export function buildLoadPlanWorkbook(opts: { formulas?: boolean } = {}): ExcelJS.Workbook {
+  const computed = (formula: string, result: number): ExcelJS.CellValue => (opts.formulas ? { formula, result } : result);
+
   const wb = new ExcelJS.Workbook();
   wb.creator = 'scripts/generate-import-fixture.ts';
   wb.created = new Date('2026-01-01T00:00:00Z');
@@ -29,15 +35,15 @@ export function buildLoadPlanWorkbook(): ExcelJS.Workbook {
     const row = 4 + i;
     ws.getCell(`O${row}`).value = h.sf;
     ws.getCell(`P${row}`).value = h.hold_no;
-    ws.getCell(`Q${row}`).value = h.volume_m3;
-    ws.getCell(`R${row}`).value = h.expected.remain_tons;
+    ws.getCell(`Q${row}`).value = computed(`ROUND(${h.volume_m3},1)`, h.volume_m3);
     ws.getCell(`T${row}`).value = h.cargo;
 
     const col = BOTTOM_COLUMN_BY_HOLD[h.hold_no];
     if (!col) throw new Error(`no bottom-table column for hold ${h.hold_no}`);
-    ws.getCell(`${col}25`).value = h.loaded_tons;
-    ws.getCell(`${col}26`).value = h.discharged_tons;
-    ws.getCell(`${col}27`).value = h.expected.remain_tons;
+    ws.getCell(`R${row}`).value = computed(`${col}27`, h.expected.remain_tons);
+    ws.getCell(`${col}25`).value = computed(`SUM(${col}12:${col}24)`, h.loaded_tons);
+    ws.getCell(`${col}26`).value = computed(`SUM(OGV!F2:F99)`, h.discharged_tons);
+    ws.getCell(`${col}27`).value = computed(`${col}25-${col}26`, h.expected.remain_tons);
   });
 
   wb.addWorksheet('OGV');

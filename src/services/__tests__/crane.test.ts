@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   averageOfIncluded,
   CraneShiftService,
@@ -7,6 +7,9 @@ import {
   workingOn,
   type CraneMode,
 } from '../CraneShiftService';
+import { KAVKAZ_IV_TOTALS } from '../../fixtures/kavkaz-iv';
+import { seedKavkazDemo } from '../../seedDemo';
+import { CalculationService } from '../CalculationService';
 import { CargoLotService } from '../CargoLotService';
 import { isAppError } from '../errors';
 import { OgvService } from '../OgvService';
@@ -237,6 +240,137 @@ describe('CraneShiftService', () => {
       ['2026-05-01', 1177, 1],
       ['2026-05-02', 824, 1],
     ]);
+  });
+});
+
+describe('CraneShiftService on the demo voyage (S-8, S-17)', () => {
+  let db: NodeDb;
+  let svc: CraneShiftService;
+  let voyageId: string;
+  let c1: string;
+  let c2: string;
+  const crane = (n: 1 | 2): string => (n === 1 ? c1 : c2);
+  const shiftRowCount = async (): Promise<number> =>
+    (await db.select<{ n: number }>(`SELECT COUNT(*) AS n FROM crane_shift_records`))[0]!.n;
+
+  beforeEach(async () => {
+    db = await openTestDb();
+    voyageId = (await seedKavkazDemo(db)).voyage_id;
+    const cranes = await db.select<{ id: string; name: string }>(`SELECT id, name FROM cranes`);
+    c1 = cranes.find((c) => c.name === 'CRANE # 1')!.id;
+    c2 = cranes.find((c) => c.name === 'CRANE # 2')!.id;
+    svc = new CraneShiftService(db);
+  });
+
+  afterEach(() => db.close());
+
+  it('S-8: a recorded shift leaves hold remainders and layers unchanged', async () => {
+    const calc = new CalculationService(db);
+    const remains = async () => (await calc.calculate(voyageId)).holds.map((h) => [h.hold_no, h.remain_tons, h.discharged_tons]);
+    const layers = () => db.select(`SELECT * FROM cargo_layers ORDER BY id`);
+    const remainsBefore = await remains();
+    const layersBefore = await layers();
+    expect(remainsBefore).toHaveLength(5);
+
+    const rows = await svc.recordShift({
+      voyage_id: voyageId,
+      shift_date: '2026-05-02',
+      entries: SHIFT.map((s) => ({ crane_id: crane(s.crane), mode: s.mode, scale_tons: s.scale })),
+    });
+    expect(rows).toHaveLength(8);
+    const totals = await svc.totals(voyageId, '2026-05-02');
+    expect(totals.scale_tons).toBeCloseTo(8835, 3);
+    expect(totals.corrected_tons).toBeCloseTo(8405.971, 3);
+    expect(totals.delta_tons).toBeCloseTo(-429.029, 3);
+
+    expect(await remains()).toEqual(remainsBefore);
+    expect(await layers()).toEqual(layersBefore);
+    expect((await calc.calculate(voyageId)).totals.on_board).toBeCloseTo(KAVKAZ_IV_TOTALS.on_board, 3);
+  });
+
+  it('S-8: a shift dated 2025-10-18, a day before the «ПРЯМОЙ ВАРИАНТ» working value 1.130 takes effect, is rejected whole', async () => {
+    const entries = [
+      { crane_id: c1, mode: 'into_own_starboard' as const, scale_tons: 1269 },
+      { crane_id: c1, mode: 'direct' as const, scale_tons: 2154 },
+    ];
+    const before = await shiftRowCount();
+
+    const err = await svc.recordShift({ voyage_id: voyageId, shift_date: '2025-10-18', entries }).catch((e: unknown) => e);
+    expect(isAppError(err) && [err.code, err.params]).toEqual(['crane.no_coefficient', { mode: 'direct', date: '2025-10-18' }]);
+    expect(await svc.listShiftRecords(voyageId, '2025-10-18')).toEqual([]);
+    expect(await shiftRowCount()).toBe(before);
+
+    const rows = await svc.recordShift({ voyage_id: voyageId, shift_date: '2025-10-19', entries });
+    expect(rows).toHaveLength(2);
+    const direct = rows.find((r) => r.mode === 'direct')!;
+    expect(direct.coefficient).toBe(1.13);
+    expect(direct.corrected_tons).toBeCloseTo(1906.195, 3);
+  });
+
+  it('S-8: a negative scale weight is rejected and nothing is written', async () => {
+    const before = await shiftRowCount();
+    await expect(
+      svc.recordShift({
+        voyage_id: voyageId,
+        shift_date: '2026-05-02',
+        entries: [
+          { crane_id: c1, mode: 'into_own_starboard', scale_tons: 1269 },
+          { crane_id: c1, mode: 'direct', scale_tons: -2154 },
+        ],
+      }),
+    ).rejects.toThrow(/scale_tons must be > 0/);
+    expect(await shiftRowCount()).toBe(before);
+  });
+
+  it('S-8: the shift is one batch — a line that fails mid-batch leaves no shift row and no audit row', async () => {
+    const auditRows = async (): Promise<number> =>
+      (await db.select<{ n: number }>(`SELECT COUNT(*) AS n FROM audit_log WHERE entity_type = 'crane_shift_records'`))[0]!.n;
+    const before = [await shiftRowCount(), await auditRows()];
+    const batch = vi.spyOn(db, 'executeBatch');
+
+    await expect(
+      svc.recordShift({
+        voyage_id: voyageId,
+        shift_date: '2026-05-02',
+        entries: [
+          { crane_id: c1, mode: 'direct', scale_tons: 2154 },
+          { crane_id: c2, mode: 'direct', scale_tons: 610, operation_id: 'no-such-operation' },
+        ],
+      }),
+    ).rejects.toThrow(/FOREIGN KEY/);
+
+    expect(batch).toHaveBeenCalledOnce();
+    expect(batch.mock.calls[0]![0]).toHaveLength(2);
+    expect(await svc.listShiftRecords(voyageId, '2026-05-02')).toEqual([]);
+    expect([await shiftRowCount(), await auditRows()]).toEqual(before);
+  });
+
+  it('S-17: the average over included measurements is 1.116, a new measurement recalculates it; working history and past shifts stay', async () => {
+    const measurements = await svc.listMeasurements({ crane_id: c1, mode: 'direct' });
+    expect(measurements).toHaveLength(6);
+    expect(measurements.filter((m) => m.excluded).map((m) => [m.vessel_name, m.coefficient])).toEqual([['IVAN VIKULOV', 1.39]]);
+    expect(await svc.averageIncluded(c1, 'direct')).toBeCloseTo(1.116, 3);
+    const working = await svc.listWorkingCoefficients({ crane_id: c1, mode: 'direct' });
+    expect(working.map((w) => [w.coefficient, w.valid_from])).toEqual([[1.13, '2025-10-19']]);
+    const shiftBefore = await svc.listShiftRecords(voyageId);
+    expect(shiftBefore).toHaveLength(8);
+
+    await svc.addMeasurement({ crane_id: c1, mode: 'direct', vessel_name: 'ALISA V', measured_on: '2026-05-02', coefficient: 1.13 });
+
+    expect(await svc.listMeasurements({ crane_id: c1, mode: 'direct' })).toHaveLength(7);
+    // (1.07 + 1.1 + 1.1 + 1.178 + 1.13 + 1.13) / 6
+    expect(await svc.averageIncluded(c1, 'direct')).toBeCloseTo(1.118, 3);
+    expect(await svc.listWorkingCoefficients({ crane_id: c1, mode: 'direct' })).toEqual(working);
+    expect((await svc.workingCoefficient(c1, 'direct', '2026-05-02')).coefficient).toBe(1.13);
+    expect(await svc.listShiftRecords(voyageId)).toEqual(shiftBefore);
+  });
+
+  it('S-17: a measurement with a negative coefficient is rejected and not stored', async () => {
+    await expect(
+      svc.addMeasurement({ crane_id: c1, mode: 'direct', vessel_name: 'ALISA V', measured_on: '2026-05-02', coefficient: -1.13 }),
+    ).rejects.toThrow(/coefficient must be > 0/);
+    expect(await svc.listMeasurements({ crane_id: c1, mode: 'direct' })).toHaveLength(6);
+    expect(await svc.averageIncluded(c1, 'direct')).toBeCloseTo(1.116, 3);
   });
 });
 

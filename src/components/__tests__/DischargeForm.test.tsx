@@ -121,6 +121,65 @@ describe('DischargeForm (D6 on the UI: a short hold is reported in the interface
     expect(await db.select(`SELECT id FROM operations`)).toEqual([]);
   });
 
+  it('S-4: with hold 3 picked the dialog shows its cargo SFM and 4 002.000 t; 1177 t previews the write-off down to 2 825.000', async () => {
+    const { voyageId, holdIdByNo } = await seedEndOfS3(db);
+    const user = userEvent.setup();
+    await renderForm(db, voyageId, holdIdByNo.get(3)!);
+
+    const picked = screen.getByTestId('discharge-hold-3');
+    expect(picked.textContent).toBe('№3 · SFM');
+    expect(picked.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('discharge-hold-5').getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByTestId('discharge-available').textContent).toContain('4 002.000');
+
+    await user.type(screen.getByTestId('discharge-tons'), '1177');
+    const row = await screen.findByTestId('discharge-preview-row-1');
+    expect(row.textContent).toContain('BARGE 3');
+    expect(row.querySelector('.discharge-cargo')?.textContent).toBe('SFM');
+    expect(row.textContent).toContain('4 002.000');
+    expect(row.textContent).toContain('−1 177.000');
+    expect(row.textContent).toContain('2 825.000');
+    expect(screen.getByTestId('discharge-after-remain').textContent).toContain('2 825.000');
+    expect(screen.getByTestId('discharge-submit')).toBeEnabled();
+  });
+
+  it('S-4: SF and cargo are not editable — the dialog has no control for either, and a discharge leaves both as they were', async () => {
+    const { voyageId, holdIdByNo } = await seedEndOfS3(db);
+    const holdId = holdIdByNo.get(3)!;
+    const holdParams = () =>
+      db.select<{ sf: number; cargo: string }>(
+        `SELECT p.sf, c.name AS cargo FROM hold_cargo_parameters p JOIN cargoes c ON c.id = p.cargo_id
+          WHERE p.voyage_id = ? AND p.hold_id = ?`,
+        [voyageId, holdId],
+      );
+    const lots = () =>
+      db.select<{ sf: number; cargo: string }>(
+        `SELECT l.sf, c.name AS cargo FROM cargo_lots l JOIN cargoes c ON c.id = l.cargo_id WHERE l.hold_id = ?`,
+        [holdId],
+      );
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    await renderForm(db, voyageId, holdId, { onClose });
+
+    // Everything the operator can type into or choose from: tons, date, time, note. Nothing for SF or cargo.
+    const controls = Array.from(
+      screen.getByTestId('discharge-dialog').querySelectorAll<HTMLElement>('input, select, textarea'),
+    ).map((el) => el.dataset.testid);
+    expect(controls).toEqual(['discharge-tons', 'discharge-date', 'discharge-time', 'discharge-description']);
+    // The cargo is a label on the hold picker and on the layer, not a field.
+    expect(screen.getByTestId('discharge-hold-3').tagName).toBe('BUTTON');
+
+    await user.type(screen.getByTestId('discharge-tons'), '1177');
+    await screen.findByTestId('discharge-preview-row-1');
+    expect(screen.getByTestId('discharge-preview-row-1').querySelector('input, select, textarea')).toBeNull();
+    await user.click(screen.getByTestId('discharge-submit'));
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+
+    expect(await layersOf(db, holdId)).toEqual([{ load_sequence: 1, remaining_tons: 2825 }]);
+    expect(await holdParams()).toEqual([{ sf: 1.44, cargo: 'SFM' }]);
+    expect(await lots()).toEqual([{ sf: 1.44, cargo: 'SFM' }]);
+  });
+
   it('the hold shrinks between preview and submit → the service error in Russian, nothing written', async () => {
     const { voyageId, holdIdByNo } = await seedEndOfS3(db);
     const holdId = holdIdByNo.get(3)!;

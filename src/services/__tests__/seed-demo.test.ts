@@ -1,11 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { deriveTimeSheetMilestones } from '../../calc/laytime';
+import { dailyDischargeTotals } from '../../calc/time';
 import { KAVKAZ_IV_HOLDS, KAVKAZ_IV_TOTALS } from '../../fixtures/kavkaz-iv';
-import { DEMO_LOTS, DEMO_SOF } from '../../fixtures/kavkaz-iv-demo';
+import { DEMO_LOADING_PORT, DEMO_LOTS, DEMO_SOF, DEMO_TIME_SHEET, DEMO_VESSEL } from '../../fixtures/kavkaz-iv-demo';
 import { seedKavkazDemo } from '../../seedDemo';
 import { CalculationService } from '../CalculationService';
 import { CraneShiftService } from '../CraneShiftService';
 import type { NodeDb } from '../db-node';
-import { listLayers } from '../DischargeHistory';
+import { listDischargeHistory, listLayers } from '../DischargeHistory';
+import { SofService } from '../SofService';
+import { SofTimeSheetService } from '../SofTimeSheetService';
 import { openTestDb } from './helpers';
 
 describe('seedKavkazDemo — demo voyage from the real working file', () => {
@@ -94,5 +98,43 @@ describe('seedKavkazDemo — demo voyage from the real working file', () => {
       await seedKavkazDemo(db);
       expect((await db.select<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`))[0]!.n, table).toBe(before);
     }
+  });
+
+  it('S-18: the stored journal — 80 events of 19.04–01.05.2026 — gives the header «berthed» 01.05 04:00 and «loading commenced» 19.04 14:25', async () => {
+    const events = await new SofService(db).list(voyageId);
+    expect(events).toHaveLength(80);
+    expect([events[0]!.event_date, events[events.length - 1]!.event_date]).toEqual(['2026-04-19', '2026-05-01']);
+
+    const m = deriveTimeSheetMilestones(events);
+    expect(m.berthed).toEqual({ date: '2026-05-01', time: '04:00' });
+    expect(m.loading_commenced).toEqual({ date: '2026-04-19', time: '14:25' });
+  });
+
+  it('S-18: 01.05.2026 — Disch 24hrs 2001.000 and Total disch 2001.000 from the discharges of 1177 and 824 t of that day', async () => {
+    const ops = await listDischargeHistory(db, voyageId);
+    expect(ops.map((o) => [o.event_date, o.tons]).sort()).toEqual([['2026-05-01', 1177], ['2026-05-01', 824]]);
+
+    const days = dailyDischargeTotals(ops);
+    expect(days).toHaveLength(1);
+    expect(days[0]!.date).toBe('2026-05-01');
+    expect(days[0]!.tons).toBeCloseTo(2001, 3);
+    expect(days[0]!.total).toBeCloseTo(2001, 3);
+  });
+
+  it('S-18: the header data of the voyage — vessel, owner, port; shipping company and Charter Party saved, Bill of discharge weight not filled', async () => {
+    const [ref] = await db.select<{ vessel: string; owner: string | null; port: string | null }>(
+      `SELECT ve.name AS vessel, ve.owner AS owner, p.name AS port
+         FROM voyages v JOIN vessels ve ON ve.id = v.vessel_id LEFT JOIN ports p ON p.id = v.loading_port_id
+        WHERE v.id = ?`,
+      [voyageId],
+    );
+    expect(ref).toEqual({ vessel: DEMO_VESSEL.name, owner: DEMO_VESSEL.owner, port: DEMO_LOADING_PORT });
+
+    expect(await new SofTimeSheetService(db).get(voyageId)).toMatchObject({
+      shipping_company: DEMO_TIME_SHEET.shipping_company,
+      charter_party: DEMO_TIME_SHEET.charter_party,
+      bill_weight_tons: null,
+      cargo_documents_on_board: null,
+    });
   });
 });

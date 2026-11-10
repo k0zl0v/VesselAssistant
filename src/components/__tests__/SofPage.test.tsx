@@ -4,16 +4,22 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { deriveTimeSheetMilestones, findOverlapPairs } from '../../calc/laytime';
 import { dailyDischargeTotals } from '../../calc/time';
+import { DEMO_LOADING_PORT, DEMO_TIME_SHEET, DEMO_VESSEL } from '../../fixtures/kavkaz-iv-demo';
 import { __resetForTests, setLang } from '../../i18n';
 import { ru } from '../../i18n/ru';
+import { seedKavkazDemo } from '../../seedDemo';
+import { listDischargeHistory } from '../../services/DischargeHistory';
 import { AppError } from '../../services/errors';
-import type { SofEvent } from '../../services/SofService';
+import { SofService, type SofEvent } from '../../services/SofService';
+import { loadVoyageOverview } from '../../services/VoyageOverview';
+import { openTestDb } from '../../services/__tests__/helpers';
+import type { NodeDb } from '../../services/db-node';
 import { AddSofEventForm } from '../AddSofEventForm';
 import { SofPanel } from '../SofPanel';
 import { SofOverlapWarning } from '../sof/SofOverlapWarning';
 import { SofTimeSheetDialog } from '../sof/SofTimeSheetDialog';
 import { SofTimeSheetHeader } from '../sof/SofTimeSheetHeader';
-import type { SofTimeSheet } from '../../services/SofTimeSheetService';
+import { SofTimeSheetService, type SofTimeSheet } from '../../services/SofTimeSheetService';
 
 const ev = (id: string, event_date: string, time_from: string | null, time_to: string | null, category: string): SofEvent => ({
   id,
@@ -239,6 +245,72 @@ describe('SOF screen parts (S-7 on the UI)', () => {
       cargo_documents_on_board: '',
       nor_accepted_note: '',
       bill_weight_tons: 2001.5,
+    });
+  });
+
+  describe('S-18 on the demo voyage (seedKavkazDemo)', () => {
+    let db: NodeDb;
+    let voyageId: string;
+    let events: SofEvent[];
+
+    beforeEach(async () => {
+      db = await openTestDb();
+      voyageId = (await seedKavkazDemo(db)).voyage_id;
+      events = await new SofService(db).list(voyageId);
+    });
+
+    afterEach(() => db.close());
+
+    it('S-18: the header shows vessel, owner and port, the journal milestones «berthed» 01.05 04:00 and «loading commenced» 19.04 14:25, and the blank fields as «не заполнено»', async () => {
+      // The reference block as SofPage builds it: vessel and owner of the voyage, its loading port, loaded cargo.
+      const [ref] = await db.select<{ vessel: string; owner: string | null; port: string | null }>(
+        `SELECT ve.name AS vessel, ve.owner AS owner, p.name AS port
+           FROM voyages v JOIN vessels ve ON ve.id = v.vessel_id LEFT JOIN ports p ON p.id = v.loading_port_id
+          WHERE v.id = ?`,
+        [voyageId],
+      );
+      const overview = await loadVoyageOverview(db, voyageId);
+      render(
+        <SofTimeSheetHeader
+          reference={{ vesselName: ref!.vessel, owner: ref!.owner, port: ref!.port, loadedCargo: overview.cargo_names }}
+          sheet={await new SofTimeSheetService(db).get(voyageId)}
+          milestones={deriveTimeSheetMilestones(events)}
+        />,
+      );
+
+      expect(screen.getByTestId('sof-sheet-field-2').textContent).toBe(`2. ${DEMO_VESSEL.name}`);
+      expect(screen.getByTestId('sof-sheet-field-3').textContent).toBe(`3. ${DEMO_LOADING_PORT}`);
+      expect(screen.getByTestId('sof-sheet-field-4').textContent).toBe(`4. ${DEMO_VESSEL.owner}`);
+      expect(screen.getByTestId('sof-sheet-value-5').textContent).toBe('01.05 04:00');
+      expect(screen.getByTestId('sof-sheet-value-6').textContent).toBe('19.04 14:25');
+      expect(screen.getByTestId('sof-sheet-field-1').textContent).toBe(`1. ${DEMO_TIME_SHEET.shipping_company}`);
+      expect(screen.getByTestId('sof-sheet-field-13').textContent).toContain(DEMO_TIME_SHEET.charter_party);
+      // Bill of discharge weight is blank in the working file; the vessel has not sailed.
+      expect(screen.getByTestId('sof-sheet-field-14').textContent).toBe(
+        `14. ${ru['sof.sheet.field.14']}: ${ru['sof.sheet.empty']}`,
+      );
+      expect(screen.getByTestId('sof-sheet-value-12').textContent).toBe(ru['sof.sheet.empty']);
+    });
+
+    it('S-18: the day row of 01.05.2026 prints Disch 24hrs 2 001.000 and Total disch 2 001.000; the days before it print none', async () => {
+      const discharge = dailyDischargeTotals(await listDischargeHistory(db, voyageId));
+      render(
+        <SofPanel events={events} overlapping={new Set()} voyageOpen onEdit={() => {}} onDelete={async () => {}} discharge={discharge} />,
+      );
+
+      expect(screen.getByText(ru['sof.col.disch_day'])).toBeTruthy();
+      expect(screen.getByText(ru['sof.col.disch_total'])).toBeTruthy();
+      const days = screen.getAllByTestId('sof-day-row');
+      // 19.04 … 01.05.2026 — every day of the journal has a row.
+      expect(days).toHaveLength(13);
+      const figures = days.map((d) => [
+        d.querySelector('.cell-day')!.textContent!.slice(0, 10),
+        within(d).getByTestId('sof-day-disch').textContent,
+        within(d).getByTestId('sof-day-total').textContent,
+      ]);
+      expect(figures[12]).toEqual(['01.05.2026', '2 001.000', '2 001.000']);
+      expect(figures.slice(0, 12).every((f) => f[1] === '—' && f[2] === '—')).toBe(true);
+      expect(screen.getAllByTestId('sof-row')).toHaveLength(80);
     });
   });
 });

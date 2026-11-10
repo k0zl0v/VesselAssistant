@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { roundTo3 } from '../../calc/round';
+import { DEMO_CRANES, DEMO_OGV, DEMO_OGV_BARGE, DEMO_OGV_SEQUENCE } from '../../fixtures/kavkaz-iv-demo';
+import { seedKavkazDemo } from '../../seedDemo';
 import { CargoLotService } from '../CargoLotService';
 import { AppError } from '../errors';
-import { listDischargeHistory } from '../DischargeHistory';
+import { listDischargeHistory, listLayers } from '../DischargeHistory';
 import { OgvService } from '../OgvService';
 import { OgvVesselService } from '../OgvVesselService';
 import { VoyageService } from '../VoyageService';
 import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData } from './helpers';
+import type { BatchStatement, Db, SqlValue } from '../db';
 import type { NodeDb } from '../db-node';
 
 /** docs/ui/excel-reference.md §1 — cargo plan of AAI PRELUDE, stern (7) to bow (1). */
@@ -179,6 +182,13 @@ describe('OGV as the receiving vessel (excel-reference §1)', () => {
     expect((err as AppError).code).toBe('crane.no_coefficient');
     expect(await db.select(`SELECT id FROM operations`)).toEqual([]);
     expect(await db.select(`SELECT id FROM ogv_receipts`)).toEqual([]);
+    expect(await db.select(`SELECT id FROM crane_shift_records`)).toEqual([]);
+    expect(
+      await db.select(`SELECT source_vessel, remaining_tons FROM cargo_layers WHERE hold_id = ? ORDER BY load_sequence`, [f.mainHold[3]!]),
+    ).toEqual([
+      { source_vessel: 'ALISA V', remaining_tons: 2290 },
+      { source_vessel: 'VLADIMIR', remaining_tons: 1712 },
+    ]);
   });
 
   it('an OGV hold of another voyage → ogv.hold_not_found, nothing written', async () => {
@@ -190,7 +200,9 @@ describe('OGV as the receiving vessel (excel-reference §1)', () => {
   });
 
   it('one OGV per voyage', async () => {
-    await expect(ogv.create({ voyage_id: f.voyageId, name: 'SECOND', holds: [{ hold_no: 1, planned_tons: 1 }] })).rejects.toThrow();
+    await expect(
+      ogv.create({ voyage_id: f.voyageId, name: 'SECOND', holds: [{ hold_no: 1, planned_tons: 1 }] }),
+    ).rejects.toMatchObject({ code: 'ogv.already_exists' });
     expect(await db.select(`SELECT id FROM ogv_vessels`)).toHaveLength(1);
   });
 
@@ -247,5 +259,198 @@ describe('OGV as the receiving vessel (excel-reference §1)', () => {
     const [a, b] = (await ogv.summary(f.voyageId))!.steps;
     expect([a!.state, roundTo3(a!.filled_tons)]).toEqual(['done', 6938.661]);
     expect([b!.state, roundTo3(b!.filled_tons), roundTo3(b!.remain_tons)]).toEqual(['current', 824, 561.339]);
+  });
+});
+
+/** Every table a discharge or an OGV receipt writes; two equal dumps mean nothing was written. */
+const WRITTEN_TABLES = [
+  'operations', 'discharge_allocations', 'cargo_layers', 'crane_shift_records',
+  'ogv_vessels', 'ogv_holds', 'ogv_receipts', 'audit_log',
+] as const;
+
+async function dump(db: NodeDb): Promise<Record<string, unknown[]>> {
+  const out: Record<string, unknown[]> = {};
+  for (const table of WRITTEN_TABLES) out[table] = await db.select(`SELECT * FROM ${table} ORDER BY id`);
+  return out;
+}
+
+describe('S-15, S-16 on the demo voyage (seedKavkazDemo)', () => {
+  let db: NodeDb;
+  let voyageId: string;
+  let ogv: OgvVesselService;
+  let hold3: string;
+  let crane1: string;
+  let ogvHold: Record<number, string>;
+
+  beforeEach(async () => {
+    db = await openTestDb();
+    voyageId = (await seedKavkazDemo(db)).voyage_id;
+    ogv = new OgvVesselService(db);
+    const [hold] = await db.select<{ id: string }>(
+      `SELECT h.id FROM holds h JOIN voyages v ON v.vessel_id = h.vessel_id WHERE v.id = ? AND h.hold_no = 3`,
+      [voyageId],
+    );
+    hold3 = hold!.id;
+    const [crane] = await db.select<{ id: string }>(`SELECT id FROM cranes WHERE name = ?`, [DEMO_CRANES[0]]);
+    crane1 = crane!.id;
+    ogvHold = {};
+    for (const h of (await ogv.summary(voyageId))!.holds) ogvHold[h.hold_no] = h.id;
+  });
+
+  afterEach(() => db.close());
+
+  /** S-15 input: hold 3 → OGV hold 2, CRANE # 1, «ИЗ СЕБЯ». */
+  const craneDischarge = (tons: number, event_date = '2026-05-02') => ({
+    voyage_id: voyageId, hold_id: hold3, tons, event_date,
+    crane_id: crane1, crane_mode: 'from_own' as const, ogv_hold_id: ogvHold[2]!,
+  });
+
+  const hold3Layers = async () =>
+    (await listLayers(db, voyageId, hold3)).map((l) => [l.source_vessel, roundTo3(l.remaining_tons)]);
+
+  it('S-15: 500 t by scale from hold 3 with CRANE # 1 «ИЗ СЕБЯ» into OGV hold 2 — LIFO takes 500 off the top VLADIMIR layer, 471.698 goes to the crane sheet only', async () => {
+    // Top of the stack first: 2 825.000 t in hold 3, 1 177.000 t in OGV hold 2 of the 10 869.000 plan.
+    expect(await hold3Layers()).toEqual([['VLADIMIR', 535], ['ALISA V', 1287], ['ALISA V', 1003]]);
+    const before = (await ogv.summary(voyageId))!.holds.find((h) => h.hold_no === 2)!;
+    expect([before.planned_tons, roundTo3(before.loaded_tons)]).toEqual([10869, 1177]);
+
+    const result = await new OgvService(db).discharge(craneDischarge(500));
+
+    expect(result.crane!.coefficient).toBe(1.06);
+    expect(result.crane!.corrected_tons).toBeCloseTo(471.698, 3);
+    expect(await hold3Layers()).toEqual([['VLADIMIR', 35], ['ALISA V', 1287], ['ALISA V', 1003]]);
+    const [remain] = await db.select<{ t: number }>(`SELECT SUM(remaining_tons) AS t FROM cargo_layers WHERE hold_id = ?`, [hold3]);
+    expect(roundTo3(remain!.t)).toBe(2325);
+    const after = (await ogv.summary(voyageId))!.holds.find((h) => h.hold_no === 2)!;
+    expect(roundTo3(after.loaded_tons)).toBe(1677);
+
+    const [op] = await db.select<{ tons: number; crane: string }>(
+      `SELECT o.tons, c.name AS crane FROM operations o JOIN cranes c ON c.id = o.crane_id WHERE o.id = ?`,
+      [result.operation_id],
+    );
+    expect(op).toEqual({ tons: 500, crane: DEMO_CRANES[0] });
+    const shift = await db.select<{ mode: string; scale_tons: number; coefficient: number; corrected_tons: number }>(
+      `SELECT mode, scale_tons, coefficient, corrected_tons FROM crane_shift_records WHERE operation_id = ?`,
+      [result.operation_id],
+    );
+    expect(shift.map((r) => ({ ...r, corrected_tons: roundTo3(r.corrected_tons) }))).toEqual([
+      { mode: 'from_own', scale_tons: 500, coefficient: 1.06, corrected_tons: 471.698 },
+    ]);
+    const receipts = await db.select<{ hold_no: number; tons: number; source_kind: string }>(
+      `SELECT h.hold_no, r.tons, r.source_kind FROM ogv_receipts r JOIN ogv_holds h ON h.id = r.ogv_hold_id
+        WHERE r.operation_id = ?`,
+      [result.operation_id],
+    );
+    expect(receipts).toEqual([{ hold_no: 2, tons: 500, source_kind: 'main_hold' }]);
+  });
+
+  it('S-15: no working coefficient of the crane for the mode on the date → crane.no_coefficient, nothing written', async () => {
+    const before = await dump(db);
+    // CRANE # 1 «ИЗ СЕБЯ» is in force from 2025-11-09.
+    await expect(new OgvService(db).discharge(craneDischarge(500, '2025-11-08'))).rejects.toMatchObject({
+      code: 'crane.no_coefficient',
+    });
+    expect(await dump(db)).toEqual(before);
+  });
+
+  it('S-15: 2826 t with crane and OGV hold from hold 3 holding 2 825.000 → ogv.insufficient_cargo as in S-4, nothing written', async () => {
+    const before = await dump(db);
+    const err = await new OgvService(db).discharge(craneDischarge(2826)).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AppError);
+    expect((err as AppError).code).toBe('ogv.insufficient_cargo');
+    expect((err as AppError).params.hold_no).toBe(3);
+    expect((err as AppError).params.short_tons).toBeCloseTo(1, 3);
+    expect(await dump(db)).toEqual(before);
+  });
+
+  it('S-15: one transaction — a statement failing at the end of the batch leaves no operation, allocation, layer change, receipt or crane-sheet row', async () => {
+    const before = await dump(db);
+    let statements = 0;
+    const failingLast: Db = {
+      execute: (sql: string, params?: SqlValue[]) => db.execute(sql, params),
+      select: <T>(sql: string, params?: SqlValue[]) => db.select<T>(sql, params),
+      transaction: <T>(fn: (tx: Db) => Promise<T>) => db.transaction(fn),
+      executeBatch: (batch: BatchStatement[]) => {
+        statements = batch.length;
+        return db.executeBatch([
+          ...batch,
+          { sql: `UPDATE cranes SET name = name WHERE id = ?`, params: ['no-such-crane'], expectRowsAffected: 1 },
+        ]);
+      },
+    };
+
+    await expect(new OgvService(failingLast).discharge(craneDischarge(500))).rejects.toMatchObject({ code: 'batch.stale' });
+
+    // Operation, one allocation, one layer update, OGV receipt, crane-sheet row — all ran before the failure.
+    expect(statements).toBe(5);
+    expect(await dump(db)).toEqual(before);
+  });
+
+  it('S-16: the OGV screen data — plan, loaded and remain of all seven holds, barge and main-hold receipts apart, holds 4 and 1 over plan', async () => {
+    const s = (await ogv.summary(voyageId))!;
+
+    expect(s.vessel.name).toBe(DEMO_OGV.name);
+    expect(s.holds.map((h) => [h.hold_no, h.planned_tons, roundTo3(h.loaded_tons), roundTo3(h.remain_tons), h.over_plan])).toEqual([
+      [7, 11079, 11017.974, 61.026, false],
+      [6, 10869, 10869, 0, false],
+      [5, 8324, 7762.661, 561.339, false],
+      [4, 7900, 7904.14, -4.14, true],
+      [3, 10456, 10456, 0, false],
+      [2, 10869, 1177, 9692, false],
+      [1, 9503, 9567.27, -64.27, true],
+    ]);
+    expect(roundTo3(s.totals.planned_tons)).toBe(69000);
+    expect(roundTo3(s.totals.loaded_tons)).toBe(58754.045);
+    expect(roundTo3(s.totals.barge_tons)).toBe(56753.045);
+    expect(roundTo3(s.totals.main_hold_tons)).toBe(2001);
+    expect(roundTo3(s.totals.remain_tons)).toBe(10245.955);
+    expect(s.totals.over_plan_hold_nos).toEqual([4, 1]);
+
+    const barge = s.receipts.filter((r) => r.source_kind === 'barge');
+    expect(barge).toHaveLength(6);
+    expect(new Set(barge.map((r) => r.source_name))).toEqual(new Set([DEMO_OGV_BARGE]));
+    expect(
+      s.receipts.filter((r) => r.source_kind === 'main_hold').map((r) => [r.source_hold_no, r.ogv_hold_no, r.tons]),
+    ).toEqual([[3, 2, 1177], [5, 5, 824]]);
+  });
+
+  it('S-16: a barge receipt of 61.026 t into OGV hold 7 — hold remain and totals recalculated, step 1 goes current → done and step 6 pending → current', async () => {
+    const stepStates = async () => (await ogv.summary(voyageId))!.steps.map((x) => [x.step_no, x.ogv_hold_no, x.state]);
+    // Seven steps; hold 7 is 61.026 t short of its plan, holds 1 and 4 are over plan.
+    expect((await stepStates()).map((x) => x[1])).toEqual([...DEMO_OGV_SEQUENCE]);
+    expect(await stepStates()).toEqual([
+      [1, 7, 'current'], [2, 6, 'done'], [3, 3, 'done'], [4, 1, 'done'], [5, 4, 'done'], [6, 5, 'pending'], [7, 2, 'pending'],
+    ]);
+
+    await ogv.addBargeReceipt({ voyage_id: voyageId, ogv_hold_id: ogvHold[7]!, source_name: DEMO_OGV_BARGE, tons: 61.026 });
+
+    const s = (await ogv.summary(voyageId))!;
+    const hold7 = s.holds.find((h) => h.hold_no === 7)!;
+    expect(roundTo3(hold7.loaded_tons)).toBe(11079);
+    expect(hold7.remain_tons).toBeCloseTo(0, 3);
+    expect(hold7.over_plan).toBe(false);
+    expect(roundTo3(s.totals.barge_tons)).toBe(56814.071);
+    expect(roundTo3(s.totals.main_hold_tons)).toBe(2001);
+    expect(roundTo3(s.totals.loaded_tons)).toBe(58815.071);
+    expect(roundTo3(s.totals.remain_tons)).toBe(10184.929);
+    expect(await stepStates()).toEqual([
+      [1, 7, 'done'], [2, 6, 'done'], [3, 3, 'done'], [4, 1, 'done'], [5, 4, 'done'], [6, 5, 'current'], [7, 2, 'pending'],
+    ]);
+  });
+
+  it('S-16: a second ocean-going vessel for the voyage → ogv.already_exists, nothing written', async () => {
+    const before = await dump(db);
+    await expect(
+      ogv.create({ voyage_id: voyageId, name: 'SECOND OGV', holds: [{ hold_no: 1, planned_tons: 9503 }] }),
+    ).rejects.toMatchObject({ code: 'ogv.already_exists' });
+    expect(await dump(db)).toEqual(before);
+  });
+
+  it.each([0, -5])('S-16: a barge receipt of %d t is rejected, nothing written', async (tons) => {
+    const before = await dump(db);
+    await expect(
+      ogv.addBargeReceipt({ voyage_id: voyageId, ogv_hold_id: ogvHold[7]!, source_name: DEMO_OGV_BARGE, tons }),
+    ).rejects.toThrow(/receipt tons must be positive/);
+    expect(await dump(db)).toEqual(before);
   });
 });

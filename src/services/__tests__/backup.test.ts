@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AutoBackupService } from '../AutoBackupService';
-import { BackupService } from '../BackupService';
+import { BackupService, dumpAllTables, type BackupEnvelope } from '../BackupService';
 import { MemoryBackupStore } from '../BackupStore';
 import { isAppError } from '../errors';
 import { CargoLotService } from '../CargoLotService';
 import { OgvService } from '../OgvService';
+import { SofService } from '../SofService';
 import { VoyageService } from '../VoyageService';
 import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData } from './helpers';
 import type { NodeDb } from '../db-node';
@@ -76,6 +77,37 @@ async function seedFullProject(db: NodeDb): Promise<SeededIds> {
     holdIds: seed.holdIds,
     voyageId: voyage.id,
   };
+}
+
+/**
+ * The S-10 / S-11 precondition: the end of S-5 — hold 1 carries DIANA MARIA 1600 t under
+ * VELES 1200 t (WHEAT, protein 12.5), discharged by 500 t and then 900 t — plus the two
+ * SOF events of S-7.
+ */
+async function seedEndOfS5WithSof(db: NodeDb): Promise<SeededIds> {
+  const seed = await seedReferenceData(db, { vesselName: 'NORD STAR', holdNos: [1], cargoName: 'WHEAT' });
+  const voyage = await new VoyageService(db, NOOP_AUTO_BACKUP).create({ vessel_id: seed.vesselId, voyage_no: 'NS-S5' });
+  const holdId = seed.holdIds[0]!;
+
+  const lots = new CargoLotService(db);
+  for (const [source_vessel, tons] of [['DIANA MARIA', 1600], ['VELES', 1200]] as const) {
+    await lots.add({
+      voyage_id: voyage.id, source_vessel, cargo_id: seed.cargoId, hold_id: holdId,
+      protein_percent: 12.5, sf: 1.25, planned_tons: tons, loaded_tons: tons,
+    });
+  }
+  const ogv = new OgvService(db);
+  await ogv.discharge({ voyage_id: voyage.id, hold_id: holdId, tons: 500, event_date: '2026-05-03' });
+  await ogv.discharge({ voyage_id: voyage.id, hold_id: holdId, tons: 900, event_date: '2026-05-04' });
+
+  const sof = new SofService(db);
+  for (const [event_date, time_from, time_to] of [['2026-05-01', '22:00', '24:00'], ['2026-05-02', '00:00', '04:00']] as const) {
+    await sof.create({
+      voyage_id: voyage.id, event_date, time_from, time_to,
+      category: 'loading_commenced', description: 'Loading operations commenced',
+    });
+  }
+  return { vesselId: seed.vesselId, cargoId: seed.cargoId, holdIds: seed.holdIds, voyageId: voyage.id };
 }
 
 async function rowCount(db: NodeDb, table: string): Promise<number> {
@@ -410,6 +442,135 @@ describe('BackupService — auto-backup before restore (FR-14)', () => {
     const saved = JSON.parse(store.files.get(names[0]!)!);
     expect(saved.tables.vessels.map((v: { name: string }) => v.name)).toEqual(['OTHER SHIP']);
     expect((await dbB.select<{ name: string }>('SELECT name FROM vessels')).map((v) => v.name)).toEqual(['NORD STAR']);
+  });
+});
+
+describe('BackupService — S-10 / S-11 on the scenario state (end of S-5 plus the S-7 SOF events)', () => {
+  const AT = new Date('2026-05-10T00:00:00Z');
+  let dbA: NodeDb;
+  let dbB: NodeDb;
+  let seeded: SeededIds;
+
+  const allRows = (db: NodeDb, table: string) => db.select<Record<string, SqlValue>>(`SELECT * FROM ${table} ORDER BY id`);
+  const tablesOf = (json: string) => (JSON.parse(json) as BackupEnvelope).tables;
+  const exceptAuditLog = (json: string) => Object.fromEntries(Object.entries(tablesOf(json)).filter(([name]) => name !== 'audit_log'));
+
+  /** PC B with data of its own: another vessel, a voyage and a lot. */
+  async function seedOwnDataOnB(): Promise<void> {
+    const other = await seedReferenceData(dbB, { vesselName: 'OTHER SHIP', holdNos: [1], cargoName: 'Corn' });
+    const voyage = await new VoyageService(dbB, NOOP_AUTO_BACKUP).create({ vessel_id: other.vesselId, voyage_no: 'OTHER-1' });
+    await new CargoLotService(dbB).add({
+      voyage_id: voyage.id, source_vessel: 'LOCAL BARGE', cargo_id: other.cargoId, hold_id: other.holdIds[0]!,
+      sf: 1.3, planned_tons: 100, loaded_tons: 100,
+    });
+  }
+
+  beforeEach(async () => {
+    dbA = await openTestDb();
+    seeded = await seedEndOfS5WithSof(dbA);
+    // Another operator works on PC B.
+    dbB = await openTestDb({ session: { operator_name: 'office', operator_role: 'operator' } });
+  });
+
+  afterEach(() => {
+    dbA.close();
+    dbB.close();
+  });
+
+  it('S-10: PC B takes an auto-backup of its own database before the import, then the voyage is in its list', async () => {
+    const json = await new BackupService(dbA, NOOP_AUTO_BACKUP).exportToJson();
+    expect(tablesOf(json).voyages!.map((v) => v.voyage_no)).toEqual(['NS-S5']);
+    const store = new MemoryBackupStore();
+    const beforeImport = await dumpAllTables(dbB, AT);
+    expect(await new VoyageService(dbB, NOOP_AUTO_BACKUP).listByVessel(seeded.vesselId)).toEqual([]);
+
+    await new BackupService(dbB, new AutoBackupService(dbB, store)).importFromJson(json);
+
+    const names = (await store.list()).map((f) => f.name);
+    expect(names).toHaveLength(1);
+    expect(names[0]).toMatch(/^auto-.+-restore\.json$/);
+    expect(tablesOf(store.files.get(names[0]!)!)).toEqual(tablesOf(beforeImport));
+    const listed = await new VoyageService(dbB, NOOP_AUTO_BACKUP).listByVessel(seeded.vesselId);
+    expect(listed.map((v) => [v.id, v.voyage_no, v.status])).toEqual([[seeded.voyageId, 'NS-S5', 'open']]);
+  });
+
+  it('S-10: lots, layers (DIANA MARIA 1400.000, VELES 0.000), allocations (500 / 700 / 200) and SOF events on PC B match PC A field for field', async () => {
+    const json = await new BackupService(dbA, NOOP_AUTO_BACKUP).exportToJson();
+    await new BackupService(dbB, NOOP_AUTO_BACKUP).importFromJson(json);
+
+    const expectedRows: Record<string, number> = {
+      cargo_lots: 2, cargo_layers: 2, hold_cargo_parameters: 1, operations: 2, discharge_allocations: 3, sof_events: 2,
+    };
+    for (const [table, n] of Object.entries(expectedRows)) {
+      const onA = await allRows(dbA, table);
+      expect(onA, table).toHaveLength(n);
+      expect(await allRows(dbB, table), table).toEqual(onA);
+    }
+
+    expect(
+      await dbB.select(
+        `SELECT l.source_vessel, l.protein_percent, l.loaded_tons, l.load_sequence, y.remaining_tons
+           FROM cargo_lots l JOIN cargo_layers y ON y.cargo_lot_id = l.id
+          ORDER BY l.load_sequence`,
+      ),
+    ).toEqual([
+      { source_vessel: 'DIANA MARIA', protein_percent: 12.5, loaded_tons: 1600, load_sequence: 1, remaining_tons: 1400 },
+      { source_vessel: 'VELES', protein_percent: 12.5, loaded_tons: 1200, load_sequence: 2, remaining_tons: 0 },
+    ]);
+    expect(
+      await dbB.select(
+        `SELECT o.tons AS operation_tons, a.source_vessel, a.discharged_tons
+           FROM discharge_allocations a JOIN operations o ON o.id = a.operation_id
+          ORDER BY o.event_date, a.discharged_tons DESC`,
+      ),
+    ).toEqual([
+      { operation_tons: 500, source_vessel: 'VELES', discharged_tons: 500 },
+      { operation_tons: 900, source_vessel: 'VELES', discharged_tons: 700 },
+      { operation_tons: 900, source_vessel: 'DIANA MARIA', discharged_tons: 200 },
+    ]);
+    expect(
+      await dbB.select(`SELECT event_date, time_from, time_to, category, description FROM sof_events ORDER BY event_date, time_from`),
+    ).toEqual([
+      { event_date: '2026-05-01', time_from: '22:00', time_to: '24:00', category: 'loading_commenced', description: 'Loading operations commenced' },
+      { event_date: '2026-05-02', time_from: '00:00', time_to: '04:00', category: 'loading_commenced', description: 'Loading operations commenced' },
+    ]);
+  });
+
+  it('S-11: the restore replaces a database with data of its own; the auto-copy holds the former B, every table of B but audit_log equals A by dump', async () => {
+    await seedOwnDataOnB();
+    const backupOfA = await new BackupService(dbA, NOOP_AUTO_BACKUP).exportToJson();
+    const formerB = await dumpAllTables(dbB, AT);
+    expect(tablesOf(formerB).voyages!.map((v) => v.voyage_no)).toEqual(['OTHER-1']);
+    const store = new MemoryBackupStore();
+
+    await new BackupService(dbB, new AutoBackupService(dbB, store)).importFromJson(backupOfA, { wipeFirst: true });
+
+    const names = (await store.list()).map((f) => f.name);
+    expect(names).toHaveLength(1);
+    expect(names[0]).toMatch(/^auto-.+-restore\.json$/);
+    expect(tablesOf(store.files.get(names[0]!)!)).toEqual(tablesOf(formerB));
+
+    const restoredB = await dumpAllTables(dbB, AT);
+    expect(exceptAuditLog(restoredB)).toEqual(exceptAuditLog(await dumpAllTables(dbA, AT)));
+    expect(exceptAuditLog(restoredB)).toEqual(exceptAuditLog(backupOfA));
+    expect(tablesOf(restoredB).vessels!.map((v) => v.name)).toEqual(['NORD STAR']);
+  });
+
+  it.each<[string, (backup: string) => string, RegExp]>([
+    ['text that is not JSON', () => 'Load Plan NORD STAR NS-S5', /JSON/],
+    ['a backup file cut in the middle', (backup) => backup.slice(0, Math.floor(backup.length / 2)), /JSON/],
+    ['JSON without tables', () => JSON.stringify({ schema_version: 3, exported_at: '2026-05-10T00:00:00.000Z' }), /missing `tables`/],
+    ['JSON that is not a backup', () => JSON.stringify({ hello: 1 }), /schema_version/],
+  ])('S-11: %s is rejected — no auto-copy is taken and B stays unchanged by dump', async (_name, corrupt, message) => {
+    await seedOwnDataOnB();
+    const input = corrupt(await new BackupService(dbA, NOOP_AUTO_BACKUP).exportToJson());
+    const before = await dumpAllTables(dbB, AT);
+    const store = new MemoryBackupStore();
+
+    await expect(new BackupService(dbB, new AutoBackupService(dbB, store)).importFromJson(input)).rejects.toThrow(message);
+
+    expect(await store.list()).toEqual([]);
+    expect(await dumpAllTables(dbB, AT)).toBe(before);
   });
 });
 

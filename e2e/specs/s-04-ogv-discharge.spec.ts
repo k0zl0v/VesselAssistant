@@ -19,7 +19,18 @@ test('S-4: OGV discharge recalculates the load plan; a short hold is rejected wh
   await page.getByTestId('hold-action-discharge').click();
   const dialog = page.getByTestId('discharge-dialog');
   await dialog.getByTestId('discharge-hold-3').click();
-  await expect(dialog.getByTestId('discharge-preview')).toHaveCount(1);
+  // Step 1: the dialog names the hold's cargo and what is left in it; SF and cargo are not inputs.
+  await expect(dialog.getByTestId('discharge-hold-3')).toContainText('SFM');
+  await expect(dialog.getByTestId('discharge-available')).toContainText(g('4 002.000'));
+  expect(
+    await dialog
+      .locator('input:not([readonly]), select, textarea')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('data-testid'))),
+  ).toEqual(['discharge-tons', 'discharge-date', 'discharge-time', 'discharge-description']);
+  await dialog.getByTestId('discharge-tons').fill('1');
+  const previewTop = dialog.getByTestId('discharge-preview-row-1');
+  await expect(previewTop).toContainText('BARGE 3');
+  await expect(previewTop.getByTestId('discharge-preview-after')).toHaveText(g('4 001.000'));
   await dialog.getByTestId('discharge-tons').fill('4003');
 
   // The dry-run preview reports the shortage before anything is sent to the service.

@@ -7,14 +7,17 @@ import { ru } from '../../i18n/ru';
 import { THIN_NBSP } from '../../calc/round';
 import { AppError } from '../../services/errors';
 import type { ParsedLoadPlan } from '../../services/ImportService';
+import { AutoBackupService } from '../../services/AutoBackupService';
 import { MemoryBackupStore } from '../../services/BackupStore';
 import { dumpAllTables } from '../../services/BackupService';
+import { VoyageService } from '../../services/VoyageService';
 import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData } from '../../services/__tests__/helpers';
 import type { NodeDb } from '../../services/db-node';
 
 const h = vi.hoisted(() => ({
   db: null as unknown,
   store: null as unknown,
+  autoBackup: null as unknown,
   reload: vi.fn(async (_id?: string | null) => {}),
   navigate: vi.fn(),
   open: vi.fn(),
@@ -28,7 +31,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('../../db', () => ({ getDb: async () => h.db }));
-vi.mock('../../autoBackup', () => ({ getAutoBackup: async () => NOOP_AUTO_BACKUP }));
+vi.mock('../../autoBackup', () => ({ getAutoBackup: async () => h.autoBackup ?? NOOP_AUTO_BACKUP }));
 vi.mock('../../backupStore', () => ({
   TauriBackupStore: class {
     list = () => (h.store as MemoryBackupStore).list();
@@ -60,6 +63,7 @@ beforeEach(async () => {
   db = await openTestDb();
   h.db = db;
   h.store = new MemoryBackupStore();
+  h.autoBackup = null;
   setLang('ru');
 });
 
@@ -116,6 +120,64 @@ describe('BackupPanel', () => {
     expect(screen.queryByTestId('backup-confirm')).toBeNull();
   });
 
+  it('S-11: restoring the backup of another database through the panel takes the auto-copy of the current one, then replaces it', async () => {
+    const source = await openTestDb();
+    const fromA = await seedReferenceData(source, { vesselName: 'NORD STAR', holdNos: [1] });
+    await new VoyageService(source, NOOP_AUTO_BACKUP).create({ vessel_id: fromA.vesselId, voyage_no: 'NS-S5' });
+    const backupOfA = await dumpAllTables(source, new Date('2026-05-10T00:00:00Z'));
+    source.close();
+
+    const own = await seedReferenceData(db, { vesselName: 'OTHER SHIP', holdNos: [1] });
+    await new VoyageService(db, NOOP_AUTO_BACKUP).create({ vessel_id: own.vesselId, voyage_no: 'OTHER-1' });
+    const store = h.store as MemoryBackupStore;
+    h.autoBackup = new AutoBackupService(db, store);
+    h.open.mockResolvedValue('/backups/pc-a.json');
+    h.readTextFile.mockResolvedValue(backupOfA);
+    const user = userEvent.setup();
+    render(<BackupPanel />);
+    expect(await screen.findByTestId('auto-backup-count')).toHaveTextContent('0 из 10');
+
+    await user.click(screen.getByTestId('backup-restore'));
+    expect(await screen.findByTestId('backup-confirm')).toHaveTextContent('рейсов 1, партий 0, операций 0');
+    expect(await store.list()).toEqual([]);
+    await user.click(screen.getByTestId('backup-confirm-confirm'));
+    expect(await screen.findByTestId('backup-restored')).toHaveTextContent('pc-a.json');
+
+    const names = (await store.list()).map((f) => f.name);
+    expect(names).toHaveLength(1);
+    expect(names[0]).toMatch(/^auto-.+-restore\.json$/);
+    const autoCopy = JSON.parse(store.files.get(names[0]!)!) as { tables: { vessels: { name: string }[]; voyages: { voyage_no: string }[] } };
+    expect(autoCopy.tables.vessels.map((v) => v.name)).toEqual(['OTHER SHIP']);
+    expect(autoCopy.tables.voyages.map((v) => v.voyage_no)).toEqual(['OTHER-1']);
+    expect((await db.select<{ name: string }>(`SELECT name FROM vessels`)).map((v) => v.name)).toEqual(['NORD STAR']);
+    expect((await db.select<{ voyage_no: string }>(`SELECT voyage_no FROM voyages`)).map((v) => v.voyage_no)).toEqual(['NS-S5']);
+    await waitFor(() => expect(screen.getByTestId('auto-backup-count')).toHaveTextContent('1 из 10'));
+    expect(h.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['a file that is not a backup', '{"hello": 1}'],
+    ['a backup file cut in the middle', '{"schema_version": 3, "exported_at": "2026-05-10T00:00:00.000Z", "tables": {"vessels": [{"id": "v-1", "na'],
+  ])('S-11: %s is refused before any confirmation; no auto-copy, the database stays unchanged by dump', async (_name, content) => {
+    await seedReferenceData(db, { vesselName: 'OTHER SHIP', holdNos: [1] });
+    const at = new Date('2026-05-10T00:00:00Z');
+    const before = await dumpAllTables(db, at);
+    const store = h.store as MemoryBackupStore;
+    h.autoBackup = new AutoBackupService(db, store);
+    h.open.mockResolvedValue('/backups/broken.json');
+    h.readTextFile.mockResolvedValue(content);
+    const user = userEvent.setup();
+    render(<BackupPanel />);
+
+    await user.click(screen.getByTestId('backup-restore'));
+    expect(await screen.findByTestId('backup-error')).toHaveTextContent(ru['tools.backup.error.not_backup']);
+    expect(screen.queryByTestId('backup-confirm')).toBeNull();
+    expect(screen.queryByTestId('backup-restored')).toBeNull();
+    expect(await store.list()).toEqual([]);
+    expect(await dumpAllTables(db, at)).toBe(before);
+    expect(h.reload).not.toHaveBeenCalled();
+  });
+
   it('export writes the envelope to the picked path', async () => {
     h.save.mockResolvedValue('/out/b.json');
     const user = userEvent.setup();
@@ -161,6 +223,14 @@ describe('ImportPanel', () => {
     await waitFor(() => expect(h.reload).toHaveBeenCalledWith('v-1'));
     expect(await screen.findByTestId('import-applied')).toHaveTextContent('IMP-1');
     expect(screen.getByTestId('import-rejected')).toHaveTextContent('12');
+    // S-12: the import log names the sheet, the cell and the reason.
+    expect(screen.getByTestId('import-rejected')).toHaveTextContent(
+      ru['import.rejected_row']
+        .replace('{sheet}', 'PLAN')
+        .replace('{cell}', 'N5')
+        .replace('{hold_no}', '2')
+        .replace('{reason}', ru['error.protein.invalid'].replace('{value}', '12')),
+    );
     await user.click(screen.getByTestId('import-open-voyage'));
     expect(h.navigate).toHaveBeenCalledWith('load-plan');
   });

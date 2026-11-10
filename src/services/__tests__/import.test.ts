@@ -10,6 +10,7 @@ import {
   KAVKAZ_IV_TOTALS,
   KAVKAZ_IV_VESSEL_NAME,
 } from '../../fixtures/kavkaz-iv';
+import { buildLoadPlanWorkbook } from './fixtures/import/build-load-plan';
 import { NOOP_AUTO_BACKUP, openTestDb } from './helpers';
 import type { NodeDb } from '../db-node';
 
@@ -92,12 +93,55 @@ describe('ImportService — Appendix C load plan xlsx', () => {
     // aggregate cells) actually exist in `operations`, with the file's tonnage —
     // not just reconstructable after the fact from CalculationService totals.
     expect(
-      await db.select<{ tons: number }>(
-        `SELECT o.tons FROM operations o JOIN holds h ON h.id = o.source_hold
+      await db.select<{ hold_no: number; tons: number }>(
+        `SELECT h.hold_no, o.tons FROM operations o JOIN holds h ON h.id = o.source_hold
           WHERE o.voyage_id = ? ORDER BY h.hold_no`,
         [voyage_id],
       ),
-    ).toEqual([{ tons: 1177 }, { tons: 824 }]);
+    ).toEqual([
+      { hold_no: 3, tons: 1177 },
+      { hold_no: 5, tons: 824 },
+    ]);
+  });
+
+  it('S-12: cells that carry formulas import their calculated values', async () => {
+    db = await openTestDb();
+    const built = (await buildLoadPlanWorkbook({ formulas: true }).xlsx.writeBuffer()) as ArrayBuffer;
+
+    // The workbook as read back from the file really has formula cells where the importer reads numbers.
+    const reread = new ExcelJS.Workbook();
+    await reread.xlsx.load(built);
+    const sheet = reread.getWorksheet(KAVKAZ_IV_VESSEL_NAME)!;
+    for (const address of ['Q4', 'Q8', 'K25', 'G26', 'C26']) {
+      expect(sheet.getCell(address).value, address).toMatchObject({ formula: expect.any(String), result: expect.any(Number) });
+    }
+
+    const importer = new ImportService(db, NOOP_AUTO_BACKUP);
+    const parsed = await importer.parseLoadPlan(new Uint8Array(built));
+    expect(parsed.holds).toHaveLength(KAVKAZ_IV_HOLDS.length);
+    for (const expected of KAVKAZ_IV_HOLDS) {
+      const got = parsed.holds.find((h) => h.hold_no === expected.hold_no)!;
+      expect(got.volume_m3, `volume of hold ${expected.hold_no}`).toBeCloseTo(expected.volume_m3, 3);
+      expect(got.loaded_tons, `loaded in hold ${expected.hold_no}`).toBeCloseTo(expected.loaded_tons, 3);
+      expect(got.discharged_tons, `discharged from hold ${expected.hold_no}`).toBeCloseTo(expected.discharged_tons, 3);
+    }
+
+    const result = await importer.applyImport(parsed);
+    expect(result.rejected).toEqual([]);
+    const { totals } = await new CalculationService(db).calculate(result.voyage_id);
+    expect(totals.on_board).toBeCloseTo(23683.955, 3);
+    expect(totals.total_discharged).toBeCloseTo(2001, 3);
+    expect(totals.total_empty_98).toBeCloseTo(15881.924, 3);
+    expect(
+      await db.select(
+        `SELECT h.hold_no, o.tons FROM operations o JOIN holds h ON h.id = o.source_hold
+          WHERE o.voyage_id = ? ORDER BY h.hold_no`,
+        [result.voyage_id],
+      ),
+    ).toEqual([
+      { hold_no: 3, tons: 1177 },
+      { hold_no: 5, tons: 824 },
+    ]);
   });
 
   describe('auto-backup before applyImport (FR-14)', () => {
@@ -176,6 +220,39 @@ describe('ImportService — Appendix C load plan xlsx', () => {
         [result.voyage_id],
       );
       expect(hold3Ops).toEqual([]);
+    });
+
+    it('S-12: a WHEAT lot row with protein 14.0 is not imported; the log names sheet, cell and reason, the other rows are imported', async () => {
+      db = await openTestDb();
+      const importer = new ImportService(db, NOOP_AUTO_BACKUP);
+      const { bytes, cellByHold } = await fixtureWithProtein({ 2: 14.0, 4: 12.5 });
+      const parsed = await importer.parseLoadPlan(bytes);
+      const wheatRow = parsed.holds.find((h) => h.hold_no === 2)!;
+      expect([wheatRow.cargo_name, wheatRow.protein_percent]).toEqual(['WHEAT', 14]);
+
+      const result = await importer.applyImport(parsed);
+
+      expect(result.rejected).toHaveLength(1);
+      const [row] = result.rejected;
+      expect([row!.sheet, row!.cell, row!.hold_no]).toEqual([parsed.sheet_name, cellByHold[2], 2]);
+      expect(cellByHold[2]).toBe('N5');
+      expect(isAppError(row!.error) && [row!.error.code, row!.error.params]).toEqual(['protein.invalid', { value: 14 }]);
+
+      const lots = await lotsByHold(db, result.voyage_id);
+      expect([...lots.keys()].sort()).toEqual([1, 3, 4, 5]);
+      expect(lots.get(4)).toBe(12.5);
+      expect(
+        await db.select(
+          `SELECT h.hold_no, o.tons FROM operations o JOIN holds h ON h.id = o.source_hold
+            WHERE o.voyage_id = ? ORDER BY h.hold_no`,
+          [result.voyage_id],
+        ),
+      ).toEqual([
+        { hold_no: 3, tons: 1177 },
+        { hold_no: 5, tons: 824 },
+      ]);
+      const { totals } = await new CalculationService(db).calculate(result.voyage_id);
+      expect(totals.on_board).toBeCloseTo(KAVKAZ_IV_TOTALS.on_board - wheatRow.loaded_tons, 3);
     });
 
     it('the unmodified fixture imports with no rejected rows', async () => {

@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { HoldTable } from '../HoldTable';
 import { KAVKAZ_IV_HOLDS } from '../../fixtures/kavkaz-iv';
+import { __resetForTests, setLang } from '../../i18n';
 import { CalculationService } from '../../services/CalculationService';
 import { CargoLotService } from '../../services/CargoLotService';
 import { VoyageService } from '../../services/VoyageService';
+import { loadVoyageOverview } from '../../services/VoyageOverview';
 import { NOOP_AUTO_BACKUP, openTestDb } from '../../services/__tests__/helpers';
 import type { NodeDb } from '../../services/db-node';
 import type { VoyageHoldCalc } from '../../services/CalculationService';
@@ -35,8 +37,8 @@ const makeHoldCalc = (overrides: Partial<VoyageHoldCalc>): VoyageHoldCalc => ({
   ...overrides,
 });
 
-/** End of S-3 (NORD STAR, holds 1–5, one lot each) plus hold 6 with no lot, hence no SF. */
-async function seedEndOfS3WithHoldWithoutSf(db: NodeDb): Promise<string> {
+/** End of S-3 (NORD STAR, holds 1–5, one lot each); `holdWithoutSf` adds hold 6 with no lot, hence no SF. */
+async function seedEndOfS3(db: NodeDb, opts: { holdWithoutSf: boolean }): Promise<string> {
   const vesselId = crypto.randomUUID();
   await db.execute(`INSERT INTO vessels (id, name) VALUES (?, 'NORD STAR')`, [vesselId]);
   const cargoIds = { SFM: crypto.randomUUID(), WHEAT: crypto.randomUUID() };
@@ -60,9 +62,11 @@ async function seedEndOfS3WithHoldWithoutSf(db: NodeDb): Promise<string> {
       protein_percent: h.cargo === 'WHEAT' ? 12.5 : null,
     });
   }
-  await db.execute(`INSERT INTO holds (id, vessel_id, hold_no, volume_m3) VALUES (?, ?, 6, 5000)`, [
-    crypto.randomUUID(), vesselId,
-  ]);
+  if (opts.holdWithoutSf) {
+    await db.execute(`INSERT INTO holds (id, vessel_id, hold_no, volume_m3) VALUES (?, ?, 6, 5000)`, [
+      crypto.randomUUID(), vesselId,
+    ]);
+  }
   return voyage.id;
 }
 
@@ -74,19 +78,28 @@ describe('HoldTable (S-3: free space per hold for the next barge)', () => {
   });
 
   afterEach(() => {
+    __resetForTests();
     db.close();
   });
 
-  async function mount() {
-    const voyageId = await seedEndOfS3WithHoldWithoutSf(db);
+  /** Renders the table as the Load Plan screen does: holds and totals from the calculation, cargo from the overview. */
+  async function mount(opts: { holdWithoutSf: boolean } = { holdWithoutSf: true }) {
+    const voyageId = await seedEndOfS3(db, opts);
     const calc = await new CalculationService(db).calculate(voyageId);
+    const overview = await loadVoyageOverview(db, voyageId);
     render(
-      <HoldTable holds={calc.holds} totals={calc.totals} summaries={{}} />,
+      <HoldTable holds={calc.holds} totals={calc.totals} summaries={overview.holds} />,
     );
   }
 
   const cell = (holdNo: number, name: string): string =>
     within(screen.getByTestId(`hold-row-${holdNo}`)).getByTestId(name).textContent ?? '';
+  const totalsCell = (name: string): string =>
+    within(screen.getByTestId('hold-totals')).getByTestId(name).textContent ?? '';
+  const cargoOf = (holdNo: number): string =>
+    screen.getByTestId(`hold-row-${holdNo}`).querySelector('.cargo-tag')?.textContent ?? '';
+  /** `'1\u202F869.540'` → 1869.54. */
+  const tons = (text: string): number => Number(text.replace(/\u202F/g, ''));
 
   it('EmptySpace98 for holds 1–5 equals the S-3 values in 0.000 format, thousands grouped with U+202F', async () => {
     await mount();
@@ -99,6 +112,32 @@ describe('HoldTable (S-3: free space per hold for the next barge)', () => {
     expect(cell(2, 'hold-sf')).toBe('1.226');
   });
 
+  it('S-3: the totals row reads on board 25 684.955 and TotalEmpty98 13 880.924', async () => {
+    await mount({ holdWithoutSf: false });
+    expect(totalsCell('totals-on-board')).toBe('25\u202F684.955');
+    expect(totalsCell('totals-loaded')).toBe('25\u202F684.955');
+    expect(totalsCell('totals-empty-98')).toBe('13\u202F880.924');
+  });
+
+  it('S-3: holds 2 and 4 are shown carrying WHEAT with more than 1500 t free at 98 %, so the 1500 t WHEAT barge fits either', async () => {
+    await mount({ holdWithoutSf: false });
+    expect([1, 2, 3, 4, 5].map(cargoOf)).toEqual(['SFM', 'WHEAT', 'SFM', 'WHEAT', 'SFM']);
+    for (const holdNo of [2, 4]) {
+      expect(tons(cell(holdNo, 'hold-empty-98')), `hold ${holdNo}`).toBeGreaterThanOrEqual(1500);
+      expect(within(screen.getByTestId(`hold-row-${holdNo}`)).getByTestId('hold-empty-98').className).not.toContain('negative');
+    }
+    expect([2, 4].map((n) => cell(n, 'hold-empty-98'))).toEqual(['1\u202F869.540', '2\u202F577.540']);
+  });
+
+  it('S-3 rejection: under the Russian interface a hold with no SF is marked «не задан SF» and is not calculated', async () => {
+    setLang('ru');
+    await mount();
+    expect(cell(6, 'hold-sf-error')).toBe('не задан SF');
+    expect(cell(6, 'hold-sf')).toBe('не задан SF');
+    expect(cell(6, 'hold-capacity-98')).toBe('—');
+    expect(cell(6, 'hold-empty-98')).toBe('—');
+  });
+
   it('a hold with no SF is marked with the "SF not set" error and gets no capacity or empty space (rendered as "—", excluded from totals)', async () => {
     await mount();
     expect(cell(6, 'hold-sf')).toBe('SF not set');
@@ -107,6 +146,9 @@ describe('HoldTable (S-3: free space per hold for the next barge)', () => {
     expect(cell(6, 'hold-capacity-98')).toBe('—');
     expect(cell(6, 'hold-empty-98')).toBe('—');
     expect(cell(6, 'hold-remain')).toBe('0.000');
+    // Excluded from totals: with hold 6 (5000 m³, empty) in the table the totals are those of holds 1–5.
+    expect(totalsCell('totals-on-board')).toBe('25\u202F684.955');
+    expect(totalsCell('totals-empty-98')).toBe('13\u202F880.924');
   });
 
   it('FR-08: a negative RemainHold[h] is highlighted with the "negative" class on the remainder cell itself; a non-negative one is not', () => {

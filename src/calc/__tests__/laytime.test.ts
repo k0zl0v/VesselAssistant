@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEMO_SOF } from '../../fixtures/kavkaz-iv-demo';
 import {
   calendarSpanDays,
   categoryGroup,
@@ -240,5 +241,17 @@ describe('deriveTimeSheetMilestones', () => {
     expect(m.arrived).toBeNull();
     expect(m.loading_commenced).toBeNull();
     expect(m.discharging_completed).toBeNull();
+  });
+
+  it('S-18: the demo journal — 80 events of 19.04–01.05.2026 — gives «berthed» 01.05 04:00 and «loading commenced» 19.04 14:25', () => {
+    const journal = DEMO_SOF.map((e) => ev(e.date, e.from, e.to, e.category));
+    expect(journal).toHaveLength(80);
+    const days = eventDays(journal);
+    expect([days[0], days[days.length - 1]]).toEqual(['2026-04-19', '2026-05-01']);
+
+    const m = deriveTimeSheetMilestones(journal);
+    expect(m.berthed).toEqual({ date: '2026-05-01', time: '04:00' });
+    expect(m.loading_commenced).toEqual({ date: '2026-04-19', time: '14:25' });
+    expect(deriveTimeSheetMilestones([...journal].reverse())).toEqual(m);
   });
 });

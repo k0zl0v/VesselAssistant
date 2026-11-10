@@ -7,7 +7,7 @@ import { DocumentEngine } from '../DocumentEngine';
 import { OgvService } from '../OgvService';
 import { SofService } from '../SofService';
 import { VoyageService } from '../VoyageService';
-import { KAVKAZ_IV_HOLDS, KAVKAZ_IV_TOTALS } from '../../fixtures/kavkaz-iv';
+import { KAVKAZ_IV_HOLDS, KAVKAZ_IV_TOTALS, KAVKAZ_IV_VESSEL_NAME } from '../../fixtures/kavkaz-iv';
 import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData } from './helpers';
 import type { NodeDb } from '../db-node';
 
@@ -18,6 +18,152 @@ async function loadXlsx(bytes: Uint8Array): Promise<ExcelJS.Workbook> {
   return wb;
 }
 
+/**
+ * Appendix C on a vessel of the given name: holds 1–5, one lot per hold, then the two
+ * discharges (1177 t from hold 3, 824 t from hold 5) — the state at the end of S-4.
+ */
+async function seedAppendixCVoyage(
+  db: NodeDb,
+  opts: { vesselName: string; voyageNo: string; sourceVessel: (holdNo: number) => string; dischargeDate: string },
+): Promise<{ vesselId: string; voyageId: string }> {
+  const vesselId = crypto.randomUUID();
+  await db.execute(`INSERT INTO vessels (id, name, flag) VALUES (?, ?, ?)`, [vesselId, opts.vesselName, 'PANAMA']);
+
+  const cargoIds: Record<string, string> = {};
+  for (const c of ['SFM', 'WHEAT']) {
+    const id = crypto.randomUUID();
+    cargoIds[c] = id;
+    await db.execute(`INSERT INTO cargoes (id, name) VALUES (?, ?)`, [id, c]);
+  }
+
+  const holdIds: Record<number, string> = {};
+  for (const h of KAVKAZ_IV_HOLDS) {
+    const id = crypto.randomUUID();
+    holdIds[h.hold_no] = id;
+    await db.execute(`INSERT INTO holds (id, vessel_id, hold_no, volume_m3) VALUES (?, ?, ?, ?)`, [
+      id, vesselId, h.hold_no, h.volume_m3,
+    ]);
+  }
+
+  const voyage = await new VoyageService(db, NOOP_AUTO_BACKUP).create({ vessel_id: vesselId, voyage_no: opts.voyageNo });
+  const lots = new CargoLotService(db);
+  const ogv = new OgvService(db);
+  for (const h of KAVKAZ_IV_HOLDS) {
+    await lots.add({
+      voyage_id: voyage.id,
+      source_vessel: opts.sourceVessel(h.hold_no),
+      cargo_id: cargoIds[h.cargo]!,
+      hold_id: holdIds[h.hold_no]!,
+      sf: h.sf,
+      planned_tons: h.loaded_tons,
+      loaded_tons: h.loaded_tons,
+    });
+    if (h.discharged_tons > 0) {
+      await ogv.discharge({
+        voyage_id: voyage.id,
+        hold_id: holdIds[h.hold_no]!,
+        tons: h.discharged_tons,
+        event_date: opts.dischargeDate,
+      });
+    }
+  }
+  return { vesselId, voyageId: voyage.id };
+}
+
+/** Two SOF events with quantities, so the SOF sheet carries numeric cells. */
+async function seedSofWithQuantities(db: NodeDb, voyageId: string): Promise<void> {
+  const sof = new SofService(db);
+  await sof.create({
+    voyage_id: voyageId, event_date: '2026-05-01', time_from: '22:00', time_to: '24:00',
+    category: 'loading_commenced', description: 'Loading operations commenced', daily_qty: 1177, total_qty: 1177,
+  });
+  await sof.create({
+    voyage_id: voyageId, event_date: '2026-05-02', time_from: '00:00', time_to: '04:00',
+    category: 'loading_commenced', description: 'Loading operations commenced', daily_qty: 824, total_qty: 2001,
+  });
+}
+
+/** Two cranes with a working coefficient, a measurement and one shift line each. */
+async function seedCraneShift(db: NodeDb, voyageId: string): Promise<void> {
+  const c1 = crypto.randomUUID();
+  const c2 = crypto.randomUUID();
+  await db.execute(`INSERT INTO cranes (id, name) VALUES (?, 'CRANE # 1'), (?, 'CRANE # 2')`, [c1, c2]);
+  const cranes = new CraneShiftService(db);
+  await cranes.setWorkingCoefficient({ crane_id: c1, mode: 'direct', coefficient: 1.13, valid_from: '2025-10-19' });
+  await cranes.setWorkingCoefficient({ crane_id: c2, mode: 'from_own', coefficient: 0.96, valid_from: '2025-11-17' });
+  await cranes.addMeasurement({ crane_id: c1, mode: 'direct', vessel_name: 'LYDIA V', measured_on: '2025-08-28', coefficient: 1.13 });
+  await cranes.recordShift({
+    voyage_id: voyageId,
+    shift_date: '2026-05-03',
+    entries: [
+      { crane_id: c2, mode: 'from_own', scale_tons: 824 },
+      { crane_id: c1, mode: 'direct', scale_tons: 2154 },
+    ],
+  });
+}
+
+const EMPTY_VOL_PERCENT_COLUMN = 10;
+const OGV_HOLD_NO_COLUMN = 5;
+
+/**
+ * The number-format rule of the export, cell by cell: `0.000` everywhere, except
+ * «Empty Vol %» of the load plan sheet (first sheet, column J — `0.0`) and
+ * «Hold #» of the OGV sheet (column E — `0`).
+ */
+function auditNumberFormats(wb: ExcelJS.Workbook): {
+  violations: string[];
+  exceptions: Record<string, string[]>;
+  numericCells: Record<string, number>;
+} {
+  const violations: string[] = [];
+  const exceptions: Record<string, string[]> = {};
+  const numericCells: Record<string, number> = {};
+  wb.worksheets.forEach((sheet, sheetIndex) => {
+    numericCells[sheet.name] = 0;
+    sheet.eachRow((row) => {
+      row.eachCell((cell, col) => {
+        if (typeof cell.value !== 'number') return;
+        numericCells[sheet.name]! += 1;
+        const expected =
+          sheetIndex === 0 && col === EMPTY_VOL_PERCENT_COLUMN ? '0.0'
+          : sheet.name === 'OGV' && col === OGV_HOLD_NO_COLUMN ? '0'
+          : '0.000';
+        const address = `${sheet.name}!${cell.address}`;
+        if (cell.numFmt !== expected) violations.push(`${address}: ${cell.numFmt}, expected ${expected}`);
+        else if (expected !== '0.000') (exceptions[expected] ??= []).push(address);
+      });
+    });
+  });
+  return { violations, exceptions, numericCells };
+}
+
+/** Every cell of every sheet as `Sheet!A1 → text`. */
+function allCellTexts(wb: ExcelJS.Workbook): string[] {
+  const out: string[] = [];
+  wb.eachSheet((sheet) => {
+    sheet.eachRow((row) => {
+      row.eachCell((cell) => {
+        out.push(`${sheet.name}!${cell.address} → ${String(cell.value)}`);
+      });
+    });
+  });
+  return out;
+}
+
+function formulaCells(wb: ExcelJS.Workbook): string[] {
+  const out: string[] = [];
+  wb.eachSheet((sheet) => {
+    sheet.eachRow((row) => {
+      row.eachCell((cell) => {
+        if (cell.value !== null && typeof cell.value === 'object' && 'formula' in cell.value) {
+          out.push(`${sheet.name}!${cell.address}`);
+        }
+      });
+    });
+  });
+  return out;
+}
+
 describe('DocumentEngine — Load Plan XLSX export', () => {
   let db: NodeDb;
   let voyageId: string;
@@ -25,56 +171,12 @@ describe('DocumentEngine — Load Plan XLSX export', () => {
 
   beforeEach(async () => {
     db = await openTestDb();
-    vesselId = crypto.randomUUID();
-    await db.execute(
-      `INSERT INTO vessels (id, name, flag) VALUES (?, ?, ?)`,
-      [vesselId, 'KAVKAZ IV', 'PANAMA'],
-    );
-
-    const cargoIds: Record<string, string> = {};
-    for (const c of ['SFM', 'WHEAT']) {
-      const id = crypto.randomUUID();
-      cargoIds[c] = id;
-      await db.execute(`INSERT INTO cargoes (id, name) VALUES (?, ?)`, [id, c]);
-    }
-
-    const holdIds: Record<number, string> = {};
-    for (const h of KAVKAZ_IV_HOLDS) {
-      const id = crypto.randomUUID();
-      holdIds[h.hold_no] = id;
-      await db.execute(
-        `INSERT INTO holds (id, vessel_id, hold_no, volume_m3) VALUES (?, ?, ?, ?)`,
-        [id, vesselId, h.hold_no, h.volume_m3],
-      );
-    }
-
-    const voyage = await new VoyageService(db, NOOP_AUTO_BACKUP).create({
-      vessel_id: vesselId,
-      voyage_no: 'EXPORT-001',
-    });
-    voyageId = voyage.id;
-
-    const lots = new CargoLotService(db);
-    const ogv = new OgvService(db);
-    for (const h of KAVKAZ_IV_HOLDS) {
-      await lots.add({
-        voyage_id: voyageId,
-        source_vessel: 'AGG',
-        cargo_id: cargoIds[h.cargo]!,
-        hold_id: holdIds[h.hold_no]!,
-        sf: h.sf,
-        planned_tons: h.loaded_tons,
-        loaded_tons: h.loaded_tons,
-      });
-      if (h.discharged_tons > 0) {
-        await ogv.discharge({
-          voyage_id: voyageId,
-          hold_id: holdIds[h.hold_no]!,
-          tons: h.discharged_tons,
-          event_date: '2026-05-01',
-        });
-      }
-    }
+    ({ vesselId, voyageId } = await seedAppendixCVoyage(db, {
+      vesselName: KAVKAZ_IV_VESSEL_NAME,
+      voyageNo: 'EXPORT-001',
+      sourceVessel: () => 'AGG',
+      dischargeDate: '2026-05-01',
+    }));
   });
 
   afterEach(() => {
@@ -95,7 +197,7 @@ describe('DocumentEngine — Load Plan XLSX export', () => {
     expect(wb.worksheets).toHaveLength(4);
     // Load plan first so a default-open shows the data, not an empty SOF.
     expect(wb.worksheets.map((s) => s.name)).toEqual([
-      'KAVKAZ IV',
+      KAVKAZ_IV_VESSEL_NAME,
       'SOF',
       'OGV',
       'CRANE CORR.',
@@ -103,17 +205,24 @@ describe('DocumentEngine — Load Plan XLSX export', () => {
   });
 
   it('uses the actual vessel name for the load plan sheet, never hard-coded', async () => {
-    const bytes = await new DocumentEngine(db).generateLoadPlan(voyageId);
-    const wb = await loadXlsx(bytes);
     // Load plan is the FIRST sheet so the default-open view in Excel /
     // Numbers lands on the data, not on a possibly-empty SOF.
-    expect(wb.worksheets[0]!.name).toBe('KAVKAZ IV');
+    const before = await loadXlsx(await new DocumentEngine(db).generateLoadPlan(voyageId));
+    expect(before.worksheets[0]!.name).toBe(KAVKAZ_IV_VESSEL_NAME);
+    expect(before.worksheets[0]!.getCell('A1').value).toBe(`m/v ${KAVKAZ_IV_VESSEL_NAME}`);
+
+    // A hard-coded name would survive the rename; the name read from `vessels.name` follows it.
+    await db.execute(`UPDATE vessels SET name = 'NORD STAR' WHERE id = ?`, [vesselId]);
+    const after = await loadXlsx(await new DocumentEngine(db).generateLoadPlan(voyageId));
+    expect(after.worksheets.map((s) => s.name)).toEqual(['NORD STAR', 'SOF', 'OGV', 'CRANE CORR.']);
+    expect(after.worksheets[0]!.getCell('A1').value).toBe('m/v NORD STAR');
+    expect(allCellTexts(after).filter((c) => c.includes(KAVKAZ_IV_VESSEL_NAME))).toEqual([]);
   });
 
   it('writes the per-hold values from CalculationService', async () => {
     const bytes = await new DocumentEngine(db).generateLoadPlan(voyageId);
     const wb = await loadXlsx(bytes);
-    const sheet = wb.getWorksheet('KAVKAZ IV')!;
+    const sheet = wb.getWorksheet(KAVKAZ_IV_VESSEL_NAME)!;
     const calc = await new CalculationService(db).calculate(voyageId);
 
     // Header row at row 6, hold rows start at 7.
@@ -133,7 +242,7 @@ describe('DocumentEngine — Load Plan XLSX export', () => {
   it('totals row matches Appendix C aggregates', async () => {
     const bytes = await new DocumentEngine(db).generateLoadPlan(voyageId);
     const wb = await loadXlsx(bytes);
-    const sheet = wb.getWorksheet('KAVKAZ IV')!;
+    const sheet = wb.getWorksheet(KAVKAZ_IV_VESSEL_NAME)!;
     const totalsRowNum = 7 + KAVKAZ_IV_HOLDS.length;
     const totalsRow = sheet.getRow(totalsRowNum);
 
@@ -144,28 +253,22 @@ describe('DocumentEngine — Load Plan XLSX export', () => {
     expect(totalsRow.getCell(9).value).toBeCloseTo(KAVKAZ_IV_TOTALS.total_empty_98, 3);
   });
 
-  it('AT-13: every numeric cell uses 3-decimal format across all sheets', async () => {
-    const bytes = await new DocumentEngine(db).generateLoadPlan(voyageId);
-    const wb = await loadXlsx(bytes);
+  it('AT-13: every numeric cell is 0.000 on all four sheets, except Empty Vol % (0.0, load plan J) and Hold # (0, OGV E)', async () => {
+    await seedSofWithQuantities(db, voyageId);
+    await seedCraneShift(db, voyageId);
+    const wb = await loadXlsx(await new DocumentEngine(db).generateLoadPlan(voyageId));
+    const loadPlan = wb.worksheets[0]!.name;
 
-    let numericCells = 0;
-    wb.eachSheet((sheet) => {
-      sheet.eachRow((row) => {
-        row.eachCell((cell) => {
-          if (typeof cell.value === 'number') {
-            numericCells++;
-            // Allow "0.000" (tonnage / SF / volume / capacity / coefficient),
-            // "0.0" (empty volume %), or "0" (integer Hold # in OGV).
-            expect(
-              cell.numFmt === '0.000' ||
-                cell.numFmt === '0.0' ||
-                cell.numFmt === '0',
-            ).toBe(true);
-          }
-        });
-      });
+    const { violations, exceptions, numericCells } = auditNumberFormats(wb);
+    expect(violations).toEqual([]);
+    // The only cells that are not 0.000: one Empty Vol % per hold, one Hold # per OGV row.
+    expect(exceptions).toEqual({
+      '0.0': KAVKAZ_IV_HOLDS.map((_, i) => `${loadPlan}!J${7 + i}`),
+      '0': ['OGV!E2', 'OGV!E3'],
     });
-    expect(numericCells).toBeGreaterThan(0);
+    // Every sheet contributed numeric cells: 4 SOF quantities, 2 OGV rows × 2, 2 shift lines × 4 + total × 3 + 2 working + 1 average.
+    expect(numericCells).toMatchObject({ SOF: 4, OGV: 4, 'CRANE CORR.': 14 });
+    expect(numericCells[loadPlan]).toBeGreaterThan(40);
   });
 
   it('contains no formula cells across all sheets (TZ §6 FR-22 / §8 rule 16)', async () => {
@@ -337,6 +440,76 @@ describe('DocumentEngine — Load Plan XLSX export', () => {
     await expect(
       new DocumentEngine(db).generateLoadPlan('does-not-exist'),
     ).rejects.toThrow(/not found/);
+  });
+});
+
+describe('DocumentEngine — S-9: the workbook of NORD STAR at the end of S-4', () => {
+  let db: NodeDb;
+  let voyageId: string;
+
+  beforeEach(async () => {
+    db = await openTestDb();
+    ({ voyageId } = await seedAppendixCVoyage(db, {
+      vesselName: 'NORD STAR',
+      voyageNo: 'NS-01',
+      sourceVessel: (holdNo) => `BARGE ${holdNo}`,
+      dischargeDate: '2026-05-03',
+    }));
+  });
+
+  afterEach(() => {
+    db.close();
+  });
+
+  it('S-9: sheets Load Plan, SOF, OGV, CRANE CORR.; OGV rows 1177.000 (hold 3) and 824.000 (hold 5); on board 23683.955, TotalEmpty98 15881.924', async () => {
+    const wb = await loadXlsx(await new DocumentEngine(db).generateLoadPlan(voyageId));
+    expect(wb.worksheets.map((s) => s.name)).toEqual(['NORD STAR', 'SOF', 'OGV', 'CRANE CORR.']);
+
+    const ogv = wb.getWorksheet('OGV')!;
+    const ogvRows: unknown[][] = [];
+    ogv.eachRow((row, n) => {
+      if (n > 1) ogvRows.push([4, 5, 6].map((c) => row.getCell(c).value));
+    });
+    expect(ogvRows).toEqual([
+      ['BARGE 3', 3, 1177],
+      ['BARGE 5', 5, 824],
+    ]);
+    expect([ogv.getCell('F2').numFmt, ogv.getCell('F3').numFmt]).toEqual(['0.000', '0.000']);
+
+    const loadPlan = wb.getWorksheet('NORD STAR')!;
+    const totals = loadPlan.getRow(7 + KAVKAZ_IV_HOLDS.length);
+    expect(totals.getCell(1).value).toBe('TOTAL');
+    expect(totals.getCell(6).value).toBeCloseTo(2001, 3);
+    expect(totals.getCell(7).value).toBeCloseTo(23683.955, 3);
+    expect(totals.getCell(9).value).toBeCloseTo(15881.924, 3);
+    expect([totals.getCell(7).numFmt, totals.getCell(9).numFmt]).toEqual(['0.000', '0.000']);
+  });
+
+  it('S-9: NORD STAR stands in the header cell and the sheet name; no cell and no sheet name carries the demo vessel name', async () => {
+    const wb = await loadXlsx(await new DocumentEngine(db).generateLoadPlan(voyageId));
+    expect(wb.worksheets[0]!.name).toBe('NORD STAR');
+    expect(wb.worksheets[0]!.getCell('A1').value).toBe('m/v NORD STAR');
+
+    expect(wb.worksheets.map((s) => s.name).filter((n) => n.includes(KAVKAZ_IV_VESSEL_NAME))).toEqual([]);
+    const cells = allCellTexts(wb);
+    expect(cells.length).toBeGreaterThan(60);
+    expect(cells.filter((c) => c.includes(KAVKAZ_IV_VESSEL_NAME))).toEqual([]);
+  });
+
+  it('S-9: with SOF, OGV and crane rows present no cell is a formula and the number formats follow the exact rule', async () => {
+    await seedSofWithQuantities(db, voyageId);
+    await seedCraneShift(db, voyageId);
+    const wb = await loadXlsx(await new DocumentEngine(db).generateLoadPlan(voyageId));
+
+    expect(formulaCells(wb)).toEqual([]);
+    const { violations, exceptions, numericCells } = auditNumberFormats(wb);
+    expect(violations).toEqual([]);
+    expect(exceptions).toEqual({
+      '0.0': KAVKAZ_IV_HOLDS.map((_, i) => `NORD STAR!J${7 + i}`),
+      '0': ['OGV!E2', 'OGV!E3'],
+    });
+    expect(numericCells).toMatchObject({ SOF: 4, OGV: 4, 'CRANE CORR.': 14 });
+    expect(allCellTexts(wb).filter((c) => c.includes(KAVKAZ_IV_VESSEL_NAME))).toEqual([]);
   });
 });
 

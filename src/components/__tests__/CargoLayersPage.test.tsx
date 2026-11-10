@@ -4,13 +4,13 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { LayerStacks } from '../layers/LayerStacks';
 import { LayersInspector } from '../layers/LayersInspector';
 import { buildHistory, buildSources, buildStacks } from '../layers/model';
-import { formatTons as fmt } from '../../calc/round';
+import { MINUS, formatTons as fmt } from '../../calc/round';
 import { CalculationService } from '../../services/CalculationService';
 import { CargoLotService } from '../../services/CargoLotService';
 import { listDischargeHistory, listLayers } from '../../services/DischargeHistory';
 import { OgvService } from '../../services/OgvService';
 import { VoyageService } from '../../services/VoyageService';
-import { NOOP_AUTO_BACKUP, openTestDb } from '../../services/__tests__/helpers';
+import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData } from '../../services/__tests__/helpers';
 import type { NodeDb } from '../../services/db-node';
 
 // toHaveTextContent collapses whitespace, U+202F included.
@@ -136,5 +136,88 @@ describe('Cargo layers screen (LIFO stacks, FR-18 remains, discharge history)', 
     const older = screen.getByTestId('layers-op-1');
     expect(older).toHaveTextContent(`remain ${formatTons(400)}`);
     expect(older).not.toHaveTextContent('layer closed');
+  });
+});
+
+describe('S-6: cargo origin report on the layers screen (end of S-5)', () => {
+  let db: NodeDb;
+  let voyageId: string;
+
+  /** End of S-5: DIANA MARIA 1600 t (№ 1), VELES 1200 t (№ 2) on top, then discharges of 500 t and 900 t. */
+  beforeEach(async () => {
+    db = await openTestDb();
+    const seeded = await seedReferenceData(db, { vesselName: 'NORD STAR', holdNos: [1], cargoName: 'WHEAT' });
+    voyageId = (await new VoyageService(db, NOOP_AUTO_BACKUP).create({ vessel_id: seeded.vesselId, voyage_no: 'NS-S6' })).id;
+    const lots = new CargoLotService(db);
+    for (const [source_vessel, tons] of [['DIANA MARIA', 1600], ['VELES', 1200]] as const) {
+      await lots.add({
+        voyage_id: voyageId, hold_id: seeded.holdIds[0]!, cargo_id: seeded.cargoId, source_vessel,
+        protein_percent: 12.5, sf: 1.25, planned_tons: tons, loaded_tons: tons,
+      });
+    }
+    const ogv = new OgvService(db);
+    await ogv.discharge({ voyage_id: voyageId, hold_id: seeded.holdIds[0]!, tons: 500, event_date: '2026-05-01' });
+    await ogv.discharge({ voyage_id: voyageId, hold_id: seeded.holdIds[0]!, tons: 900, event_date: '2026-05-02' });
+  });
+
+  afterEach(() => {
+    cleanup();
+    db.close();
+  });
+
+  /** «VELES −700.000» pairs of one history entry, in the order shown. */
+  const writeOffs = (testId: string): (string | null | undefined)[][] =>
+    Array.from(screen.getByTestId(testId).querySelectorAll('.layers-alloc')).map((row) => [
+      row.querySelector('.layers-alloc-vessel')?.textContent,
+      row.querySelector('.layers-alloc-tons')?.textContent,
+    ]);
+
+  it('S-6: remains by source — DIANA MARIA 1400.000 and VELES 0.000, adding up to the hold remainder', async () => {
+    const { calc, sources } = await loadView(db, voyageId);
+
+    // VELES is written off everywhere: it stays in the report at zero instead of dropping out of it.
+    expect(sources.map((s) => [s.source_vessel, s.remaining_tons, s.hold_nos, s.written_off_hold_nos])).toEqual([
+      ['DIANA MARIA', 1400, [1], []],
+      ['VELES', 0, [], [1]],
+    ]);
+    const hold = calc.holds.find((h) => h.hold_no === 1)!;
+    expect(hold.remain_tons).toBeCloseTo(1400, 3);
+    expect(sources.reduce((s, x) => s + x.remaining_tons, 0)).toBeCloseTo(hold.remain_tons, 3);
+
+    render(<LayersInspector sources={sources} onBoard={calc.totals.on_board} history={[]} />);
+    expect(screen.getByTestId('layers-source-DIANA MARIA')).toHaveTextContent(`DIANA MARIA${formatTons(1400)} t`);
+    expect(screen.getByTestId('layers-source-VELES')).toHaveTextContent(/^VELES\s?0\.000 t/);
+    expect(screen.getByTestId('layers-on-board')).toHaveTextContent(`${formatTons(1400)} t`);
+  });
+
+  it('S-6: write-offs — operation 1: VELES 500.000; operation 2: VELES 700.000, DIANA MARIA 200.000', async () => {
+    const { calc, sources, history } = await loadView(db, voyageId);
+    render(<LayersInspector sources={sources} onBoard={calc.totals.on_board} history={history} />);
+
+    expect(screen.getByTestId('layers-op-1')).toHaveTextContent('01.05.2026');
+    expect(writeOffs('layers-op-1')).toEqual([['VELES', `${MINUS}500.000`]]);
+    expect(screen.getByTestId('layers-op-2')).toHaveTextContent('02.05.2026');
+    expect(writeOffs('layers-op-2')).toEqual([
+      ['VELES', `${MINUS}700.000`],
+      ['DIANA MARIA', `${MINUS}200.000`],
+    ]);
+  });
+
+  it('S-6: the hold stack has one layer with cargo left — DIANA MARIA 1400.000; VELES is closed', async () => {
+    const { stacks } = await loadView(db, voyageId);
+    render(<LayerStacks stacks={stacks} cargoNames={['WHEAT']} selectedHoldId={null} onSelectHold={() => {}} />);
+
+    expect(stacks[0]!.layers.filter((l) => !l.depleted).map((l) => [l.source_vessel, l.remaining_tons])).toEqual([
+      ['DIANA MARIA', 1400],
+    ]);
+    const blocks = within(screen.getByTestId('layers-hold-1')).getAllByTestId(/^layer-1-/);
+    expect(blocks.map((b) => b.dataset.testid)).toEqual(['layer-1-2', 'layer-1-1']);
+    expect(screen.getByTestId('layer-1-2')).toHaveTextContent('VELES');
+    expect(screen.getByTestId('layer-1-2').className).toContain('depleted');
+    const live = screen.getByTestId('layer-1-1');
+    expect(live).toHaveTextContent('DIANA MARIA');
+    expect(live).toHaveTextContent(`${formatTons(1400)} t`);
+    expect(live.className).toContain('top');
+    expect(live.className).not.toContain('depleted');
   });
 });

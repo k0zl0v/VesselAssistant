@@ -2,7 +2,7 @@
 
 Offline-first desktop-приложение для расчётов погрузки/разгрузки судов и оформления судовой документации (Load/Stowage Plan, OGV, Crane Correction, SOF). Работает автономно на судовом ПК без backend и постоянного интернета.
 
-**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 19 пользовательских сценариев `Requirements/scenarios.md` (S-1..S-19, трассировка — `docs/testing/scenario-traceability.md`). 480 Vitest, 6 e2e (Playwright, ×3 повтора стабильно), 11 Rust — всё зелёное, 0 skipped. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001.
+**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 19 пользовательских сценариев `Requirements/scenarios.md` (S-1..S-19, трассировка — `docs/testing/scenario-traceability.md`). 602 Vitest, 7 e2e (Playwright, ×3 повтора стабильно), 11 Rust — всё зелёное, 0 skipped. По трассировке 11 сценариев покрыты, 8 — частично: у каждого причина — расхождение продукта со сценарием, список в том же файле. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001.
 
 ## Source of truth
 
@@ -116,7 +116,7 @@ src/
 e2e/                       # Playwright over `vite preview` + hand-written IPC bridge
   fixtures.ts seeds.ts tsconfig.json
   tauri-bridge/            # init-script.ts, node-side.ts, install.ts + contract test
-  specs/                   # app-boot, s-01/s-04/s-07/s-13 (приоритетные сценарии)
+  specs/                   # app-boot, s-01/s-04/s-07/s-13, ogv-crane-discharge (S-15), viewer-read-only (NFR-10)
 
 e2e-smoke/                 # Windows-only: WebdriverIO + tauri-driver, реальный Tauri-хост
   wdio.conf.ts tauri-ipc.ts specs/smoke.spec.ts
@@ -159,7 +159,7 @@ scripts/
 ## Commands
 
 - `npm install` — зависимости.
-- `npm test` / `npm run test:watch` — Vitest (480 тестов). Отдельные уровни и остальные раннеры — «Пирамида тестов» ниже.
+- `npm test` / `npm run test:watch` — Vitest (602 теста). Отдельные уровни и остальные раннеры — «Пирамида тестов» ниже.
 - `npm run typecheck` — три прогона `tsc --noEmit`: корень, `e2e/`, `e2e-smoke/`.
 - `npm run build` — production UI (`tsc && vite build`). Initial bundle ~450 KB / 126 KB gzip (после редизайна UI; рост — код экранов и строки) + шрифты IBM Plex (локально, `@fontsource`) + ленивые ExcelJS/DocumentEngine/ImportService чанки.
 - `npm run dev` — только Vite (без Tauri runtime; `TauriDb` упадёт).
@@ -200,6 +200,7 @@ git push origin main --tags
 - **Сервисы (`src/services/`) зависят только от интерфейса `Db`** — не от конкретной импл. Это позволяет интеграционным тестам работать через in-memory better-sqlite3.
 - **Транзакционность мутаций.** Операция, затрагивающая >1 таблицы, собирается как один `Db.executeBatch(BatchStatement[])` (`OgvService.discharge`, `VoyageService.copy`, `CargoLotService.add`, `ImportService.applyImport` (скелет рейса), `BackupService.importFromJson`); чтения и проверки — до пакета, в пакет идут только записи: все statement'ы идут на одно соединение из пула `tauri-plugin-sql`, `BEGIN IMMEDIATE`→`COMMIT`/`ROLLBACK` считает Rust (`src-tauri/src/batch.rs`), а не JS. `db.transaction` в сервисах не используется: на `TauriDb` его `BEGIN`/запросы/`COMMIT` — отдельные IPC-вызовы, которые пул может раздать разным соединениям (см. `docs/adr/0002-atomic-writes-execute-batch.md`).
 - **Guard закрытого рейса — `withVoyageGuard`** (`src/services/voyageGuard.ts`). Оборачивает `CargoLotService.add`, `OgvService.discharge`, `SofService.create/update/delete`: закрытый рейс отклоняет мутацию, если вызывающий не `supervisor`/`admin` с непустой причиной (пишется в `audit_log`, чистится после). Новый мутирующий метод сервиса — тоже через этот guard, если рейс может быть закрыт.
+- **Роль «только просмотр» — `assertCanWrite`** (там же, `voyageGuard.ts`; NFR-10). Сессия с ролью из `ROLES_READ_ONLY` (`viewer`) получает `AppError('role.read_only')` на любой мутации. `withVoyageGuard` вызывает проверку сам; метод вне guard'а (`VoyageService.create/copy/close`, `ReferenceService.create*`, `PortService.create`, замеры и рабочие коэффициенты `CraneShiftService`, `BackupService.importFromJson`, `ImportService.applyImport`) вызывает её первой строкой перед записью. Экспорт и запись ревизии документа (`DocumentRevisionService.record`) открыты всем ролям. Новый мутирующий метод добавляется в список `MUTATIONS` в `role-guard.test.ts`. В UI ввод прячет `canEdit` из `useVoyage()` (рейс открыт и роль пишет), причину показывает `LockNote`.
 - **Ошибки сервисов — `AppError`** (`src/services/errors.ts`), не голый `Error`/строка. UI переводит через `describeError(e)` (`src/i18n/errors.ts`) — никогда `String(e)` (см. «What NOT to do»). Исключение: `CargoLotService.add`'s `OVERLOAD:<json>` (унаследовано, не мигрировано — вне скоупа этой ветки).
 - **Автобэкап — обязательный параметр конструктора.** `VoyageService`/`ImportService`/`BackupService` принимают `AutoBackupHook` последним аргументом; продовый код всегда передаёт реальный `AutoBackupService` (`src/autoBackup.ts`), тесты — `NOOP_AUTO_BACKUP` (`src/services/__tests__/helpers.ts`). Не подставлять no-op в прод-код.
 - **ID — `crypto.randomUUID()`**. SQLite `id` колонки — `TEXT PRIMARY KEY`. Исключение: `audit_log.id` — `INTEGER AUTOINCREMENT`.

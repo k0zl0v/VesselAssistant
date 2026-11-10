@@ -156,6 +156,34 @@ describe('AddLotDialog', () => {
     ]);
   });
 
+  it('S-2: after the acknowledged lot B the saved voyage recalculates to RemainHold[1] 785.000, EmptySpace98[1] −1.000, hold 1 adding zero to TotalEmpty98', async () => {
+    await mount(seed.holdIds[0]);
+    const user = await enterLot('B', '285');
+    await user.click(screen.getByTestId('lot-overload-ack'));
+    await user.click(screen.getByTestId('lot-submit'));
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+
+    // Lot B is the top layer of hold 1.
+    expect(
+      await db.select(
+        `SELECT source_vessel, load_sequence, remaining_tons FROM cargo_layers WHERE hold_id = ? ORDER BY load_sequence DESC`,
+        [seed.holdIds[0]!],
+      ),
+    ).toEqual([
+      { source_vessel: 'B', load_sequence: 2, remaining_tons: 285 },
+      { source_vessel: 'A', load_sequence: 1, remaining_tons: 500 },
+    ]);
+
+    const calc = await new CalculationService(db).calculate(seed.voyage.id);
+    const hold1 = calc.holds.find((h) => h.hold_no === 1)!;
+    expect(hold1.remain_tons).toBeCloseTo(785, 3);
+    expect(hold1.capacity_tons_98).toBeCloseTo(784, 3);
+    expect(hold1.empty_space_98).toBeCloseTo(-1, 3);
+    // Hold 2 is empty with no SF and adds nothing; the total is 0.000, not −1.000.
+    expect(calc.totals.total_empty_98).toBeCloseTo(0, 3);
+    expect(calc.totals.total_empty_98).toBeGreaterThanOrEqual(0);
+  });
+
   it('S-2 boundary: 784 t into an empty hold → within capacity, saved without acknowledgement', async () => {
     await mount();
     const user = userEvent.setup();

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEMO_DISCHARGES } from '../../fixtures/kavkaz-iv-demo';
 import { dailyDischargeTotals, findOverlapping, normalizeTime, timeToMinutes } from '../time';
 
 describe('timeToMinutes', () => {
@@ -115,5 +116,17 @@ describe('dailyDischargeTotals', () => {
 
   it('returns an empty list without operations', () => {
     expect(dailyDischargeTotals([])).toEqual([]);
+  });
+
+  it('S-18: the two demo discharges of 01.05.2026 (1177 and 824 t) → Disch 24hrs 2001.000, Total disch 2001.000', () => {
+    expect(DEMO_DISCHARGES.map((d) => [d.event_date, d.tons])).toEqual([
+      ['2026-05-01', 1177],
+      ['2026-05-01', 824],
+    ]);
+    const days = dailyDischargeTotals(DEMO_DISCHARGES);
+    expect(days).toHaveLength(1);
+    expect(days[0]!.date).toBe('2026-05-01');
+    expect(days[0]!.tons).toBeCloseTo(2001, 3);
+    expect(days[0]!.total).toBeCloseTo(2001, 3);
   });
 });

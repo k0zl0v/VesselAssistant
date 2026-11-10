@@ -103,6 +103,8 @@ test('S-7: SOF events across midnight are entered through the form fields, order
   sof.eachRow((row, n) => {
     if (n > 1) exported.push([1, 2, 3].map((c) => String(row.getCell(c).value)));
   });
-  expect(exported).toContainEqual(['2026-05-01', '22:00', '24:00']);
-  expect(exported).toContainEqual(['2026-05-02', '00:00', '04:00']);
+  expect(exported).toEqual([
+    ['2026-05-01', '22:00', '24:00'],
+    ['2026-05-02', '00:00', '04:00'],
+  ]);
 });

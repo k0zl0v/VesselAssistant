@@ -19,6 +19,7 @@ test('S-1: a VELES lot is loaded over DIANA MARIA through the form, recalculated
   await dialog.getByTestId('lot-cargo-WHEAT').click();
   await dialog.getByTestId('lot-protein-12.5').click();
   await dialog.getByTestId('lot-sf').fill('1.25');
+  await dialog.getByTestId('lot-plan').fill('1200');
   await dialog.getByTestId('lot-tons').fill('1200');
   await dialog.getByTestId('lot-submit').click();
   await expect(dialog).toHaveCount(0);
@@ -42,14 +43,14 @@ test('S-1: a VELES lot is loaded over DIANA MARIA through the form, recalculated
 
   expect(
     await db.select(
-      `SELECT l.source_vessel, l.protein_percent, l.loaded_tons, l.load_sequence, y.remaining_tons
+      `SELECT l.source_vessel, l.protein_percent, l.planned_tons, l.loaded_tons, l.load_sequence, y.remaining_tons
          FROM cargo_lots l JOIN cargo_layers y ON y.cargo_lot_id = l.id
         WHERE l.hold_id = ? ORDER BY l.load_sequence DESC`,
       [holdId],
     ),
   ).toEqual([
-    { source_vessel: 'VELES', protein_percent: 12.5, loaded_tons: 1200, load_sequence: 2, remaining_tons: 1200 },
-    { source_vessel: 'DIANA MARIA', protein_percent: 12.5, loaded_tons: 1600, load_sequence: 1, remaining_tons: 1600 },
+    { source_vessel: 'VELES', protein_percent: 12.5, planned_tons: 1200, loaded_tons: 1200, load_sequence: 2, remaining_tons: 1200 },
+    { source_vessel: 'DIANA MARIA', protein_percent: 12.5, planned_tons: 1600, loaded_tons: 1600, load_sequence: 1, remaining_tons: 1600 },
   ]);
   expect(
     await db.select(

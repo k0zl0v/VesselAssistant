@@ -172,6 +172,30 @@ describe('CalculationService — basic per-hold view', () => {
       result.holds[1]!.capacity_tons_98,
     );
   });
+
+  it('S-2: after the acknowledged lot B (285 t over lot A 500 t) hold 1 reads RemainHold 785.000, EmptySpace98 −1.000 and enters TotalEmpty98 as zero', async () => {
+    const { voyageId, holdIds, cargoIds } = await setupVoyage(db, {
+      vesselName: 'TIGHT BARGE',
+      voyageNo: 'VY-AT05',
+      holds: [{ hold_no: 1, volume_m3: 1000 }],
+      cargoes: ['SFM'],
+    });
+    const lots = new CargoLotService(db);
+    const lot = { voyage_id: voyageId, hold_id: holdIds[0]!, cargo_id: cargoIds['SFM']!, sf: 1.25 };
+    await lots.add({ ...lot, source_vessel: 'A', planned_tons: 500, loaded_tons: 500 });
+    await lots.add({ ...lot, source_vessel: 'B', planned_tons: 285, loaded_tons: 285, acknowledge_overload: true });
+
+    const result = await calc.calculate(voyageId);
+
+    const hold1 = result.holds.find((h) => h.hold_no === 1)!;
+    expect(hold1.capacity_tons_98).toBeCloseTo(784, 3);
+    expect(hold1.remain_tons).toBeCloseTo(785, 3);
+    expect(hold1.empty_space_98).toBeCloseTo(-1, 3);
+    // Hold 1 is the only hold: the total is 0.000, not −1.000 — the overloaded hold adds nothing.
+    expect(result.totals.total_empty_98).toBeCloseTo(0, 3);
+    expect(result.totals.total_empty_98).toBeGreaterThanOrEqual(0);
+    expect(result.totals.on_board).toBeCloseTo(785, 3);
+  });
 });
 
 describe('CalculationService — Appendix C regression baseline (KAVKAZ IV)', async () => {
@@ -238,7 +262,8 @@ describe('CalculationService — Appendix C regression baseline (KAVKAZ IV)', as
     db.close();
   });
 
-  const TOL = 0.001;
+  /** `toBeCloseTo` takes decimal digits, not a tolerance: 3 digits = |diff| < 0.0005, inside the 0.001 allowance. */
+  const DIGITS = 3;
 
   it('On Board = 23683.955', () => {
     expect(result.totals.on_board).toBeCloseTo(KAVKAZ_IV_TOTALS.on_board, 3);
@@ -279,10 +304,10 @@ describe('CalculationService — Appendix C regression baseline (KAVKAZ IV)', as
       const actual = result.holds.find((h) => h.hold_no === expected.hold_no)!;
       expect(actual, `hold ${expected.hold_no}`).toBeTruthy();
       expect(actual.remain_tons).toBeCloseTo(expected.expected.remain_tons, 3);
-      expect(actual.capacity_tons_100!).toBeCloseTo(expected.expected.capacity_tons_100, TOL);
-      expect(actual.capacity_tons_98!).toBeCloseTo(expected.expected.capacity_tons_98, TOL);
-      expect(actual.empty_space_100!).toBeCloseTo(expected.expected.empty_space_100, TOL);
-      expect(actual.empty_space_98!).toBeCloseTo(expected.expected.empty_space_98, TOL);
+      expect(actual.capacity_tons_100!).toBeCloseTo(expected.expected.capacity_tons_100, DIGITS);
+      expect(actual.capacity_tons_98!).toBeCloseTo(expected.expected.capacity_tons_98, DIGITS);
+      expect(actual.empty_space_100!).toBeCloseTo(expected.expected.empty_space_100, DIGITS);
+      expect(actual.empty_space_98!).toBeCloseTo(expected.expected.empty_space_98, DIGITS);
     }
   });
 });
