@@ -19,6 +19,7 @@ import { SofTimeSheetService, type SofTimeSheet, type SofTimeSheetInput } from '
 import { useNavigation } from '../shell/navigation';
 import { PageHeader, voyageEyebrow } from '../shell/PageHeader';
 import { StatusChip } from '../shell/StatusChip';
+import { LockNote } from '../shell/LockNote';
 import { useVoyage } from '../shell/VoyageContext';
 import '../styles/sof.css';
 
@@ -69,7 +70,7 @@ function today(): string {
 export function SofPage() {
   const t = useT();
   const { navigate } = useNavigation();
-  const { data, isOpen, refresh } = useVoyage();
+  const { data, isOpen, canEdit, refresh } = useVoyage();
   const [editor, setEditor] = useState<Editor>(null);
 
   const events = data?.sofEvents;
@@ -117,7 +118,7 @@ export function SofPage() {
       }}
       sheet={sheetData.data?.sheet ?? null}
       milestones={milestones}
-      onEdit={isOpen && sheetData.data ? () => setEditor({ mode: 'sheet' }) : undefined}
+      onEdit={canEdit && sheetData.data ? () => setEditor({ mode: 'sheet' }) : undefined}
     />
   );
 
@@ -139,18 +140,13 @@ export function SofPage() {
             <button type="button" className="btn" onClick={() => navigate('documents')} data-testid="sof-print">
               {t('sof.action.print')}
             </button>
-            {isOpen && addButton}
+            {canEdit && addButton}
           </>
         }
       />
 
       <div className="page-body sof-page">
-        {!isOpen && (
-          <div className="closed-note banner banner-info" data-testid="voyage-closed-note">
-            <Icon name="info" size={14} />
-            {t('shell.closed_note')}
-          </div>
-        )}
+        <LockNote />
 
         {sheetData.error && (
           <div className="banner banner-danger" role="alert" data-testid="sof-sheet-error-banner">
@@ -166,7 +162,7 @@ export function SofPage() {
             title={t('sof.empty')}
             text={t('sof.empty.text')}
             actions={
-              isOpen ? (
+              canEdit ? (
                 <button type="button" className="btn btn-sm btn-primary" onClick={openAdd} data-testid="sof-empty-add">
                   <Icon name="plus" size={13} strokeWidth={2.2} />
                   {t('sof.action.add')}
@@ -179,12 +175,12 @@ export function SofPage() {
           <>
             <SofSummary summary={summary} />
             {header}
-            <SofOverlapWarning events={events} pairs={summary.overlapPairs} onFix={isOpen ? openEdit : undefined} />
+            <SofOverlapWarning events={events} pairs={summary.overlapPairs} onFix={canEdit ? openEdit : undefined} />
             <SofTimeline events={events} overlapping={overlapping} />
             <SofPanel
               events={events}
               overlapping={overlapping}
-              voyageOpen={isOpen}
+              voyageOpen={canEdit}
               onEdit={openEdit}
               onDelete={remove}
               discharge={sheetData.data?.discharge}
@@ -193,7 +189,7 @@ export function SofPage() {
         )}
       </div>
 
-      {editor?.mode === 'sheet' && isOpen && sheetData.data && (
+      {editor?.mode === 'sheet' && canEdit && sheetData.data && (
         <SofTimeSheetDialog
           sheet={sheetData.data.sheet}
           dischargedTons={sheetData.data.discharge[sheetData.data.discharge.length - 1]?.total ?? 0}
@@ -202,7 +198,7 @@ export function SofPage() {
         />
       )}
 
-      {editor && editor.mode !== 'sheet' && isOpen && (
+      {editor && editor.mode !== 'sheet' && canEdit && (
         <AddSofEventForm
           key={editor.mode === 'edit' ? editor.event.id : 'add'}
           event={editor.mode === 'edit' ? editor.event : undefined}

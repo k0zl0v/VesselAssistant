@@ -1,4 +1,5 @@
 import type { Db } from './db';
+import { assertCanWrite } from './voyageGuard';
 
 export interface Vessel {
   id: string;
@@ -47,6 +48,7 @@ export class ReferenceService {
     owner?: string | null;
     imo?: string | null;
   }): Promise<Vessel> {
+    await assertCanWrite(this.db);
     const id = crypto.randomUUID();
     await this.db.execute(
       `INSERT INTO vessels (id, name, flag, owner, imo) VALUES (?, ?, ?, ?, ?)`,
@@ -63,6 +65,7 @@ export class ReferenceService {
   }
 
   async createCargo(input: { name: string; default_protein?: number | null }): Promise<Cargo> {
+    await assertCanWrite(this.db);
     const id = crypto.randomUUID();
     await this.db.execute(
       `INSERT INTO cargoes (id, name, default_protein) VALUES (?, ?, ?)`,
@@ -85,6 +88,7 @@ export class ReferenceService {
     volume_m3: number;
     notes?: string | null;
   }): Promise<Hold> {
+    await assertCanWrite(this.db);
     const id = crypto.randomUUID();
     await this.db.execute(
       `INSERT INTO holds (id, vessel_id, hold_no, volume_m3, notes) VALUES (?, ?, ?, ?, ?)`,
@@ -99,6 +103,7 @@ export class ReferenceService {
   }
 
   async createCrane(input: { name: string; notes?: string | null }): Promise<Crane> {
+    await assertCanWrite(this.db);
     const id = crypto.randomUUID();
     await this.db.execute(
       `INSERT INTO cranes (id, name, notes) VALUES (?, ?, ?)`,

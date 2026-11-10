@@ -2,6 +2,7 @@ import type { AutoBackupHook } from './AutoBackupService';
 import type { BatchStatement, Db } from './db';
 import { AppError } from './errors';
 import type { CreateVoyageInput, Voyage } from './types';
+import { assertCanWrite } from './voyageGuard';
 
 export class VoyageService {
   constructor(
@@ -10,6 +11,7 @@ export class VoyageService {
   ) {}
 
   async create(input: CreateVoyageInput): Promise<Voyage> {
+    await assertCanWrite(this.db);
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
 
@@ -53,6 +55,7 @@ export class VoyageService {
    * lots, operations, SOF and dates are not copied. The source may be closed — it is only read.
    */
   async copy(id: string, voyage_no: string): Promise<Voyage> {
+    await assertCanWrite(this.db);
     const [source] = await this.db.select<Voyage>(`SELECT * FROM voyages WHERE id = ?`, [id]);
     if (!source) throw new AppError('voyage.not_found', { voyage_id: id });
 
@@ -95,6 +98,7 @@ export class VoyageService {
 
   /** Snapshots `close_voyage` first; closing a voyage that is not open is a no-op. */
   async close(id: string): Promise<void> {
+    await assertCanWrite(this.db);
     const voyage = await this.get(id);
     if (!voyage || voyage.status !== 'open') return;
     await this.autoBackup.snapshot('close_voyage');

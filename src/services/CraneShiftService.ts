@@ -1,7 +1,7 @@
 import { correctedWeight } from '../calc/capacity';
 import type { BatchStatement, Db } from './db';
 import { AppError } from './errors';
-import { withVoyageGuard, type MutationOptions } from './voyageGuard';
+import { assertCanWrite, withVoyageGuard, type MutationOptions } from './voyageGuard';
 
 /**
  * Crane operation modes as the operators keep them (docs/ui/excel-reference.md §2).
@@ -206,6 +206,7 @@ export class CraneShiftService {
   async setWorkingCoefficient(input: NewWorkingCoefficient): Promise<CraneWorkingCoefficient> {
     assertDate('valid_from', input.valid_from);
     assertCoefficient(input.coefficient);
+    await assertCanWrite(this.db);
     await this.db.execute(
       `INSERT INTO crane_working_coefficients (id, crane_id, mode, coefficient, valid_from, note)
        VALUES (?, ?, ?, ?, ?, ?)
@@ -237,6 +238,7 @@ export class CraneShiftService {
   async addMeasurement(input: NewMeasurement): Promise<CraneMeasurement> {
     assertDate('measured_on', input.measured_on);
     assertCoefficient(input.coefficient);
+    await assertCanWrite(this.db);
     const id = crypto.randomUUID();
     await this.db.execute(
       `INSERT INTO crane_measurements (id, crane_id, mode, vessel_name, measured_on, coefficient, note)
@@ -252,6 +254,7 @@ export class CraneShiftService {
 
   /** Marks a measurement as an outlier (or brings it back); it stays in the history either way. */
   async setMeasurementExcluded(id: string, excluded: boolean): Promise<void> {
+    await assertCanWrite(this.db);
     await this.db.execute(`UPDATE crane_measurements SET excluded = ? WHERE id = ?`, [excluded ? 1 : 0, id]);
   }
 

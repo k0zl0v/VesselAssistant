@@ -76,8 +76,10 @@ describe('withVoyageGuard', () => {
     });
 
     it.each<OperatorRole>(['operator', 'viewer'])('role %s → voyage.closed even with a reason', async (role) => {
-      await setUp({ operator_role: role });
+      // Seeded and closed before the session starts: a viewer can neither create nor close a voyage (role.read_only).
+      await setUp(null);
       await voyages.close(voyageId);
+      await new SessionService(db).start({ operator_name: 'Ivan Petrov', operator_role: role });
       const fn = vi.fn(async () => undefined);
       const e = await rejection(withVoyageGuard(db, voyageId, { closed_voyage_reason: 'fix' }, fn));
       expect(e.code).toBe('voyage.closed');
@@ -177,5 +179,20 @@ describe('S-13 step 5: every mutating entry point rejects a closed voyage', () =
     expect(e.code).toBe('voyage.closed');
     expect(e.params).toEqual({ voyage_no: 'NS-13' });
     expect(await dumpAllTables(db, AT)).toBe(before);
+  });
+
+  it('S-13: the status of a closed voyage cannot go back to open — rejected for an operator and for a supervisor, nothing changes', async () => {
+    const voyages = new VoyageService(db, NOOP_AUTO_BACKUP);
+    const before = await dumpAllTables(db, AT);
+    const reopen = () => db.execute(`UPDATE voyages SET status = 'open' WHERE id = ?`, [voyageId]);
+
+    await expect(reopen()).rejects.toThrow('closed voyage cannot be reopened');
+    await new SessionService(db).start({ operator_name: 'chief-mate', operator_role: 'supervisor' });
+    await expect(reopen()).rejects.toThrow('closed voyage cannot be reopened');
+
+    expect((await voyages.get(voyageId))!.status).toBe('closed');
+    expect(await dumpAllTables(db, AT)).toBe(before);
+    // «Действия переоткрыть рейс нет»: the service offers no way to open a voyage again.
+    expect(Object.getOwnPropertyNames(VoyageService.prototype).filter((name) => /open/i.test(name))).toEqual([]);
   });
 });

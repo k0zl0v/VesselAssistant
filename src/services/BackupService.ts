@@ -2,6 +2,7 @@ import type { AutoBackupHook } from './AutoBackupService';
 import type { BatchStatement, Db, SqlValue } from './db';
 import { AppError } from './errors';
 import { PROTEIN_ALLOWED } from './types';
+import { assertCanWrite } from './voyageGuard';
 
 /**
  * Tables in FK-dependency order for INSERT (parents before children).
@@ -389,6 +390,7 @@ export class BackupService {
     assertProteinAllowed(envelope);
 
     const wipeFirst = opts.wipeFirst ?? true;
+    await assertCanWrite(this.db);
     await this.autoBackup.snapshot('restore');
 
     const batch: BatchStatement[] = [];

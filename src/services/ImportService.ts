@@ -27,6 +27,7 @@ import { OgvService } from './OgvService';
 import type { BatchStatement, Db } from './db';
 import { AppError } from './errors';
 import { PROTEIN_ALLOWED } from './types';
+import { assertCanWrite } from './voyageGuard';
 
 export interface ParsedHold {
   hold_no: number;
@@ -238,6 +239,7 @@ export class ImportService {
    * discharged; it is reported in `rejected`. Returns the new voyage's id.
    */
   async applyImport(parsed: ParsedLoadPlan): Promise<ImportResult> {
+    await assertCanWrite(this.db);
     await this.autoBackup.snapshot('import_excel');
     const rejected: ImportRowError[] = [];
     const accepted = parsed.holds.filter((h) => {

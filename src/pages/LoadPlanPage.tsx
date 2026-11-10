@@ -19,6 +19,7 @@ import { formatClock, formatDateRange } from '../shell/format';
 import { useNavigation } from '../shell/navigation';
 import { PageHeader } from '../shell/PageHeader';
 import { StatusChip } from '../shell/StatusChip';
+import { LockNote } from '../shell/LockNote';
 import { useVoyage } from '../shell/VoyageContext';
 import '../styles/load-plan.css';
 
@@ -27,7 +28,7 @@ type Modal = 'add-lot' | 'discharge' | 'copy' | null;
 export function LoadPlanPage() {
   const t = useT();
   const { navigate } = useNavigation();
-  const { data, isOpen, refresh, reload } = useVoyage();
+  const { data, canEdit, refresh, reload, lock } = useVoyage();
   const [modal, setModal] = useState<Modal>(null);
   const [confirmClose, setConfirmClose] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -118,10 +119,12 @@ export function LoadPlanPage() {
               {t('shell.recalc_at', { time: formatClock(data.calculatedAt) })}
             </span>
             {vessel && <ExportButton voyage_id={voyage.id} voyage_no={voyage.voyage_no} vessel_name={vessel.name} />}
-            <button type="button" className="btn btn-quiet" onClick={() => setModal('copy')} data-testid="voyage-copy">
-              {t('voyage.copy')}
-            </button>
-            {isOpen && (
+            {lock !== 'viewer' && (
+              <button type="button" className="btn btn-quiet" onClick={() => setModal('copy')} data-testid="voyage-copy">
+                {t('voyage.copy')}
+              </button>
+            )}
+            {canEdit && (
               <button
                 type="button"
                 className="btn btn-quiet"
@@ -157,12 +160,7 @@ export function LoadPlanPage() {
             <ErrorState title={t('shell.action_failed')} message={actionError} testId="voyage-error" />
           </div>
         )}
-        {!isOpen && (
-          <div className="closed-note banner banner-info" data-testid="voyage-closed-note">
-            <Icon name="info" size={14} />
-            {t('shell.closed_note')}
-          </div>
-        )}
+        <LockNote />
         {negativeHolds.length > 0 && (
           <div className="load-plan-alert">
             <ErrorState
@@ -280,7 +278,7 @@ export function LoadPlanPage() {
                 </button>
               )}
               <span className="toolbar-spacer" />
-              {isOpen && (
+              {canEdit && (
                 <>
                   <button
                     type="button"

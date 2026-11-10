@@ -31,6 +31,7 @@ export const en = {
   'error.ogv.insufficient_cargo': 'Not enough cargo in hold {hold_no}: {short_tons} t short',
   'error.voyage.closed': 'Voyage {voyage_no} is closed. Only a supervisor or administrator can change it, with a reason.',
   'error.voyage.closed_reason_required': 'Enter a reason to change a closed voyage.',
+  'error.role.read_only': 'The Viewer role is read-only: viewing and export only. Sign in with another role to change data.',
   'error.protein.invalid': 'Protein {value}% is not allowed. Allowed: 10.5, 11.5, 12.5, 13.5.',
   'error.backup.failed': 'Automatic backup failed: {message}',
   'error.batch.stale': 'The data changed while saving. Reload and try again.',

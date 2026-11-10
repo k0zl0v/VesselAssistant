@@ -23,6 +23,7 @@ import {
   DEMO_VOYAGE_NO,
 } from './fixtures/kavkaz-iv-demo';
 import type { Db } from './services/db';
+import { assertCanWrite } from './services/voyageGuard';
 
 const CARGOES = ['SFM', 'WHEAT'] as const;
 
@@ -65,6 +66,7 @@ export async function seedKavkazDemo(db: Db): Promise<SeedResult> {
   if (existing.length > 0) {
     return { ...existing[0]!, created: false };
   }
+  await assertCanWrite(db);
 
   const vesselId = await findOrInsert(db, 'vessels', DEMO_VESSEL.name, {
     flag: DEMO_VESSEL.flag,

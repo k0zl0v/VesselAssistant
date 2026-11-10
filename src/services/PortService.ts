@@ -1,5 +1,6 @@
 import type { Db } from './db';
 import { listPorts, type Port } from './VoyageOverview';
+import { assertCanWrite } from './voyageGuard';
 
 export type { Port };
 
@@ -15,6 +16,7 @@ export class PortService {
     const name = input.name.trim();
     if (!name) throw new Error('port name must not be empty');
     const code = input.code?.trim() || null;
+    await assertCanWrite(this.db);
     const id = crypto.randomUUID();
     await this.db.execute(`INSERT INTO ports (id, name, code) VALUES (?, ?, ?)`, [id, name, code]);
     const rows = await this.db.select<Port>(`SELECT id, name, code FROM ports WHERE id = ?`, [id]);

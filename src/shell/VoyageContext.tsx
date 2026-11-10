@@ -14,6 +14,7 @@ import { describeError } from '../i18n/errors';
 import { reportError } from '../errorReporting';
 import { CalculationService, type VoyageCalcResult } from '../services/CalculationService';
 import { ReferenceService, type Cargo, type Crane, type Hold, type Vessel } from '../services/ReferenceService';
+import { ROLES_READ_ONLY, SessionService } from '../services/SessionService';
 import { SofService, type SofEvent } from '../services/SofService';
 import {
   listPorts,
@@ -56,7 +57,12 @@ interface VoyageContextValue {
   selectedId: string | null;
   /** Null while nothing is selected or the selected voyage is still loading. */
   data: VoyageData | null;
+  /** The selected voyage has status `open`. */
   isOpen: boolean;
+  /** Input is offered: the voyage is open and the session role may change data. */
+  canEdit: boolean;
+  /** Why input is hidden; a closed voyage wins over a view-only role. */
+  lock: 'closed' | 'viewer' | null;
   select: (voyage_id: string) => Promise<void>;
   /** Recalculate the selected voyage in place — the previous numbers stay on screen meanwhile. */
   refresh: () => Promise<void>;
@@ -102,6 +108,7 @@ export function VoyageProvider({ children }: { children: ReactNode }) {
   const [cranes, setCranes] = useState<Crane[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [data, setData] = useState<VoyageData | null>(null);
+  const [readOnlyRole, setReadOnlyRole] = useState(false);
   // Guards against a slow load of voyage A overwriting a later selection of B.
   const requestSeq = useRef(0);
   const latest = useRef({ voyages, vessels, ports, selectedId });
@@ -130,12 +137,13 @@ export function VoyageProvider({ children }: { children: ReactNode }) {
       try {
         const db = await getDb();
         const ref = new ReferenceService(db);
-        const [list, vesselList, cargoList, portList, craneList] = await Promise.all([
+        const [list, vesselList, cargoList, portList, craneList, session] = await Promise.all([
           db.select<Voyage>(`SELECT * FROM voyages ORDER BY created_at DESC`),
           ref.listVessels(),
           ref.listCargoes(),
           listPorts(db),
           ref.listCranes(),
+          new SessionService(db).current(),
         ]);
         const wanted = voyage_id === undefined ? latest.current.selectedId : voyage_id;
         const target = list.find((v) => v.id === wanted) ?? list[0] ?? null;
@@ -144,6 +152,7 @@ export function VoyageProvider({ children }: { children: ReactNode }) {
         setCargoes(cargoList);
         setPorts(portList);
         setCranes(craneList);
+        setReadOnlyRole(session !== null && ROLES_READ_ONLY.has(session.operator_role));
         setSelectedId(target?.id ?? null);
         await loadSelected(target, vesselList, portList);
         setState({ kind: 'ready' });
@@ -183,6 +192,7 @@ export function VoyageProvider({ children }: { children: ReactNode }) {
     void reload(null);
   }, [reload]);
 
+  const isOpen = data?.voyage.status === 'open';
   const value = useMemo<VoyageContextValue>(
     () => ({
       state,
@@ -193,12 +203,14 @@ export function VoyageProvider({ children }: { children: ReactNode }) {
       cranes,
       selectedId,
       data,
-      isOpen: data?.voyage.status === 'open',
+      isOpen,
+      canEdit: isOpen && !readOnlyRole,
+      lock: data && !isOpen ? 'closed' : readOnlyRole ? 'viewer' : null,
       select,
       refresh,
       reload,
     }),
-    [state, voyages, vessels, cargoes, ports, cranes, selectedId, data, select, refresh, reload],
+    [state, voyages, vessels, cargoes, ports, cranes, selectedId, data, isOpen, readOnlyRole, select, refresh, reload],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

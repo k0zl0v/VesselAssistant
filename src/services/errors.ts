@@ -4,6 +4,7 @@ export type AppErrorCode =
   | 'ogv.insufficient_cargo'
   | 'voyage.closed'
   | 'voyage.closed_reason_required'
+  | 'role.read_only'
   | 'protein.invalid'
   | 'backup.failed'
   | 'batch.stale'

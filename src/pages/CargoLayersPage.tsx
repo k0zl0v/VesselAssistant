@@ -14,6 +14,7 @@ import { OgvService } from '../services/OgvService';
 import type { AvailableBySource } from '../services/types';
 import { PageHeader, voyageEyebrow } from '../shell/PageHeader';
 import { StatusChip } from '../shell/StatusChip';
+import { LockNote } from '../shell/LockNote';
 import { useVoyage } from '../shell/VoyageContext';
 import '../styles/layers.css';
 
@@ -33,7 +34,7 @@ type Modal = 'discharge' | 'add-lot' | null;
 
 export function CargoLayersPage() {
   const t = useT();
-  const { data, isOpen } = useVoyage();
+  const { data, isOpen, canEdit } = useVoyage();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [selectedHoldId, setSelectedHoldId] = useState<string | null>(null);
@@ -100,7 +101,7 @@ export function CargoLayersPage() {
               <Icon name="arrowUp" size={14} />
               {t('layers.lifo_note')}
             </span>
-            {isOpen && hasLayers && (
+            {canEdit && hasLayers && (
               <>
                 <button type="button" className="btn" onClick={() => setModal('add-lot')} data-testid="layers-add-lot">
                   <Icon name="plus" size={14} strokeWidth={2.2} />
@@ -122,12 +123,7 @@ export function CargoLayersPage() {
       />
 
       <div className="page-body layers-body">
-        {!isOpen && (
-          <div className="closed-note banner banner-info" data-testid="voyage-closed-note">
-            <Icon name="info" size={14} />
-            {t('shell.closed_note')}
-          </div>
-        )}
+        <LockNote />
         {load.kind === 'error' ? (
           <ErrorState
             title={t('layers.error.title')}
@@ -149,7 +145,7 @@ export function CargoLayersPage() {
             title={t('layers.empty.title')}
             text={t('layers.empty.text')}
             actions={
-              isOpen && calc.holds.length > 0 ? (
+              canEdit && calc.holds.length > 0 ? (
                 <button
                   type="button"
                   className="btn btn-sm btn-primary"

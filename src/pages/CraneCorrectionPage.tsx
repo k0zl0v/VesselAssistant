@@ -21,6 +21,7 @@ import { formatDate } from '../shell/format';
 import { useNavigation } from '../shell/navigation';
 import { PageHeader, voyageEyebrow } from '../shell/PageHeader';
 import { StatusChip } from '../shell/StatusChip';
+import { LockNote } from '../shell/LockNote';
 import { useVoyage } from '../shell/VoyageContext';
 import '../styles/cranes.css';
 
@@ -34,7 +35,7 @@ interface Selection {
 export function CraneCorrectionPage() {
   const t = useT();
   const { navigate } = useNavigation();
-  const { data, cranes, isOpen } = useVoyage();
+  const { data, cranes, isOpen, canEdit } = useVoyage();
   const { load, refresh } = useCraneData(data?.voyage.id ?? null);
   const [scope, setScope] = useState<Scope>('shift');
   const [pickedDate, setPickedDate] = useState<string | null>(null);
@@ -91,7 +92,7 @@ export function CraneCorrectionPage() {
           )}
         </>
       )}
-      {isOpen && ready && sortedCranes.length > 0 && (
+      {canEdit && ready && sortedCranes.length > 0 && (
         <button type="button" className="btn btn-primary" onClick={() => setRecording(true)} data-testid="cranes-record">
           {t('cranes.record')}
         </button>
@@ -108,12 +109,7 @@ export function CraneCorrectionPage() {
         actions={actions}
       />
       <div className="page-body cranes-page">
-        {!isOpen && (
-          <div className="closed-note banner banner-info" data-testid="voyage-closed-note">
-            <Icon name="info" size={14} />
-            {t('cranes.closed_note')}
-          </div>
-        )}
+        <LockNote closedText="cranes.closed_note" />
 
         {load.kind === 'loading' && <Skeleton rows={8} />}
         {load.kind === 'error' && (
@@ -154,7 +150,7 @@ export function CraneCorrectionPage() {
             selection={selection}
             selectedCrane={selectedCrane}
             onSelect={(mode, crane_id) => setSelected({ mode, crane_id })}
-            canRecord={isOpen}
+            canRecord={canEdit}
             onRecord={() => setRecording(true)}
             onChanged={refresh}
           />

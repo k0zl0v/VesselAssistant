@@ -1,11 +1,20 @@
 import type { Db } from './db';
 import { AppError } from './errors';
-import { ROLES_CAN_EDIT_CLOSED, SessionService } from './SessionService';
+import { ROLES_CAN_EDIT_CLOSED, ROLES_READ_ONLY, SessionService } from './SessionService';
 import type { VoyageStatus } from './types';
 
 export interface MutationOptions {
   /** Required to change a closed voyage; the audit triggers store it in `audit_log.reason`. */
   closed_voyage_reason?: string;
+}
+
+/**
+ * Rejects a mutation when the session role is read-only. Every mutating service method runs it,
+ * directly or through `withVoyageGuard`; no session at all (seeds, migrations) is not a role.
+ */
+export async function assertCanWrite(db: Db): Promise<void> {
+  const session = await new SessionService(db).current();
+  if (session && ROLES_READ_ONLY.has(session.operator_role)) throw new AppError('role.read_only');
 }
 
 /**
@@ -23,7 +32,10 @@ export async function withVoyageGuard<T>(
     [voyage_id],
   );
   if (!voyage) throw new AppError('voyage.not_found', { voyage_id });
-  if (voyage.status === 'open') return await fn();
+  if (voyage.status === 'open') {
+    await assertCanWrite(db);
+    return await fn();
+  }
 
   const session = await new SessionService(db).current();
   if (!session || !ROLES_CAN_EDIT_CLOSED.has(session.operator_role)) {

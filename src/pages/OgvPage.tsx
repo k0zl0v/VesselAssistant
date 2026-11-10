@@ -18,6 +18,7 @@ import { listDischargeHistory, listLayers, type DischargeOperationView, type Lay
 import { OgvVesselService, type OgvStatus, type OgvSummary } from '../services/OgvVesselService';
 import { PageHeader, voyageEyebrow } from '../shell/PageHeader';
 import { StatusChip } from '../shell/StatusChip';
+import { LockNote } from '../shell/LockNote';
 import { useVoyage } from '../shell/VoyageContext';
 import '../styles/discharge.css';
 import '../styles/ogv.css';
@@ -46,7 +47,7 @@ const STATUS_CHIP: Record<OgvStatus, string> = {
 /** OGV — the ocean-going vessel under loading at the roads (docs/ui/artboards/Ogv.dc.html). */
 export function OgvPage() {
   const t = useT();
-  const { data, cargoes, isOpen, refresh } = useVoyage();
+  const { data, cargoes, canEdit, refresh } = useVoyage();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [retry, setRetry] = useState(0);
   const [modal, setModal] = useState<Modal>(null);
@@ -115,7 +116,7 @@ export function OgvPage() {
   const { voyage, vessel } = data;
   const mainVessel = vessel?.name ?? '';
   const summary = ready?.summary ?? null;
-  const canDischarge = isOpen && data.calc.totals.on_board > 0;
+  const canDischarge = canEdit && data.calc.totals.on_board > 0;
   const closedChip = voyage.status === 'closed' ? <StatusChip status={voyage.status} /> : null;
 
   const sources = summary
@@ -126,7 +127,7 @@ export function OgvPage() {
     : [];
   const lastBarge = summary ? ([...summary.receipts].reverse().find((r) => r.source_kind === 'barge')?.source_name ?? '') : '';
 
-  const dischargeButton = isOpen && (
+  const dischargeButton = canEdit && (
     <button
       type="button"
       className="btn btn-primary"
@@ -172,7 +173,7 @@ export function OgvPage() {
           )
         }
         actions={
-          isOpen && (
+          canEdit && (
             <>
               {summary && (
                 <>
@@ -192,12 +193,7 @@ export function OgvPage() {
       />
 
       <div className="page-body ogv-body">
-        {!isOpen && (
-          <div className="closed-note banner banner-info" data-testid="voyage-closed-note">
-            <Icon name="info" size={14} />
-            {t('shell.closed_note')}
-          </div>
-        )}
+        <LockNote />
 
         {failed ? (
           <ErrorState
@@ -226,7 +222,7 @@ export function OgvPage() {
                 onBoard={data.calc.totals.on_board}
                 steps={summary.steps}
                 onPickHold={canDischarge ? (holdId) => setModal({ kind: 'discharge', holdId }) : null}
-                onEditSequence={isOpen ? () => setModal({ kind: 'sequence' }) : null}
+                onEditSequence={canEdit ? () => setModal({ kind: 'sequence' }) : null}
               />
             </div>
           </>
@@ -237,7 +233,7 @@ export function OgvPage() {
               title={t('ogv.none.title')}
               text={t('ogv.none.text')}
               actions={
-                isOpen && (
+                canEdit && (
                   <button
                     type="button"
                     className="btn btn-sm btn-primary"

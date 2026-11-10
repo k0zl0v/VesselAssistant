@@ -10,6 +10,9 @@ export interface OperatorSession {
 
 export const ROLES_CAN_EDIT_CLOSED: ReadonlySet<OperatorRole> = new Set(['supervisor', 'admin']);
 
+/** Roles that may look and export but never change data (NFR-10, «только просмотр»). */
+export const ROLES_READ_ONLY: ReadonlySet<OperatorRole> = new Set(['viewer']);
+
 /**
  * Who is at the console (FR-10). The single `app_session` row is read by the
  * audit triggers from migration 0003, so every mutation is stamped with it.
