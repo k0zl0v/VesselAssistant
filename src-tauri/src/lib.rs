@@ -60,6 +60,12 @@ pub fn migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/0009_sof_time_sheet.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 10,
+            description: "drop_crane_coefficients",
+            sql: include_str!("../migrations/0010_drop_crane_coefficients.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 

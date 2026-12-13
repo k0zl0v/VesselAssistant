@@ -3,14 +3,13 @@ mod common;
 use common::{exec, fresh_db, select_json};
 use serde_json::json;
 
-const AUDITED_TABLES: [&str; 17] = [
+const AUDITED_TABLES: [&str; 16] = [
     "voyages",
     "cargo_lots",
     "cargo_layers",
     "discharge_allocations",
     "operations",
     "sof_events",
-    "crane_coefficients",
     "hold_cargo_parameters",
     // 0006–0009
     "crane_measurements",
@@ -63,11 +62,11 @@ fn every_migration_file_is_registered_in_order() {
 }
 
 #[tokio::test]
-async fn migrator_records_versions_one_to_nine() {
+async fn migrator_records_versions_one_to_ten() {
     let mut conn = fresh_db().await;
     let rows = select_json(&mut conn, "SELECT version FROM _sqlx_migrations ORDER BY version").await;
     let versions: Vec<i64> = rows.iter().map(|r| r["version"].as_i64().unwrap()).collect();
-    assert_eq!(versions, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    assert_eq!(versions, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
 }
 
 #[tokio::test]
@@ -81,7 +80,7 @@ async fn all_named_triggers_exist() {
         .iter()
         .flat_map(|t| ["insert", "update", "delete"].map(|a| format!("audit_{t}_{a}")))
         .collect();
-    assert_eq!(audit.len(), 51);
+    assert_eq!(audit.len(), 48);
     let expected: Vec<String> = audit
         .into_iter()
         .chain(GUARD_TRIGGERS.iter().map(|s| s.to_string()))
@@ -89,6 +88,13 @@ async fn all_named_triggers_exist() {
     let missing: Vec<&String> = expected.iter().filter(|n| !present.contains(*n)).collect();
     assert!(missing.is_empty(), "missing triggers: {missing:?}");
     assert_eq!(present.len(), expected.len(), "unexpected extra triggers: {present:?}");
+}
+
+#[tokio::test]
+async fn crane_coefficients_is_gone_after_0010() {
+    let mut conn = fresh_db().await;
+    let rows = select_json(&mut conn, "SELECT name FROM sqlite_master WHERE name LIKE '%crane_coefficients%'").await;
+    assert_eq!(rows, Vec::<serde_json::Value>::new());
 }
 
 #[tokio::test]

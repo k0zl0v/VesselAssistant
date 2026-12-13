@@ -141,19 +141,6 @@ const TABLES: readonly TableSpec[] = [
     ],
   },
   {
-    name: 'crane_coefficients',
-    columns: [
-      'id',
-      'crane_id',
-      'operation_type',
-      'side',
-      'vessel_name',
-      'valid_from',
-      'valid_to',
-      'coefficient',
-    ],
-  },
-  {
     name: 'crane_measurements',
     columns: [
       'id',
@@ -303,13 +290,57 @@ const TABLES: readonly TableSpec[] = [
   },
 ];
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 /**
  * v1 predates `audit_log.user_role`/`reason`, v2 the crane/OGV/time-sheet tables and the
- * extra `documents` columns (0006–0009); missing tables and columns import as empty/NULL.
+ * extra `documents` columns (0006–0009), v3 the drop of `crane_coefficients` (0010);
+ * missing tables and columns import as empty/NULL.
  */
-const ACCEPTED_SCHEMA_VERSIONS: ReadonlySet<number> = new Set([1, 2, SCHEMA_VERSION]);
+const ACCEPTED_SCHEMA_VERSIONS: ReadonlySet<number> = new Set([1, 2, 3, SCHEMA_VERSION]);
+
+type Row = Record<string, SqlValue>;
+
+/** 0006's mapping of the old (operation_type, side) pair to a crane mode; null for shifting and the like. */
+function legacyCraneMode(row: Row): string | null {
+  if (row.operation_type === 'discharging') return 'from_own';
+  if (row.operation_type !== 'loading') return null;
+  return row.side === 'STARBOARD' ? 'into_own_starboard' : 'into_own_port';
+}
+
+/**
+ * A v1/v2 snapshot predates 0006, so its `crane_coefficients` rows were never carried over:
+ * do what 0006 did on upgrade (vessel-specific → measurement, vessel-agnostic → working value,
+ * the first value per (crane, mode, date) wins). A v3 snapshot already holds the carried rows;
+ * its legacy table is dropped like the database's own (0010).
+ */
+function withLegacyCraneRows(envelope: BackupEnvelope): Record<string, Row[]> {
+  const { crane_coefficients: legacy = [], ...tables } = envelope.tables;
+  if (envelope.schema_version >= 3 || legacy.length === 0) return tables;
+  const measurements = [...(tables.crane_measurements ?? [])];
+  const working = [...(tables.crane_working_coefficients ?? [])];
+  const workingKeys = new Set(working.map((w) => `${w.crane_id}|${w.mode}|${w.valid_from}`));
+  // NOT NULL created_at without a source value: the moment the snapshot was taken, in SQLite's format.
+  const created_at = envelope.exported_at.replace('T', ' ').slice(0, 19);
+  for (const row of legacy) {
+    const mode = legacyCraneMode(row);
+    if (mode === null) continue;
+    if (row.vessel_name !== null && row.vessel_name !== undefined) {
+      measurements.push({
+        id: row.id!, crane_id: row.crane_id!, mode, vessel_name: row.vessel_name,
+        measured_on: row.valid_from!, coefficient: row.coefficient!, excluded: 0, note: null, created_at,
+      });
+      continue;
+    }
+    const key = `${row.crane_id}|${mode}|${row.valid_from}`;
+    if (workingKeys.has(key)) continue;
+    workingKeys.add(key);
+    working.push({
+      id: row.id!, crane_id: row.crane_id!, mode, coefficient: row.coefficient!, valid_from: row.valid_from!, note: null, created_at,
+    });
+  }
+  return { ...tables, crane_measurements: measurements, crane_working_coefficients: working };
+}
 
 export interface BackupEnvelope {
   schema_version: number;
@@ -419,8 +450,9 @@ export class BackupService {
     }
     for (const tr of auditTriggers) batch.push({ sql: `DROP TRIGGER "${tr.name}"`, params: [] });
 
+    const tables = withLegacyCraneRows(envelope);
     for (const spec of TABLES) {
-      const rows = envelope.tables[spec.name];
+      const rows = tables[spec.name];
       if (!rows || rows.length === 0) continue;
 
       const columns = spec.name === 'audit_log' && !keepAuditIds ? spec.columns.filter((c) => c !== 'id') : spec.columns;

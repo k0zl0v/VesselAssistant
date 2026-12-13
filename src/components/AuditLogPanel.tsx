@@ -17,6 +17,7 @@ const ENTITY_LABELS: Record<string, StringKey> = {
   operations: 'audit.entity.operations',
   discharge_allocations: 'audit.entity.discharge_allocations',
   hold_cargo_parameters: 'audit.entity.hold_cargo_parameters',
+  // The table is gone since 0010; its rows stay in the immutable log and keep their label.
   crane_coefficients: 'audit.entity.crane_coefficients',
   sof_events: 'audit.entity.sof_events',
   crane_measurements: 'audit.entity.crane_measurements',

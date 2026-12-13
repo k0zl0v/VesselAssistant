@@ -8,10 +8,10 @@ import type { OperatorSession } from '../SessionService';
 const here = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS_DIR = resolve(here, '../../../src-tauri/migrations');
 
-const migrationSqls: readonly string[] = readdirSync(MIGRATIONS_DIR)
+const migrations: readonly { version: number; sql: string }[] = readdirSync(MIGRATIONS_DIR)
   .filter((f) => /^\d{4}_.+\.sql$/.test(f))
   .sort()
-  .map((f) => readFileSync(join(MIGRATIONS_DIR, f), 'utf8'));
+  .map((f) => ({ version: Number(f.slice(0, 4)), sql: readFileSync(join(MIGRATIONS_DIR, f), 'utf8') }));
 
 type SessionSeed = Pick<OperatorSession, 'operator_name' | 'operator_role'>;
 
@@ -25,12 +25,13 @@ export const NOOP_AUTO_BACKUP: AutoBackupHook = { snapshot: async () => undefine
  * `src-tauri/migrations` in filename order, and return a Db ready for
  * service-level integration tests. An `app_session` row for
  * `TEST_SESSION` is seeded unless `session: null` is passed.
+ * `through: N` stops after migration N — for tests of a migration's own data step.
  */
 export async function openTestDb(
-  opts: { session?: SessionSeed | null } = {},
+  opts: { session?: SessionSeed | null; through?: number } = {},
 ): Promise<NodeDb> {
   const db = NodeDb.openInMemory();
-  for (const sql of migrationSqls) await db.execute(sql);
+  for (const m of migrations) if (m.version <= (opts.through ?? Infinity)) await db.execute(m.sql);
   const session = opts.session === undefined ? TEST_SESSION : opts.session;
   if (session) {
     await db.execute(

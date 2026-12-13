@@ -27,7 +27,8 @@ describe('0006 carry-over of crane_coefficients', () => {
   }
 
   beforeEach(async () => {
-    db = await openTestDb();
+    // The schema of 0006–0009, while crane_coefficients still existed (0010 drops it).
+    db = await openTestDb({ through: 9 });
     craneId = crypto.randomUUID();
     await db.execute(`INSERT INTO cranes (id, name) VALUES (?, 'CRANE # 1')`, [craneId]);
   });

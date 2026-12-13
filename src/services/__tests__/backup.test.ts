@@ -129,7 +129,6 @@ const TABLES = [
   'cargo_layers',
   'operations',
   'discharge_allocations',
-  'crane_coefficients',
   'crane_measurements',
   'crane_working_coefficients',
   'crane_shift_records',
@@ -218,7 +217,8 @@ describe('BackupService — round-trip and modes', () => {
     const json = await new BackupService(dbA, NOOP_AUTO_BACKUP).exportToJson();
     const parsed = JSON.parse(json);
 
-    expect(parsed.schema_version).toBe(3);
+    expect(parsed.schema_version).toBe(4);
+    expect(parsed.tables.crane_coefficients).toBeUndefined();
     expect(typeof parsed.exported_at).toBe('string');
     expect(parsed.tables).toBeDefined();
     for (const t of TABLES) {
@@ -364,6 +364,51 @@ describe('BackupService — round-trip and modes', () => {
     } finally {
       dbB.close();
     }
+  });
+});
+
+describe('BackupService — legacy crane_coefficients in older snapshots (0010)', () => {
+  const legacy = [
+    { id: 'k-m', crane_id: 'cr-1', operation_type: 'discharging', side: null, vessel_name: 'BETA', valid_from: '2025-08-06', valid_to: null, coefficient: 1.06 },
+    { id: 'k-p', crane_id: 'cr-1', operation_type: 'loading', side: 'PORT', vessel_name: 'LYDIA V', valid_from: '2025-09-03', valid_to: null, coefficient: 1.1 },
+    { id: 'k-w', crane_id: 'cr-1', operation_type: 'loading', side: 'STARBOARD', vessel_name: null, valid_from: '2025-09-03', valid_to: null, coefficient: 0.98 },
+    { id: 'k-s', crane_id: 'cr-1', operation_type: 'shifting', side: null, vessel_name: null, valid_from: '2025-09-03', valid_to: null, coefficient: 1.5 },
+  ];
+
+  async function restored(schema_version: number, extra: Record<string, unknown[]> = {}) {
+    const db = await openTestDb();
+    const envelope = {
+      schema_version,
+      exported_at: '2026-05-10T00:00:00.000Z',
+      tables: { cranes: [{ id: 'cr-1', name: 'CRANE # 1', notes: null }], crane_coefficients: legacy, ...extra },
+    };
+    await new BackupService(db, NOOP_AUTO_BACKUP).importFromJson(JSON.stringify(envelope));
+    const out = {
+      measurements: await db.select(`SELECT id, mode, vessel_name, measured_on, coefficient FROM crane_measurements ORDER BY id`),
+      working: await db.select(`SELECT id, mode, coefficient, valid_from FROM crane_working_coefficients ORDER BY id`),
+    };
+    db.close();
+    return out;
+  }
+
+  it.each([1, 2])('a schema_version %i snapshot (before 0006) carries them over as 0006 did; shifting stays out', async (v) => {
+    expect(await restored(v)).toEqual({
+      measurements: [
+        { id: 'k-m', mode: 'from_own', vessel_name: 'BETA', measured_on: '2025-08-06', coefficient: 1.06 },
+        { id: 'k-p', mode: 'into_own_port', vessel_name: 'LYDIA V', measured_on: '2025-09-03', coefficient: 1.1 },
+      ],
+      working: [{ id: 'k-w', mode: 'into_own_starboard', coefficient: 0.98, valid_from: '2025-09-03' }],
+    });
+  });
+
+  it('a schema_version 3 snapshot already holds the carried rows; the legacy ones are not added twice', async () => {
+    const carried = {
+      crane_measurements: [{ id: 'k-m', crane_id: 'cr-1', mode: 'from_own', vessel_name: 'BETA', measured_on: '2025-08-06', coefficient: 1.06, excluded: 0, note: null, created_at: '2026-01-01 00:00:00' }],
+    };
+    expect(await restored(3, carried)).toEqual({
+      measurements: [{ id: 'k-m', mode: 'from_own', vessel_name: 'BETA', measured_on: '2025-08-06', coefficient: 1.06 }],
+      working: [],
+    });
   });
 });
 
