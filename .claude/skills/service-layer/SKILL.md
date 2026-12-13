@@ -31,7 +31,7 @@ src/services/
   CraneShiftService.ts   # 4 crane modes, measurements (excluded), working k, shift sheet, correct()
   OgvVesselService.ts    # the voyage's OGV: holds + cargo plan, barge receipts, sequence plan
   AuditLogService.ts     # read-only viewer over audit_log (+ user_role/reason)
-  BackupService.ts       # exportToJson / importFromJson (22-table envelope, audit log carried verbatim — ADR-0004)
+  BackupService.ts       # exportToJson / importFromJson (22-table envelope, audit log carried verbatim — ADR-0006)
   ImportService.ts       # parse KAVKAZ-style xlsx → applyImport
   DocumentEngine.ts      # generateLoadPlan(voyage_id) → 4-sheet xlsx bytes
   HoldLotsView.ts        # joined read for the OGV expansion UI

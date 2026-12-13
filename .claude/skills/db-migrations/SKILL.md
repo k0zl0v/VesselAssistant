@@ -94,7 +94,7 @@ The data model is fixed by TZ §9. Migrations live in `src-tauri/migrations/` an
 
 ### The dedupe trigger and the restore
 
-`audit_log_dedupe_explicit_id` (0002) makes an `INSERT` with an already taken `id` a silent no-op. It used to be the restore's answer to id collisions and silently dropped the snapshot's history rows (P0-1 of the 13.12.2026 review). `BackupService.importFromJson` no longer relies on it: in one batch it audits the wipe, drops every `audit_<table>_<action>` trigger of the business tables, inserts the snapshot (ids kept when the target log is empty, appended otherwise) and recreates the triggers from their `sqlite_master` text — `docs/adr/0004-restore-keeps-the-audit-log.md`. Consequence: **a new audit trigger must be named `audit_<table>_<action>`**, or the restore will not lift it and will write synthetic rows.
+`audit_log_dedupe_explicit_id` (0002) makes an `INSERT` with an already taken `id` a silent no-op. It used to be the restore's answer to id collisions and silently dropped the snapshot's history rows (P0-1 of the 13.12.2026 review). `BackupService.importFromJson` no longer relies on it: in one batch it audits the wipe, drops every `audit_<table>_<action>` trigger of the business tables, inserts the snapshot (ids kept when the target log is empty, appended otherwise) and recreates the triggers from their `sqlite_master` text — `docs/adr/0006-restore-keeps-the-audit-log.md`. Consequence: **a new audit trigger must be named `audit_<table>_<action>`**, or the restore will not lift it and will write synthetic rows.
 
 ## Upgrades: the pre-migration snapshot
 
@@ -134,5 +134,5 @@ Every multi-table write in `src/services/` goes through `executeBatch` (`CargoLo
 - **Using INTEGER for tonnage.** Loses precision.
 - **Bundling schema + seed data in one migration.** Seed via `seedDemo.ts` in app code or `seedReferenceData` in test helpers.
 - **No unique on `(voyage_id, hold_id, load_sequence)` for `cargo_lots`.** Two lots with the same sequence break LIFO ordering silently.
-- **Naming an audit trigger anything but `audit_<table>_<action>`** — the restore lifts triggers by that name (ADR-0004).
+- **Naming an audit trigger anything but `audit_<table>_<action>`** — the restore lifts triggers by that name (ADR-0006).
 - **Adding a new audited table but not all 3 triggers.** If only INSERT trigger exists, UPDATE/DELETE silently miss the audit log.

@@ -2,7 +2,7 @@
 
 Offline-first desktop-приложение для расчётов погрузки/разгрузки судов и оформления судовой документации (Load/Stowage Plan, OGV, Crane Correction, SOF). Работает автономно на судовом ПК без backend и постоянного интернета.
 
-**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 19 пользовательских сценариев `Requirements/scenarios.md` (S-1..S-19, трассировка — `docs/testing/scenario-traceability.md`). 624 Vitest, 7 e2e (Playwright, ×3 повтора стабильно), 17 Rust — всё зелёное, 0 skipped. По трассировке 11 сценариев покрыты, 8 — частично: у каждого причина — расхождение продукта со сценарием, список в том же файле. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001.
+**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 19 пользовательских сценариев `Requirements/scenarios.md` (S-1..S-19, трассировка — `docs/testing/scenario-traceability.md`). 654 Vitest, 10 e2e (Playwright, ×3 повтора стабильно), 17 Rust — всё зелёное, 0 skipped. По трассировке 11 сценариев покрыты, 8 — частично: у каждого причина — расхождение продукта со сценарием, список в том же файле. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001.
 
 ## Source of truth
 
@@ -161,7 +161,7 @@ scripts/
 ## Commands
 
 - `npm install` — зависимости.
-- `npm test` / `npm run test:watch` — Vitest (624 теста). Отдельные уровни и остальные раннеры — «Пирамида тестов» ниже.
+- `npm test` / `npm run test:watch` — Vitest (654 теста). Отдельные уровни и остальные раннеры — «Пирамида тестов» ниже.
 - `npm run typecheck` — три прогона `tsc --noEmit`: корень, `e2e/`, `e2e-smoke/`.
 - `npm run build` — production UI (`tsc && vite build`). Initial bundle ~450 KB / 126 KB gzip (после редизайна UI; рост — код экранов и строки) + шрифты IBM Plex (локально, `@fontsource`) + ленивые ExcelJS/DocumentEngine/ImportService чанки.
 - `npm run dev` — только Vite (без Tauri runtime; `TauriDb` упадёт).
@@ -239,7 +239,7 @@ git push origin main --tags
 ## Lessons from MVP build (для будущих изменений)
 
 - **Параллельные агенты на аддитивном коде работают.** Wave 1 (DocumentEngine extension + BackupService + ImportService) — 3 агента, нулевые конфликты, потому что каждый писал в свои файлы. Конфликтные изменения (i18n, общий tsconfig) — solo.
-- **`audit_log.id` AUTOINCREMENT + триггеры × BackupService.importFromJson коллизия.** Триггеры на бизнес-таблицах писали свои строки во время restore, а `audit_log_dedupe_explicit_id` молча отбрасывал строки снимка с теми же `id`: журнал переписывался на оператора принимающего ПК (P0-1 ревью 13.12.2026). Сейчас restore в одном пакете снимает триггеры аудита бизнес-таблиц на время вставки и восстанавливает их из `sqlite_master` (`docs/adr/0004-restore-keeps-the-audit-log.md`). Новый триггер аудита называть `audit_<table>_<action>`, иначе restore его не снимет.
+- **`audit_log.id` AUTOINCREMENT + триггеры × BackupService.importFromJson коллизия.** Триггеры на бизнес-таблицах писали свои строки во время restore, а `audit_log_dedupe_explicit_id` молча отбрасывал строки снимка с теми же `id`: журнал переписывался на оператора принимающего ПК (P0-1 ревью 13.12.2026). Сейчас restore в одном пакете снимает триггеры аудита бизнес-таблиц на время вставки и восстанавливает их из `sqlite_master` (`docs/adr/0006-restore-keeps-the-audit-log.md`). Новый триггер аудита называть `audit_<table>_<action>`, иначе restore его не снимет.
 - **`hold_cargo_parameters.sf` — кеш SF от первого лота в `(voyage, hold, cargo)`.** `CargoLotService.add` авто-создаёт строку при первом лоте; **последующие лоты НЕ перезаписывают** SF (один SF на трюм, как в исходном Excel). При расчётах capacity берётся из `hold_cargo_parameters`, не из `cargo_lots`.
 - **AT-05 SF-источник для guard.** Overload-проверка использует SF *самого нового лота* (`input.sf`), а не уже сохранённый в `hold_cargo_parameters`. Логика: оператор сейчас декларирует физику этого груза — этим и проверяем.
 - **Cross-compile macOS → Windows для Tauri невозможен.** Установщики используют WiX/NSIS — Windows-specific. Решение: GitHub Actions matrix.

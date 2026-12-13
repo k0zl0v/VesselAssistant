@@ -2,7 +2,7 @@
 
 Offline-first desktop-приложение для расчётов погрузки/разгрузки судов и оформления судовой документации.
 
-**Status (13.12.2026):** MVP. Из 22 FR ТЗ v3.0 реализовано 11, частично 11; из 13 AT реализовано 10, частично 3 (AT-06, AT-10, AT-13: нет PDF). Тесты: 624 Vitest, 17 Rust, 7 Playwright e2e — зелёные; регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001. Трассировка сценариев — `docs/testing/scenario-traceability.md`. Подписанных релизов пока нет; как собрать, раздать и подписать сборку — [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md).
+**Status (13.12.2026):** MVP. Из 22 FR ТЗ v3.0 реализовано 11, частично 11; из 13 AT реализовано 10, частично 3 (AT-06, AT-10, AT-13: нет PDF). Тесты: 654 Vitest, 17 Rust, 10 Playwright e2e — зелёные; регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001. Трассировка сценариев — `docs/testing/scenario-traceability.md`. Подписанных релизов пока нет; как собрать, раздать и подписать сборку — [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md).
 
 Версия Node закреплена: `.nvmrc` / `mise.toml` / `engines` в `package.json` — Node 26, её же берут CI и release (`node-version-file: .nvmrc`). После смены Node — `npm rebuild better-sqlite3` (нативный модуль собирается под ABI той Node, что выполнила `npm ci`).
 
@@ -34,7 +34,7 @@ Offline-first desktop-приложение для расчётов погруз�
 | FR-11 | Многоязычность RU/EN | `src/i18n/`, `LanguageSwitcher`, ~190 ключей с en/ru parity |
 | FR-12 | Импорт Excel | `ImportService.parseLoadPlan/applyImport` (одним пакетом, партии с судами-источниками), `ImportPanel` |
 | FR-13 | Офлайн-режим | вся бизнес-логика и БД локально, без backend |
-| FR-14 | Локальные бэкапы | `BackupService` JSON envelope (22 таблицы, журнал аудита переносится без подмены — ADR-0004), `AutoBackupService`, `BackupPanel`; копия файла базы перед миграциями (`src-tauri/src/premigrate.rs`) |
+| FR-14 | Локальные бэкапы | `BackupService` JSON envelope (22 таблицы, журнал аудита переносится без подмены — ADR-0006), `AutoBackupService`, `BackupPanel`; копия файла базы перед миграциями (`src-tauri/src/premigrate.rs`) |
 | FR-15 | Импорт/экспорт проекта | `BackupService.exportToJson/importFromJson` |
 | FR-16 | Настраиваемое название судна | sheet name берётся из `vessels.name`, проверено тестом |
 | FR-17 | LIFO выгрузка | pure `dischargeFromHold` + `OgvService.discharge` (транзакционно) |
