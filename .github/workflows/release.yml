@@ -44,10 +44,13 @@ jobs:
         id: draft
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # The id comes from the create call itself: listing releases right after the create
+        # did not return the new draft (run 49169415926 uploaded nothing for that reason).
         run: |
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
-            --title "VesselAssistant $GITHUB_REF_NAME" --notes "Building…"
-          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$GITHUB_REF_NAME\") | .id" | head -1)
+          id=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
+            -f tag_name="$GITHUB_REF_NAME" -f name="VesselAssistant $GITHUB_REF_NAME" \
+            -f body="Building…" -F draft=true --jq .id)
+          test -n "$id"
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
   build:
@@ -157,16 +160,25 @@ jobs:
       - name: SHA256SUMS of every asset
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release-id }}
+        # A draft is addressed by its id: `gh release <cmd> <tag>` does not find a draft reliably.
         run: |
           mkdir assets
-          gh release download "$GITHUB_REF_NAME" --dir assets
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets" --paginate --jq '.[] | "\(.id) \(.name)"' > assets.txt
+          cat assets.txt
+          test -s assets.txt
+          while read -r id name; do
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "assets/$name"
+          done < assets.txt
           (cd assets && sha256sum -- * > ../SHA256SUMS)
           cat SHA256SUMS
-          gh release upload "$GITHUB_REF_NAME" SHA256SUMS --clobber
+          gh api -X POST -H "Content-Type: text/plain" --input SHA256SUMS \
+            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?name=SHA256SUMS" --jq .name
 
-      - name: Release notes — the CHANGELOG section and the tester instructions
+      - name: Release notes — the CHANGELOG section and the tester instructions; publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release-id }}
         run: |
           version="${GITHUB_REF_NAME#v}"
           {
@@ -180,4 +192,5 @@ jobs:
             echo
             cat docs/release-notes-tester.md
           } > notes.md
-          gh release edit "$GITHUB_REF_NAME" --notes-file notes.md --draft=false --latest
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
+            -F body=@notes.md -F draft=false -f make_latest=true --jq .html_url
