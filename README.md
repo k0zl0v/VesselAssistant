@@ -140,9 +140,9 @@ git push origin main v0.2.1
 
 Джоба `create-release` сверяет тег с тремя версиями и `CHANGELOG.md` и создаёт черновик. Три сборки (`macos-15`, `windows-2022` онлайн, `windows-2022` офлайн) прогоняют тесты и typecheck и прикладывают:
 
-- `VesselAssistant_X.Y.Z_macos_aarch64.dmg` — Apple Silicon Mac;
+- `VesselAssistant_X.Y.Z_darwin_aarch64.dmg` — Apple Silicon Mac;
 - `VesselAssistant_X.Y.Z_windows_x64-setup.exe` — NSIS, в профиль пользователя, без прав администратора, WebView2 скачивается при установке;
-- `VesselAssistant_X.Y.Z_windows_x64-offline-setup.exe` — то же с WebView2 внутри (~130 MB), без интернета;
+- `VesselAssistant_X.Y.Z_windows_x64-offline-setup.exe` — то же с WebView2 внутри (~300 MB), без интернета;
 - `VesselAssistant_X.Y.Z_windows_x64.msi` — Windows Installer, per-machine;
 - `.app.tar.gz` — задел под автообновление.
 

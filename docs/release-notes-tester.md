@@ -6,9 +6,9 @@
 
 | Система | Файл |
 |---|---|
-| macOS на Apple Silicon (M1 и новее) | `…_macos_aarch64.dmg` |
+| macOS на Apple Silicon (M1 и новее) | `…_darwin_aarch64.dmg` |
 | Windows 10/11 x64 с интернетом | `…_windows_x64-setup.exe` |
-| Windows без интернета или Windows 10 без WebView2 | `…_windows_x64-offline-setup.exe` (~130 MB) |
+| Windows без интернета или Windows 10 без WebView2 | `…_windows_x64-offline-setup.exe` (~300 MB) |
 | Windows, установка ИТ-службой | `…_windows_x64.msi` (нужны права администратора) |
 
 Mac на Intel пока не поддержан.

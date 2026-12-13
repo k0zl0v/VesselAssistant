@@ -66,9 +66,9 @@ Names come from `assetNamePattern` (tauri-action v0.6 input; `releaseAssetNamePa
 
 | Platform | Files |
 |---|---|
-| macOS arm64 (`macos-15`) | `VesselAssistant_X.Y.Z_macos_aarch64.dmg`, `VesselAssistant_X.Y.Z_macos_aarch64.app.tar.gz` |
+| macOS arm64 (`macos-15`) | `VesselAssistant_X.Y.Z_darwin_aarch64.dmg`, `VesselAssistant_X.Y.Z_darwin_aarch64.app.tar.gz` |
 | Windows x64 (`windows-2022`) | `VesselAssistant_X.Y.Z_windows_x64-setup.exe` (NSIS, `installMode: currentUser`, no admin), `VesselAssistant_X.Y.Z_windows_x64.msi` (per-machine) |
-| Windows x64 offline (`windows-2022`) | `VesselAssistant_X.Y.Z_windows_x64-offline-setup.exe` (NSIS with the WebView2 runtime, ~130 MB) |
+| Windows x64 offline (`windows-2022`) | `VesselAssistant_X.Y.Z_windows_x64-offline-setup.exe` (NSIS with the WebView2 runtime, ~300 MB) |
 | `publish` | `SHA256SUMS` |
 
 `.app.tar.gz` is for future auto-update (Tauri updater consumes the signed .sig). Currently no signing — the .sig lives but isn't checked.
