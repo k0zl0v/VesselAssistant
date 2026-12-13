@@ -19,6 +19,8 @@ src/services/
   errors.ts              # AppError + AppErrorCode
   voyageGuard.ts         # withVoyageGuard — closed-voyage mutation guard
   SessionService.ts      # operator identity (app_session): start/current
+  ShiftHandoverService.ts # watch handover: last session, recent operators, the others' audit rows since my last one
+  wheat.ts               # nameSaysWheat — the 0012 name rule, only for data without the is_wheat flag
   AutoBackupService.ts   # snapshot / rotate the timer snapshots to 10 (event snapshots stay) / startTimer — AutoBackupHook
   BackupStore.ts         # BackupStore interface + MemoryBackupStore (tests)
 
@@ -97,6 +99,7 @@ Parameters use `?` positional placeholders (works for both impls). SQL string id
      constructor(readonly code: AppErrorCode, readonly params: Record<string, string | number> = {}) {}
    }
    ```
+   Validation of user input is an `AppError` too (`sof.time_invalid`, `crane.date_invalid`, `ogv.receipt_tons_invalid`, …): `src/__tests__/error-contract.test.ts` fails on a bare `new Error(` in `src/services/*.ts` outside its listed exceptions and on a code without an `error.<code>` text.
    Throw `new AppError('voyage.not_found', { voyage_id })` etc. UI never sees the raw error — it calls `describeError(e)` (`src/i18n/errors.ts`), which maps a known `AppError` code to a localized, parameterized string and falls back to `error.unexpected` + `reportError(e)` for anything else. **Never `setError(String(e))`** in new code (see `CLAUDE.md` → What NOT to do). The one legacy exception: `CargoLotService.add`'s `OVERLOAD:<json>` prefix (`AddLotForm` still parses it to show overshoot tons) — inherited, not a pattern to repeat.
 7. **A mutating method on a voyage-scoped service that a closed voyage should reject** goes through `withVoyageGuard(db, voyage_id, opts, fn)` (`src/services/voyageGuard.ts`) — see `CargoLotService.add`, `OgvService.discharge`, `SofService.create/update/delete` for the pattern. It resolves `voyage.not_found` / `voyage.closed` / `voyage.closed_reason_required` and clears `app_session.override_reason` after `fn` runs (even on throw).
    **A correction of an input error carries a reason** (ADR-0007): `requireReason(opts.reason)` first, then the statements wrapped in `withReason(reason, batch)` — it sets `app_session.override_reason` as the first statement and clears it as the last, inside the same `executeBatch`, so the audit triggers stamp the reason on every row the correction writes and it cannot leak. Pass the same reason as `closed_voyage_reason` to `withVoyageGuard`. A storno removes rows in stack order (`OgvService.reverse` — the last discharge of a hold only; `CargoLotService.reverse` — a lot nothing was discharged from); the immutable `audit_log` keeps the old values. Shared reference data uses `assertCanEditShared(db, closedVoyageNo)` instead of the voyage guard.

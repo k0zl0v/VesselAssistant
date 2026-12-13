@@ -30,7 +30,7 @@ Offline-first desktop-приложение для расчётов погруз�
 | FR-07 | SOF | `SofService` (24:00 как конец суток, валидация интервалов), `SofPanel` |
 | FR-08 | Контроль ошибок | CHECK constraints, AT-05 overload, overlap warning, negative remain |
 | FR-09 | Отчёты XLSX и PDF | `DocumentEngine.generateLoadPlan` — 4 листа: vessel / SOF (Standard Time Sheet под подпись) / OGV / CRANE CORR.; `generatePdf` — те же четыре документа в PDF (pdf-lib в webview, встроенный IBM Plex, ADR-0009); язык документа RU/EN; DOCX нет |
-| FR-10 | Аудит изменений | SQL триггеры (`0002_audit_triggers.sql`, справочники — `0011_reference_audit.sql`), причина исправления в `audit_log.reason`, `AuditLogService`, `AuditLogPanel` |
+| FR-10 | Аудит изменений | SQL триггеры (`0002_audit_triggers.sql`, справочники — `0011_reference_audit.sql`), причина исправления в `audit_log.reason`, `AuditLogService`, `AuditLogPanel`; сводка вахты после входа — `ShiftHandoverService` |
 | FR-11 | Многоязычность RU/EN | `src/i18n/`, `LanguageSwitcher`, ~190 ключей с en/ru parity; документы — RU/EN по выбору при экспорте (`docT`, `src/i18n/parts/docExport.ts`) |
 | FR-12 | Импорт Excel | `ImportService.parseLoadPlan/applyImport` (одним пакетом, партии с судами-источниками), `ImportPanel` |
 | FR-13 | Офлайн-режим | вся бизнес-логика и БД локально, без backend |
@@ -39,7 +39,7 @@ Offline-first desktop-приложение для расчётов погруз�
 | FR-16 | Настраиваемое название судна | sheet name берётся из `vessels.name`, проверено тестом |
 | FR-17 | LIFO выгрузка | pure `dischargeFromHold` + `OgvService.discharge` (транзакционно); сторно — `OgvService.reverse`, последней выгрузкой трюма первой |
 | FR-18 | Отчёт по происхождению груза | `OgvService.availableBySource`, экран «Слои груза»; экспорт XLSX/PDF — `DocumentEngine.generateCargoOriginXlsx/Pdf` (остатки по источникам, слои, списания по операциям) |
-| FR-19 | Protein для пшеницы | dropdown 10.5/11.5/12.5/13.5 в `AddLotForm` (только когда cargo wheat) |
+| FR-19 | Protein для пшеницы | выбор 10.5/11.5/12.5/13.5 в `AddLotForm` для груза с признаком `cargoes.is_wheat` (миграция `0012`, правится на «Справочниках») |
 | FR-20 | SF на уровне трюма/партии | `hold_cargo_parameters` (`HoldParametersService` — SF и груз трюма на рейс из формы трюма, правка с причиной), `CargoLotService.add` использует SF лота |
 | FR-21 | OGV ↔ основной модуль | `OgvService.discharge` транзакционно обновляет `cargo_layers` |
 | FR-22 | Разделение ввода и расчёта | формулы только в `src/calc/`, экспорт без формул Excel |

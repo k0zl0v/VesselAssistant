@@ -54,6 +54,7 @@ Pattern: `<area>.<context>.<thing>`. Examples currently in use:
 | `reference.*` | ReferencePage |
 | `tools.*` | ToolsPage |
 | `backup.*`, `import.*`, `audit.*`, `export.*` | Tools-tab panels |
+| `input.*`, `ui.dialog.discard.*`, `session.handover.*`, `export.notice.*` | `src/i18n/parts/input.ts` — numeric/time fields, the discard question, watch handover, export notice (PROJ-0021/04) |
 
 ## Parameter interpolation
 

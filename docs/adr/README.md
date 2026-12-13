@@ -15,6 +15,7 @@ No ADR convention existed in this repository before `Plans/01` (У13). Records b
 | [0007](./0007-storno-and-corrections.md) | Storno and corrections with a reason | Why a storno removes rows in LIFO-stack order and lets the immutable audit log keep the old values, not a `reversed` status, a negative compensating discharge or a LIFO replay of later discharges |
 | [0008](./0008-stack-upgrade-keeps-user-databases.md) | Upgrading Tauri, tauri-plugin-sql and sqlx keeps user databases | Why the RUSTSEC-2026-0459 fix goes through tauri 2.13 / plugin-sql 2.7 / sqlx 0.9, not a `[patch]` or system SQLite; the JS `~` minor pins; old-stack database fixtures as the compatibility gate |
 | [0009](./0009-pdf-in-the-webview.md) | PDF in the webview, document language, local time | Why pdf-lib + fontkit with an embedded IBM Plex inside the strict CSP, not `window.print()`, jsPDF, Rust `printpdf` or a fetched font; one read model for XLSX and PDF; RU/EN at export; «Generated» in local time |
+| [0010](./0010-safe-input-on-watch.md) | Safe input on watch | Why one text numeric/time field (`NumericInput`, `TimeInput`) instead of `type="number"`/`type="time"` or an input mask; the discard guard in `Dialog`; `cargoes.is_wheat` instead of the name; the watch handover from `audit_log` instead of a session table |
 
 ## Writing a new ADR
 

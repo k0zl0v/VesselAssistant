@@ -19,6 +19,7 @@ The data model is fixed by TZ §9. Migrations live in `src-tauri/migrations/` an
 | 0006–0009 | crane model, OGV, document revisions, SOF time sheet | 0006 carries `crane_coefficients` rows over into the new crane tables. |
 | 0010 | `0010_drop_crane_coefficients.sql` | Drops `crane_coefficients` and its three audit triggers (dead since 0006). |
 | 0011 | `0011_reference_audit.sql` | Audit triggers on `vessels`, `holds`, `cargoes`, `cranes` — reference data is edited with a reason since ADR-0007 (20 audited tables in all). |
+| 0012 | `0012_cargo_wheat_flag.sql` | `cargoes.is_wheat` (0/1, FR-19, ADR-0010): set for existing cargoes whose name says wheat/пшеница; the `cargoes` audit triggers are dropped before the back-fill and recreated with the column, so the migration writes no audit rows. Backup `schema_version` 5 carries it; an older snapshot gets it by the same name rule. |
 
 ## How to add a new migration (2 steps — both required)
 
@@ -43,7 +44,7 @@ The data model is fixed by TZ §9. Migrations live in `src-tauri/migrations/` an
 |---|---|
 | `vessels` | `id, name, flag, owner, imo, default_fill_percent, created_at, updated_at` |
 | `holds` | `id, vessel_id, hold_no, volume_m3, notes` |
-| `cargoes` | `id, name, default_protein, unit, density, active` |
+| `cargoes` | `id, name, default_protein, unit, density, active, is_wheat` (0012) |
 | `ports` | `id, name, code` |
 | `cranes` | `id, name, notes` |
 | `voyages` | `id, vessel_id, voyage_no, loading_port_id, discharging_port_id, status, arrived_at, nor_at, berthed_at, operations_started_at, operations_ended_at, departed_at, created_at, updated_at` |

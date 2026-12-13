@@ -2,7 +2,7 @@
 
 Offline-first desktop-приложение для расчётов погрузки/разгрузки судов и оформления судовой документации (Load/Stowage Plan, OGV, Crane Correction, SOF). Работает автономно на судовом ПК без backend и постоянного интернета.
 
-**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 19 пользовательских сценариев `Requirements/scenarios.md` (S-1..S-19, трассировка — `docs/testing/scenario-traceability.md`). 751 Vitest, 12 e2e (Playwright, ×3 повтора стабильно), 21 Rust — всё зелёное, 0 skipped. По трассировке 14 сценариев покрыты, 5 — частично: у каждого причина — расхождение продукта со сценарием, список в том же файле. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001.
+**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 19 пользовательских сценариев `Requirements/scenarios.md` (S-1..S-19, трассировка — `docs/testing/scenario-traceability.md`). 751 Vitest, 12 e2e (Playwright, ×3 повтора стабильно), 21 Rust — всё зелёное, 0 skipped. По трассировке 15 сценариев покрыты, 4 — частично: у каждого причина — расхождение продукта со сценарием, список в том же файле. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001.
 
 ## Source of truth
 
@@ -59,6 +59,7 @@ Services (src/services/) — TS, бизнес-логика
    - CalculationService (агрегаты по рейсу)
    - SofService, SofTimeSheetService, CraneShiftService, OgvVesselService, DocumentRevisionService
    - ReferenceService (vessels/holds/cargoes/cranes, правка с причиной), HoldParametersService (SF и груз трюма на рейс)
+   - SessionService (кто у пульта), ShiftHandoverService (сводка вахты из audit_log)
    - BackupService (JSON envelope), ImportService (XLSX → DB)
    - DocumentEngine (DB → XLSX/PDF, модель чтения — services/documents/), AuditLogService
    ↓
@@ -97,6 +98,7 @@ src/
     CalculationService.ts SofService.ts SofTimeSheetService.ts CraneShiftService.ts
     OgvVesselService.ts DocumentRevisionService.ts ShipProfileView.ts
     ReferenceService.ts HoldParametersService.ts AuditLogService.ts
+    SessionService.ts ShiftHandoverService.ts wheat.ts
     BackupService.ts ImportService.ts DocumentEngine.ts
     HoldLotsView.ts
     types.ts sofCategories.ts
@@ -107,7 +109,8 @@ src/
                            # BackupPanel, CraneCorrectionPanel, DischargeForm,
                            # ErrorBoundary, ExportButton, HoldTable,
                            # ImportPanel, LanguageSwitcher, NewVoyageForm,
-                           # SessionGate, SofPanel, VoyageTotals
+                           # SessionGate, ShiftHandover, SofPanel, VoyageTotals
+                           # ui/ — Dialog (защита ввода), NumericInput, TimeInput, ConfirmPanel
                            # corrections/ — ReasonField, StornoDialog, LotCorrectionDialog, HoldLotsPanel
   pages/                   # LoadPlan, CargoLayers, Ogv, Sof, Documents, Reference, Tools, Audit
                            # UI-правила — skill `ui-kit`, макеты — docs/ui/
@@ -149,6 +152,7 @@ src-tauri/
     0009_sof_time_sheet.sql       # нерасчётные поля шапки Time Sheet
     0010_drop_crane_coefficients.sql  # удаление мёртвой таблицы и её триггеров
     0011_reference_audit.sql      # триггеры аудита vessels/holds/cargoes/cranes
+    0012_cargo_wheat_flag.sql     # cargoes.is_wheat — признак пшеницы (FR-19), триггеры аудита cargoes с ним
   tests/                   # common/mod.rs (fresh_db, migrator), batch.rs, migrations.rs, upgrade.rs (апгрейд с v0.1.0, базы старого стека), fixtures/ (байты баз от sqlx 0.8.6, контрольные суммы) — 21 тест
   capabilities/default.json
   Cargo.toml tauri.conf.json
@@ -210,8 +214,10 @@ git push origin main --tags
 - **Guard закрытого рейса — `withVoyageGuard`** (`src/services/voyageGuard.ts`). Оборачивает `CargoLotService.add/correct/reverse`, `OgvService.discharge/reverse`, `SofService.create/update/delete`, `HoldParametersService.set`: закрытый рейс отклоняет мутацию, если вызывающий не `supervisor`/`admin` с непустой причиной (пишется в `audit_log`, чистится после). Новый мутирующий метод сервиса — тоже через этот guard, если рейс может быть закрыт.
 - **Роль «только просмотр» — `assertCanWrite`** (там же, `voyageGuard.ts`; NFR-10). Сессия с ролью из `ROLES_READ_ONLY` (`viewer`) получает `AppError('role.read_only')` на любой мутации. `withVoyageGuard` вызывает проверку сам; метод вне guard'а (`VoyageService.create/copy/close`, `ReferenceService.create*` (а `update*` — `assertCanEditShared`: запись, которой пользуется закрытый рейс, правит только `supervisor`/`admin`), `PortService.create`, замеры и рабочие коэффициенты `CraneShiftService`, `BackupService.importFromJson`, `ImportService.applyImport`) вызывает её первой строкой перед записью. Экспорт и запись ревизии документа (`DocumentRevisionService.record`) открыты всем ролям. Новый мутирующий метод добавляется в список `MUTATIONS` в `role-guard.test.ts`. В UI ввод прячет `canEdit` из `useVoyage()` (рейс открыт и роль пишет), причину показывает `LockNote`; правку с причиной (сторно, правка партии, событие SOF закрытого рейса) показывает `canCorrect` (`canEdit` или `supervisor`/`admin` на закрытом рейсе, S-14).
 - **Исправление ошибки ввода — с причиной, сторно — сверху стека** (`docs/adr/0007-storno-and-corrections.md`). `OgvService.reverse` — только последняя выгрузка трюма; `CargoLotService.correct/reverse` — только партия без списаний; `ReferenceService.update*`, `HoldParametersService.set` (изменение заданного SF). Причина обязательна (`requireReason` → `correction.reason_required`) и ставится в `app_session.override_reason` внутри того же пакета (`withReason`), поэтому триггеры ставят её на каждую строку исправления.
-- **Ошибки сервисов — `AppError`** (`src/services/errors.ts`), не голый `Error`/строка. UI переводит через `describeError(e)` (`src/i18n/errors.ts`) — никогда `String(e)` (см. «What NOT to do»). Исключение: `CargoLotService.add`'s `OVERLOAD:<json>` (унаследовано, не мигрировано — вне скоупа этой ветки).
+- **Ошибки сервисов — `AppError`** (`src/services/errors.ts`), не голый `Error`/строка. UI переводит через `describeError(e)` (`src/i18n/errors.ts`) — никогда `String(e)` (см. «What NOT to do»). Гейт — `src/__tests__/error-contract.test.ts`: голый `Error` в сервисах только из списка `ALLOWED_BARE_ERRORS` с причиной (`CargoLotService.add`'s `OVERLOAD:<json>` — программный маркер панели перегруза; `db-tauri.ts` — ошибка базы; `DocumentEngine`, `BackupService` — ждут задачи 02), у каждого кода есть `error.<code>`, в UI нет `String(e)`.
 - **Автобэкап — обязательный параметр конструктора.** `VoyageService`/`ImportService`/`BackupService` принимают `AutoBackupHook` последним аргументом; продовый код всегда передаёт реальный `AutoBackupService` (`src/autoBackup.ts`), тесты — `NOOP_AUTO_BACKUP` (`src/services/__tests__/helpers.ts`). Не подставлять no-op в прод-код. Ротация (`AUTO_BACKUP_KEEP = 10`) касается только снимков по таймеру; снимки перед закрытием рейса, импортом Excel и restore автоматически не удаляются.
+- **Ввод чисел и времени — `NumericInput` и `TimeInput`** (`src/components/ui/`, ADR-0010). `type="number"` и нативный `type="time"` не используются: запятая, пробелы между разрядами и `0830` разбираются `src/calc/input.ts` (`parseDecimal`, `parseTimeInput`, `isCalendarDate`). `Dialog` сам спрашивает «Отбросить введённое?» на Esc/× при введённых данных и не закрывает форму по клику мимо; форма, которая сбрасывает себя после сохранения, передаёт `dirty`.
+- **Признак пшеницы — `cargoes.is_wheat`** (миграция `0012`), не имя груза. Правило имени (`src/services/wheat.ts`) — только для данных без признака: копия до `schema_version` 5 и груз, который создаёт импорт Excel.
 - **ID — `crypto.randomUUID()`**. SQLite `id` колонки — `TEXT PRIMARY KEY`. Исключение: `audit_log.id` — `INTEGER AUTOINCREMENT`.
 - **Округление только на границе UI/экспорта** через `formatTons` (или `numFmt = '0.000'` в ExcelJS). В БД и расчётах храним полную точность IEEE 754 double.
 - **Все публичные функции CalculationService покрыты тестами**, включая Appendix C baseline (`src/fixtures/kavkaz-iv.ts` → On Board = 23683.955, Total Empty 98% = 15881.924).
