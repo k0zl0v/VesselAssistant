@@ -1,640 +1,640 @@
 creator VesselAssistant
-== sheet AUDIT LOG
-columns [20,22,38,8,16,12,28,60,60]
+== sheet ЖУРНАЛ АУДИТА
+columns [20,22,38,12,16,12,28,60,60]
 merges []
 pageSetup {"blackAndWhite":false,"cellComments":"None","copies":1,"draft":false,"errors":"displayed","firstPageNumber":1,"fitToHeight":1,"fitToPage":false,"fitToWidth":1,"horizontalDpi":4294967295,"margins":{"bottom":0.75,"footer":0.3,"header":0.3,"left":0.7,"right":0.7,"top":0.75},"orientation":"portrait","pageOrder":"downThenOver","scale":100,"useFirstPageNumber":false,"usePrinterDefaults":false,"verticalDpi":4294967295}
 headerFooter {}
 row 1
-  A1 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true,"size":14},"v":"Audit log — m/v NORD STAR, Voyage No NS-07"}
+  A1 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true,"size":14},"v":"Журнал аудита — т/х NORD STAR, рейс № NS-07"}
 row 2
-  A2 {"v":"Generated: <STAMP>"}
+  A2 {"v":"Сформирован: <STAMP>"}
 row 4
-  A4 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Time"}
-  B4 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Entity"}
-  C4 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Entity ID"}
-  D4 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Action"}
-  E4 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Operator"}
-  F4 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Role"}
-  G4 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Reason"}
-  H4 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Old value"}
-  I4 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"New value"}
+  A4 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Время"}
+  B4 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Объект"}
+  C4 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"ID объекта"}
+  D4 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Действие"}
+  E4 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Оператор"}
+  F4 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Роль"}
+  G4 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Причина"}
+  H4 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Было"}
+  I4 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Стало"}
 row 5
   A5 {"v":"<DB_TIME>"}
-  B5 {"v":"vessels"}
+  B5 {"v":"Судно"}
   C5 {"v":"<UUID>"}
-  D5 {"v":"insert"}
+  D5 {"v":"создание"}
   E5 {"v":"test-operator"}
-  F5 {"v":"operator"}
+  F5 {"v":"Оператор"}
   G5 {"v":""}
   H5 {"v":""}
   I5 {"v":"{\"id\":\"<UUID>\",\"name\":\"NORD STAR\",\"flag\":\"PANAMA\",\"owner\":null,\"imo\":null,\"default_fill_percent\":0.98,\"active\":1}"}
 row 6
   A6 {"v":"<DB_TIME>"}
-  B6 {"v":"cargoes"}
+  B6 {"v":"Груз"}
   C6 {"v":"<UUID>"}
-  D6 {"v":"insert"}
+  D6 {"v":"создание"}
   E6 {"v":"test-operator"}
-  F6 {"v":"operator"}
+  F6 {"v":"Оператор"}
   G6 {"v":""}
   H6 {"v":""}
   I6 {"v":"{\"id\":\"<UUID>\",\"name\":\"SFM\",\"default_protein\":null,\"unit\":\"tons\",\"density\":null,\"active\":1,\"is_wheat\":0}"}
 row 7
   A7 {"v":"<DB_TIME>"}
-  B7 {"v":"cargoes"}
+  B7 {"v":"Груз"}
   C7 {"v":"<UUID>"}
-  D7 {"v":"insert"}
+  D7 {"v":"создание"}
   E7 {"v":"test-operator"}
-  F7 {"v":"operator"}
+  F7 {"v":"Оператор"}
   G7 {"v":""}
   H7 {"v":""}
   I7 {"v":"{\"id\":\"<UUID>\",\"name\":\"WHEAT\",\"default_protein\":null,\"unit\":\"tons\",\"density\":null,\"active\":1,\"is_wheat\":0}"}
 row 8
   A8 {"v":"<DB_TIME>"}
-  B8 {"v":"holds"}
+  B8 {"v":"Трюм"}
   C8 {"v":"<UUID>"}
-  D8 {"v":"insert"}
+  D8 {"v":"создание"}
   E8 {"v":"test-operator"}
-  F8 {"v":"operator"}
+  F8 {"v":"Оператор"}
   G8 {"v":""}
   H8 {"v":""}
   I8 {"v":"{\"id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_no\":1,\"volume_m3\":10340.5,\"notes\":null,\"active\":1}"}
 row 9
   A9 {"v":"<DB_TIME>"}
-  B9 {"v":"holds"}
+  B9 {"v":"Трюм"}
   C9 {"v":"<UUID>"}
-  D9 {"v":"insert"}
+  D9 {"v":"создание"}
   E9 {"v":"test-operator"}
-  F9 {"v":"operator"}
+  F9 {"v":"Оператор"}
   G9 {"v":""}
   H9 {"v":""}
   I9 {"v":"{\"id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_no\":2,\"volume_m3\":11187.3,\"notes\":null,\"active\":1}"}
 row 10
   A10 {"v":"<DB_TIME>"}
-  B10 {"v":"holds"}
+  B10 {"v":"Трюм"}
   C10 {"v":"<UUID>"}
-  D10 {"v":"insert"}
+  D10 {"v":"создание"}
   E10 {"v":"test-operator"}
-  F10 {"v":"operator"}
+  F10 {"v":"Оператор"}
   G10 {"v":""}
   H10 {"v":""}
   I10 {"v":"{\"id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_no\":3,\"volume_m3\":10749.8,\"notes\":null,\"active\":1}"}
 row 11
   A11 {"v":"<DB_TIME>"}
-  B11 {"v":"holds"}
+  B11 {"v":"Трюм"}
   C11 {"v":"<UUID>"}
-  D11 {"v":"insert"}
+  D11 {"v":"создание"}
   E11 {"v":"test-operator"}
-  F11 {"v":"operator"}
+  F11 {"v":"Оператор"}
   G11 {"v":""}
   H11 {"v":""}
   I11 {"v":"{\"id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_no\":4,\"volume_m3\":11187.3,\"notes\":null,\"active\":1}"}
 row 12
   A12 {"v":"<DB_TIME>"}
-  B12 {"v":"holds"}
+  B12 {"v":"Трюм"}
   C12 {"v":"<UUID>"}
-  D12 {"v":"insert"}
+  D12 {"v":"создание"}
   E12 {"v":"test-operator"}
-  F12 {"v":"operator"}
+  F12 {"v":"Оператор"}
   G12 {"v":""}
   H12 {"v":""}
   I12 {"v":"{\"id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_no\":5,\"volume_m3\":10767.2,\"notes\":null,\"active\":1}"}
 row 13
   A13 {"v":"<DB_TIME>"}
-  B13 {"v":"voyages"}
+  B13 {"v":"Рейс"}
   C13 {"v":"<UUID>"}
-  D13 {"v":"insert"}
+  D13 {"v":"создание"}
   E13 {"v":"test-operator"}
-  F13 {"v":"operator"}
+  F13 {"v":"Оператор"}
   G13 {"v":""}
   H13 {"v":""}
   I13 {"v":"{\"id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"voyage_no\":\"NS-07\",\"loading_port_id\":null,\"discharging_port_id\":null,\"status\":\"open\",\"arrived_at\":null,\"nor_at\":null,\"berthed_at\":null,\"operations_started_at\":null,\"operations_ended_at\":null,\"departed_at\":null}"}
 row 14
   A14 {"v":"<DB_TIME>"}
-  B14 {"v":"cargo_lots"}
+  B14 {"v":"Партия"}
   C14 {"v":"<UUID>"}
-  D14 {"v":"insert"}
+  D14 {"v":"создание"}
   E14 {"v":"test-operator"}
-  F14 {"v":"operator"}
+  F14 {"v":"Оператор"}
   G14 {"v":""}
   H14 {"v":""}
   I14 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"cargo_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.44,\"planned_tons\":4082.0,\"loaded_tons\":4082.0,\"bl_no\":null,\"load_sequence\":1,\"loaded_at\":\"<DB_TIME>\"}"}
 row 15
   A15 {"v":"<DB_TIME>"}
-  B15 {"v":"cargo_layers"}
+  B15 {"v":"Слой"}
   C15 {"v":"<UUID>"}
-  D15 {"v":"insert"}
+  D15 {"v":"создание"}
   E15 {"v":"test-operator"}
-  F15 {"v":"operator"}
+  F15 {"v":"Оператор"}
   G15 {"v":""}
   H15 {"v":""}
   I15 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4082.0,\"remaining_tons\":4082.0,\"load_sequence\":1,\"layer_status\":\"active\"}"}
 row 16
   A16 {"v":"<DB_TIME>"}
-  B16 {"v":"hold_cargo_parameters"}
+  B16 {"v":"Параметры трюма"}
   C16 {"v":"<UUID>"}
-  D16 {"v":"insert"}
+  D16 {"v":"создание"}
   E16 {"v":"test-operator"}
-  F16 {"v":"operator"}
+  F16 {"v":"Оператор"}
   G16 {"v":""}
   H16 {"v":""}
   I16 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"cargo_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.44,\"fill_percent\":0.98}"}
 row 17
   A17 {"v":"<DB_TIME>"}
-  B17 {"v":"operations"}
+  B17 {"v":"Операция"}
   C17 {"v":"<UUID>"}
-  D17 {"v":"insert"}
+  D17 {"v":"создание"}
   E17 {"v":"test-operator"}
-  F17 {"v":"operator"}
+  F17 {"v":"Оператор"}
   G17 {"v":""}
   H17 {"v":""}
   I17 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":4082.0,\"description\":\"DIANA MARIA\",\"cargo_lot_id\":\"<UUID>\"}"}
 row 18
   A18 {"v":"<DB_TIME>"}
-  B18 {"v":"cargo_lots"}
+  B18 {"v":"Партия"}
   C18 {"v":"<UUID>"}
-  D18 {"v":"insert"}
+  D18 {"v":"создание"}
   E18 {"v":"test-operator"}
-  F18 {"v":"operator"}
+  F18 {"v":"Оператор"}
   G18 {"v":""}
   H18 {"v":""}
   I18 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"source_vessel\":\"VELES\",\"cargo_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.226,\"planned_tons\":7073.0,\"loaded_tons\":7073.0,\"bl_no\":null,\"load_sequence\":1,\"loaded_at\":\"<DB_TIME>\"}"}
 row 19
   A19 {"v":"<DB_TIME>"}
-  B19 {"v":"cargo_layers"}
+  B19 {"v":"Слой"}
   C19 {"v":"<UUID>"}
-  D19 {"v":"insert"}
+  D19 {"v":"создание"}
   E19 {"v":"test-operator"}
-  F19 {"v":"operator"}
+  F19 {"v":"Оператор"}
   G19 {"v":""}
   H19 {"v":""}
   I19 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"VELES\",\"loaded_tons\":7073.0,\"remaining_tons\":7073.0,\"load_sequence\":1,\"layer_status\":\"active\"}"}
 row 20
   A20 {"v":"<DB_TIME>"}
-  B20 {"v":"hold_cargo_parameters"}
+  B20 {"v":"Параметры трюма"}
   C20 {"v":"<UUID>"}
-  D20 {"v":"insert"}
+  D20 {"v":"создание"}
   E20 {"v":"test-operator"}
-  F20 {"v":"operator"}
+  F20 {"v":"Оператор"}
   G20 {"v":""}
   H20 {"v":""}
   I20 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"cargo_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.226,\"fill_percent\":0.98}"}
 row 21
   A21 {"v":"<DB_TIME>"}
-  B21 {"v":"operations"}
+  B21 {"v":"Операция"}
   C21 {"v":"<UUID>"}
-  D21 {"v":"insert"}
+  D21 {"v":"создание"}
   E21 {"v":"test-operator"}
-  F21 {"v":"operator"}
+  F21 {"v":"Оператор"}
   G21 {"v":""}
   H21 {"v":""}
   I21 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":7073.0,\"description\":\"VELES\",\"cargo_lot_id\":\"<UUID>\"}"}
 row 22
   A22 {"v":"<DB_TIME>"}
-  B22 {"v":"cargo_lots"}
+  B22 {"v":"Партия"}
   C22 {"v":"<UUID>"}
-  D22 {"v":"insert"}
+  D22 {"v":"создание"}
   E22 {"v":"test-operator"}
-  F22 {"v":"operator"}
+  F22 {"v":"Оператор"}
   G22 {"v":""}
   H22 {"v":""}
   I22 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"cargo_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.44,\"planned_tons\":4002.0,\"loaded_tons\":4002.0,\"bl_no\":null,\"load_sequence\":1,\"loaded_at\":\"<DB_TIME>\"}"}
 row 23
   A23 {"v":"<DB_TIME>"}
-  B23 {"v":"cargo_layers"}
+  B23 {"v":"Слой"}
   C23 {"v":"<UUID>"}
-  D23 {"v":"insert"}
+  D23 {"v":"создание"}
   E23 {"v":"test-operator"}
-  F23 {"v":"operator"}
+  F23 {"v":"Оператор"}
   G23 {"v":""}
   H23 {"v":""}
   I23 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4002.0,\"remaining_tons\":4002.0,\"load_sequence\":1,\"layer_status\":\"active\"}"}
 row 24
   A24 {"v":"<DB_TIME>"}
-  B24 {"v":"hold_cargo_parameters"}
+  B24 {"v":"Параметры трюма"}
   C24 {"v":"<UUID>"}
-  D24 {"v":"insert"}
+  D24 {"v":"создание"}
   E24 {"v":"test-operator"}
-  F24 {"v":"operator"}
+  F24 {"v":"Оператор"}
   G24 {"v":""}
   H24 {"v":""}
   I24 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"cargo_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.44,\"fill_percent\":0.98}"}
 row 25
   A25 {"v":"<DB_TIME>"}
-  B25 {"v":"operations"}
+  B25 {"v":"Операция"}
   C25 {"v":"<UUID>"}
-  D25 {"v":"insert"}
+  D25 {"v":"создание"}
   E25 {"v":"test-operator"}
-  F25 {"v":"operator"}
+  F25 {"v":"Оператор"}
   G25 {"v":""}
   H25 {"v":""}
   I25 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":4002.0,\"description\":\"DIANA MARIA\",\"cargo_lot_id\":\"<UUID>\"}"}
 row 26
   A26 {"v":"<DB_TIME>"}
-  B26 {"v":"operations"}
+  B26 {"v":"Операция"}
   C26 {"v":"<UUID>"}
-  D26 {"v":"insert"}
+  D26 {"v":"создание"}
   E26 {"v":"test-operator"}
-  F26 {"v":"operator"}
+  F26 {"v":"Оператор"}
   G26 {"v":""}
   H26 {"v":""}
   I26 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"discharge\",\"event_date\":\"2026-05-01\",\"time_from\":null,\"time_to\":null,\"source_hold\":\"<UUID>\",\"target_hold\":null,\"crane_id\":null,\"tons\":1177.0,\"description\":null,\"cargo_lot_id\":null}"}
 row 27
   A27 {"v":"<DB_TIME>"}
-  B27 {"v":"discharge_allocations"}
+  B27 {"v":"Списание"}
   C27 {"v":"<UUID>"}
-  D27 {"v":"insert"}
+  D27 {"v":"создание"}
   E27 {"v":"test-operator"}
-  F27 {"v":"operator"}
+  F27 {"v":"Оператор"}
   G27 {"v":""}
   H27 {"v":""}
   I27 {"v":"{\"id\":\"<UUID>\",\"operation_id\":\"<UUID>\",\"cargo_layer_id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"discharged_tons\":1177.0}"}
 row 28
   A28 {"v":"<DB_TIME>"}
-  B28 {"v":"cargo_layers"}
+  B28 {"v":"Слой"}
   C28 {"v":"<UUID>"}
-  D28 {"v":"update"}
+  D28 {"v":"изменение"}
   E28 {"v":"test-operator"}
-  F28 {"v":"operator"}
+  F28 {"v":"Оператор"}
   G28 {"v":""}
   H28 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4002.0,\"remaining_tons\":4002.0,\"load_sequence\":1,\"layer_status\":\"active\"}"}
   I28 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4002.0,\"remaining_tons\":2825.0,\"load_sequence\":1,\"layer_status\":\"active\"}"}
 row 29
   A29 {"v":"<DB_TIME>"}
-  B29 {"v":"cargo_lots"}
+  B29 {"v":"Партия"}
   C29 {"v":"<UUID>"}
-  D29 {"v":"insert"}
+  D29 {"v":"создание"}
   E29 {"v":"test-operator"}
-  F29 {"v":"operator"}
+  F29 {"v":"Оператор"}
   G29 {"v":""}
   H29 {"v":""}
   I29 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"source_vessel\":\"VELES\",\"cargo_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.226,\"planned_tons\":6365.0,\"loaded_tons\":6365.0,\"bl_no\":null,\"load_sequence\":1,\"loaded_at\":\"<DB_TIME>\"}"}
 row 30
   A30 {"v":"<DB_TIME>"}
-  B30 {"v":"cargo_layers"}
+  B30 {"v":"Слой"}
   C30 {"v":"<UUID>"}
-  D30 {"v":"insert"}
+  D30 {"v":"создание"}
   E30 {"v":"test-operator"}
-  F30 {"v":"operator"}
+  F30 {"v":"Оператор"}
   G30 {"v":""}
   H30 {"v":""}
   I30 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"VELES\",\"loaded_tons\":6365.0,\"remaining_tons\":6365.0,\"load_sequence\":1,\"layer_status\":\"active\"}"}
 row 31
   A31 {"v":"<DB_TIME>"}
-  B31 {"v":"hold_cargo_parameters"}
+  B31 {"v":"Параметры трюма"}
   C31 {"v":"<UUID>"}
-  D31 {"v":"insert"}
+  D31 {"v":"создание"}
   E31 {"v":"test-operator"}
-  F31 {"v":"operator"}
+  F31 {"v":"Оператор"}
   G31 {"v":""}
   H31 {"v":""}
   I31 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"cargo_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.226,\"fill_percent\":0.98}"}
 row 32
   A32 {"v":"<DB_TIME>"}
-  B32 {"v":"operations"}
+  B32 {"v":"Операция"}
   C32 {"v":"<UUID>"}
-  D32 {"v":"insert"}
+  D32 {"v":"создание"}
   E32 {"v":"test-operator"}
-  F32 {"v":"operator"}
+  F32 {"v":"Оператор"}
   G32 {"v":""}
   H32 {"v":""}
   I32 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":6365.0,\"description\":\"VELES\",\"cargo_lot_id\":\"<UUID>\"}"}
 row 33
   A33 {"v":"<DB_TIME>"}
-  B33 {"v":"cargo_lots"}
+  B33 {"v":"Партия"}
   C33 {"v":"<UUID>"}
-  D33 {"v":"insert"}
+  D33 {"v":"создание"}
   E33 {"v":"test-operator"}
-  F33 {"v":"operator"}
+  F33 {"v":"Оператор"}
   G33 {"v":""}
   H33 {"v":""}
   I33 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"cargo_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.44,\"planned_tons\":4162.955,\"loaded_tons\":4162.955,\"bl_no\":null,\"load_sequence\":1,\"loaded_at\":\"<DB_TIME>\"}"}
 row 34
   A34 {"v":"<DB_TIME>"}
-  B34 {"v":"cargo_layers"}
+  B34 {"v":"Слой"}
   C34 {"v":"<UUID>"}
-  D34 {"v":"insert"}
+  D34 {"v":"создание"}
   E34 {"v":"test-operator"}
-  F34 {"v":"operator"}
+  F34 {"v":"Оператор"}
   G34 {"v":""}
   H34 {"v":""}
   I34 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4162.955,\"remaining_tons\":4162.955,\"load_sequence\":1,\"layer_status\":\"active\"}"}
 row 35
   A35 {"v":"<DB_TIME>"}
-  B35 {"v":"hold_cargo_parameters"}
+  B35 {"v":"Параметры трюма"}
   C35 {"v":"<UUID>"}
-  D35 {"v":"insert"}
+  D35 {"v":"создание"}
   E35 {"v":"test-operator"}
-  F35 {"v":"operator"}
+  F35 {"v":"Оператор"}
   G35 {"v":""}
   H35 {"v":""}
   I35 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"cargo_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.44,\"fill_percent\":0.98}"}
 row 36
   A36 {"v":"<DB_TIME>"}
-  B36 {"v":"operations"}
+  B36 {"v":"Операция"}
   C36 {"v":"<UUID>"}
-  D36 {"v":"insert"}
+  D36 {"v":"создание"}
   E36 {"v":"test-operator"}
-  F36 {"v":"operator"}
+  F36 {"v":"Оператор"}
   G36 {"v":""}
   H36 {"v":""}
   I36 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":4162.955,\"description\":\"DIANA MARIA\",\"cargo_lot_id\":\"<UUID>\"}"}
 row 37
   A37 {"v":"<DB_TIME>"}
-  B37 {"v":"operations"}
+  B37 {"v":"Операция"}
   C37 {"v":"<UUID>"}
-  D37 {"v":"insert"}
+  D37 {"v":"создание"}
   E37 {"v":"test-operator"}
-  F37 {"v":"operator"}
+  F37 {"v":"Оператор"}
   G37 {"v":""}
   H37 {"v":""}
   I37 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"discharge\",\"event_date\":\"2026-05-01\",\"time_from\":null,\"time_to\":null,\"source_hold\":\"<UUID>\",\"target_hold\":null,\"crane_id\":null,\"tons\":824.0,\"description\":null,\"cargo_lot_id\":null}"}
 row 38
   A38 {"v":"<DB_TIME>"}
-  B38 {"v":"discharge_allocations"}
+  B38 {"v":"Списание"}
   C38 {"v":"<UUID>"}
-  D38 {"v":"insert"}
+  D38 {"v":"создание"}
   E38 {"v":"test-operator"}
-  F38 {"v":"operator"}
+  F38 {"v":"Оператор"}
   G38 {"v":""}
   H38 {"v":""}
   I38 {"v":"{\"id\":\"<UUID>\",\"operation_id\":\"<UUID>\",\"cargo_layer_id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"discharged_tons\":824.0}"}
 row 39
   A39 {"v":"<DB_TIME>"}
-  B39 {"v":"cargo_layers"}
+  B39 {"v":"Слой"}
   C39 {"v":"<UUID>"}
-  D39 {"v":"update"}
+  D39 {"v":"изменение"}
   E39 {"v":"test-operator"}
-  F39 {"v":"operator"}
+  F39 {"v":"Оператор"}
   G39 {"v":""}
   H39 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4162.955,\"remaining_tons\":4162.955,\"load_sequence\":1,\"layer_status\":\"active\"}"}
   I39 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4162.955,\"remaining_tons\":3338.955,\"load_sequence\":1,\"layer_status\":\"active\"}"}
 row 40
   A40 {"v":"<DB_TIME>"}
-  B40 {"v":"ports"}
+  B40 {"v":"Порт"}
   C40 {"v":"p-load"}
-  D40 {"v":"insert"}
+  D40 {"v":"создание"}
   E40 {"v":"test-operator"}
-  F40 {"v":"operator"}
+  F40 {"v":"Оператор"}
   G40 {"v":""}
   H40 {"v":""}
   I40 {"v":"{\"id\":\"p-load\",\"name\":\"KAVKAZ ROAD\",\"code\":null,\"time_zone\":null,\"active\":1}"}
 row 41
   A41 {"v":"<DB_TIME>"}
-  B41 {"v":"ports"}
+  B41 {"v":"Порт"}
   C41 {"v":"p-disch"}
-  D41 {"v":"insert"}
+  D41 {"v":"создание"}
   E41 {"v":"test-operator"}
-  F41 {"v":"operator"}
+  F41 {"v":"Оператор"}
   G41 {"v":""}
   H41 {"v":""}
   I41 {"v":"{\"id\":\"p-disch\",\"name\":\"ALEXANDRIA\",\"code\":null,\"time_zone\":null,\"active\":1}"}
 row 42
   A42 {"v":"<DB_TIME>"}
-  B42 {"v":"voyages"}
+  B42 {"v":"Рейс"}
   C42 {"v":"<UUID>"}
-  D42 {"v":"update"}
+  D42 {"v":"изменение"}
   E42 {"v":"test-operator"}
-  F42 {"v":"operator"}
+  F42 {"v":"Оператор"}
   G42 {"v":""}
   H42 {"v":"{\"id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"voyage_no\":\"NS-07\",\"loading_port_id\":null,\"discharging_port_id\":null,\"status\":\"open\",\"arrived_at\":null,\"nor_at\":null,\"berthed_at\":null,\"operations_started_at\":null,\"operations_ended_at\":null,\"departed_at\":null}"}
   I42 {"v":"{\"id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"voyage_no\":\"NS-07\",\"loading_port_id\":\"p-load\",\"discharging_port_id\":\"p-disch\",\"status\":\"open\",\"arrived_at\":null,\"nor_at\":null,\"berthed_at\":null,\"operations_started_at\":null,\"operations_ended_at\":null,\"departed_at\":null}"}
 row 43
   A43 {"v":"<DB_TIME>"}
-  B43 {"v":"vessels"}
+  B43 {"v":"Судно"}
   C43 {"v":"<UUID>"}
-  D43 {"v":"update"}
+  D43 {"v":"изменение"}
   E43 {"v":"test-operator"}
-  F43 {"v":"operator"}
+  F43 {"v":"Оператор"}
   G43 {"v":""}
   H43 {"v":"{\"id\":\"<UUID>\",\"name\":\"NORD STAR\",\"flag\":\"PANAMA\",\"owner\":null,\"imo\":null,\"default_fill_percent\":0.98,\"active\":1}"}
   I43 {"v":"{\"id\":\"<UUID>\",\"name\":\"NORD STAR\",\"flag\":\"PANAMA\",\"owner\":\"NORD SHIPPING LTD\",\"imo\":null,\"default_fill_percent\":0.98,\"active\":1}"}
 row 44
   A44 {"v":"<DB_TIME>"}
-  B44 {"v":"sof_time_sheets"}
+  B44 {"v":"Шапка Time Sheet"}
   C44 {"v":"<UUID>"}
-  D44 {"v":"insert"}
+  D44 {"v":"создание"}
   E44 {"v":"test-operator"}
-  F44 {"v":"operator"}
+  F44 {"v":"Оператор"}
   G44 {"v":""}
   H44 {"v":""}
   I44 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"shipping_company\":\"BLACK SEA AGENCY\",\"cargo_description\":null,\"cargo_documents_on_board\":\"2026-05-02 10:00\",\"charter_party\":\"GENCON 1994 dd 2026-04-01\",\"bill_weight_tons\":2001.5,\"nor_accepted_note\":\"as per C/P\"}"}
 row 45
   A45 {"v":"<DB_TIME>"}
-  B45 {"v":"sof_events"}
+  B45 {"v":"Событие SOF"}
   C45 {"v":"<UUID>"}
-  D45 {"v":"insert"}
+  D45 {"v":"создание"}
   E45 {"v":"test-operator"}
-  F45 {"v":"operator"}
+  F45 {"v":"Оператор"}
   G45 {"v":""}
   H45 {"v":""}
   I45 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"event_date\":\"2026-04-30\",\"time_from\":\"18:00\",\"time_to\":null,\"category\":\"arrival\",\"description\":null,\"daily_qty\":null,\"total_qty\":null}"}
 row 46
   A46 {"v":"<DB_TIME>"}
-  B46 {"v":"sof_events"}
+  B46 {"v":"Событие SOF"}
   C46 {"v":"<UUID>"}
-  D46 {"v":"insert"}
+  D46 {"v":"создание"}
   E46 {"v":"test-operator"}
-  F46 {"v":"operator"}
+  F46 {"v":"Оператор"}
   G46 {"v":""}
   H46 {"v":""}
   I46 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"event_date\":\"2026-05-01\",\"time_from\":\"06:00\",\"time_to\":null,\"category\":\"nor_tendered\",\"description\":\"Notice of Readiness tendered\",\"daily_qty\":null,\"total_qty\":null}"}
 row 47
   A47 {"v":"<DB_TIME>"}
-  B47 {"v":"sof_events"}
+  B47 {"v":"Событие SOF"}
   C47 {"v":"<UUID>"}
-  D47 {"v":"insert"}
+  D47 {"v":"создание"}
   E47 {"v":"test-operator"}
-  F47 {"v":"operator"}
+  F47 {"v":"Оператор"}
   G47 {"v":""}
   H47 {"v":""}
   I47 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"event_date\":\"2026-05-01\",\"time_from\":\"08:00\",\"time_to\":null,\"category\":\"nor_accepted\",\"description\":null,\"daily_qty\":null,\"total_qty\":null}"}
 row 48
   A48 {"v":"<DB_TIME>"}
-  B48 {"v":"sof_events"}
+  B48 {"v":"Событие SOF"}
   C48 {"v":"<UUID>"}
-  D48 {"v":"insert"}
+  D48 {"v":"создание"}
   E48 {"v":"test-operator"}
-  F48 {"v":"operator"}
+  F48 {"v":"Оператор"}
   G48 {"v":""}
   H48 {"v":""}
   I48 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"event_date\":\"2026-05-01\",\"time_from\":\"22:00\",\"time_to\":\"24:00\",\"category\":\"loading_commenced\",\"description\":\"Loading operations commenced\",\"daily_qty\":1177.0,\"total_qty\":1177.0}"}
 row 49
   A49 {"v":"<DB_TIME>"}
-  B49 {"v":"sof_events"}
+  B49 {"v":"Событие SOF"}
   C49 {"v":"<UUID>"}
-  D49 {"v":"insert"}
+  D49 {"v":"создание"}
   E49 {"v":"test-operator"}
-  F49 {"v":"operator"}
+  F49 {"v":"Оператор"}
   G49 {"v":""}
   H49 {"v":""}
   I49 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"event_date\":\"2026-05-02\",\"time_from\":\"00:00\",\"time_to\":\"04:00\",\"category\":\"loading_commenced\",\"description\":\"Loading operations commenced\",\"daily_qty\":824.0,\"total_qty\":2001.0}"}
 row 50
   A50 {"v":"<DB_TIME>"}
-  B50 {"v":"sof_events"}
+  B50 {"v":"Событие SOF"}
   C50 {"v":"<UUID>"}
-  D50 {"v":"insert"}
+  D50 {"v":"создание"}
   E50 {"v":"test-operator"}
-  F50 {"v":"operator"}
+  F50 {"v":"Оператор"}
   G50 {"v":""}
   H50 {"v":""}
   I50 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"event_date\":\"2026-05-02\",\"time_from\":\"04:00\",\"time_to\":\"06:00\",\"category\":\"weather\",\"description\":\"Hatches closed\",\"daily_qty\":null,\"total_qty\":null}"}
 row 51
   A51 {"v":"<DB_TIME>"}
-  B51 {"v":"sof_events"}
+  B51 {"v":"Событие SOF"}
   C51 {"v":"<UUID>"}
-  D51 {"v":"insert"}
+  D51 {"v":"создание"}
   E51 {"v":"test-operator"}
-  F51 {"v":"operator"}
+  F51 {"v":"Оператор"}
   G51 {"v":""}
   H51 {"v":""}
   I51 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"event_date\":\"2026-05-02\",\"time_from\":null,\"time_to\":null,\"category\":\"own_note_type\",\"description\":\"Draft survey\",\"daily_qty\":null,\"total_qty\":null}"}
 row 52
   A52 {"v":"<DB_TIME>"}
-  B52 {"v":"cranes"}
+  B52 {"v":"Кран"}
   C52 {"v":"<UUID>"}
-  D52 {"v":"insert"}
+  D52 {"v":"создание"}
   E52 {"v":"test-operator"}
-  F52 {"v":"operator"}
+  F52 {"v":"Оператор"}
   G52 {"v":""}
   H52 {"v":""}
   I52 {"v":"{\"id\":\"<UUID>\",\"name\":\"CRANE # 1\",\"notes\":null,\"active\":1}"}
 row 53
   A53 {"v":"<DB_TIME>"}
-  B53 {"v":"cranes"}
+  B53 {"v":"Кран"}
   C53 {"v":"<UUID>"}
-  D53 {"v":"insert"}
+  D53 {"v":"создание"}
   E53 {"v":"test-operator"}
-  F53 {"v":"operator"}
+  F53 {"v":"Оператор"}
   G53 {"v":""}
   H53 {"v":""}
   I53 {"v":"{\"id\":\"<UUID>\",\"name\":\"CRANE # 2\",\"notes\":null,\"active\":1}"}
 row 54
   A54 {"v":"<DB_TIME>"}
-  B54 {"v":"crane_shift_records"}
+  B54 {"v":"Запись смены крана"}
   C54 {"v":"<UUID>"}
-  D54 {"v":"insert"}
+  D54 {"v":"создание"}
   E54 {"v":"test-operator"}
-  F54 {"v":"operator"}
+  F54 {"v":"Оператор"}
   G54 {"v":""}
   H54 {"v":""}
   I54 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"shift_date\":\"2026-05-03\",\"crane_id\":\"<UUID>\",\"mode\":\"from_own\",\"scale_tons\":824.0,\"coefficient\":0.96,\"corrected_tons\":858.333333333333,\"operation_id\":null,\"note\":null}"}
 row 55
   A55 {"v":"<DB_TIME>"}
-  B55 {"v":"crane_shift_records"}
+  B55 {"v":"Запись смены крана"}
   C55 {"v":"<UUID>"}
-  D55 {"v":"insert"}
+  D55 {"v":"создание"}
   E55 {"v":"test-operator"}
-  F55 {"v":"operator"}
+  F55 {"v":"Оператор"}
   G55 {"v":""}
   H55 {"v":""}
   I55 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"shift_date\":\"2026-05-03\",\"crane_id\":\"<UUID>\",\"mode\":\"direct\",\"scale_tons\":2154.0,\"coefficient\":1.13,\"corrected_tons\":1906.19469026549,\"operation_id\":null,\"note\":null}"}
 row 56
   A56 {"v":"<DB_TIME>"}
-  B56 {"v":"operations"}
+  B56 {"v":"Операция"}
   C56 {"v":"<UUID>"}
-  D56 {"v":"insert"}
+  D56 {"v":"создание"}
   E56 {"v":"test-operator"}
-  F56 {"v":"operator"}
+  F56 {"v":"Оператор"}
   G56 {"v":""}
   H56 {"v":""}
   I56 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"discharge\",\"event_date\":\"2026-05-04\",\"time_from\":\"06:00\",\"time_to\":\"08:30\",\"source_hold\":\"<UUID>\",\"target_hold\":null,\"crane_id\":\"<UUID>\",\"tons\":100.25,\"description\":null,\"cargo_lot_id\":null}"}
 row 57
   A57 {"v":"<DB_TIME>"}
-  B57 {"v":"discharge_allocations"}
+  B57 {"v":"Списание"}
   C57 {"v":"<UUID>"}
-  D57 {"v":"insert"}
+  D57 {"v":"создание"}
   E57 {"v":"test-operator"}
-  F57 {"v":"operator"}
+  F57 {"v":"Оператор"}
   G57 {"v":""}
   H57 {"v":""}
   I57 {"v":"{\"id\":\"<UUID>\",\"operation_id\":\"<UUID>\",\"cargo_layer_id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"discharged_tons\":100.25}"}
 row 58
   A58 {"v":"<DB_TIME>"}
-  B58 {"v":"cargo_layers"}
+  B58 {"v":"Слой"}
   C58 {"v":"<UUID>"}
-  D58 {"v":"update"}
+  D58 {"v":"изменение"}
   E58 {"v":"test-operator"}
-  F58 {"v":"operator"}
+  F58 {"v":"Оператор"}
   G58 {"v":""}
   H58 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4082.0,\"remaining_tons\":4082.0,\"load_sequence\":1,\"layer_status\":\"active\"}"}
   I58 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4082.0,\"remaining_tons\":3981.75,\"load_sequence\":1,\"layer_status\":\"active\"}"}
 row 59
   A59 {"v":"<DB_TIME>"}
-  B59 {"v":"crane_shift_records"}
+  B59 {"v":"Запись смены крана"}
   C59 {"v":"<UUID>"}
-  D59 {"v":"insert"}
+  D59 {"v":"создание"}
   E59 {"v":"test-operator"}
-  F59 {"v":"operator"}
+  F59 {"v":"Оператор"}
   G59 {"v":""}
   H59 {"v":""}
   I59 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"shift_date\":\"2026-05-04\",\"crane_id\":\"<UUID>\",\"mode\":\"direct\",\"scale_tons\":100.25,\"coefficient\":1.1,\"corrected_tons\":91.1363636363636,\"operation_id\":\"<UUID>\",\"note\":null}"}
 row 60
   A60 {"v":"<DB_TIME>"}
-  B60 {"v":"cargo_lots"}
+  B60 {"v":"Партия"}
   C60 {"v":"<UUID>"}
-  D60 {"v":"insert"}
+  D60 {"v":"создание"}
   E60 {"v":"test-operator"}
-  F60 {"v":"operator"}
+  F60 {"v":"Оператор"}
   G60 {"v":""}
   H60 {"v":""}
   I60 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"source_vessel\":\"VELES\",\"cargo_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.44,\"planned_tons\":50.0,\"loaded_tons\":50.0,\"bl_no\":\"BL-77\",\"load_sequence\":2,\"loaded_at\":\"<DB_TIME>\"}"}
 row 61
   A61 {"v":"<DB_TIME>"}
-  B61 {"v":"cargo_layers"}
+  B61 {"v":"Слой"}
   C61 {"v":"<UUID>"}
-  D61 {"v":"insert"}
+  D61 {"v":"создание"}
   E61 {"v":"test-operator"}
-  F61 {"v":"operator"}
+  F61 {"v":"Оператор"}
   G61 {"v":""}
   H61 {"v":""}
   I61 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"VELES\",\"loaded_tons\":50.0,\"remaining_tons\":50.0,\"load_sequence\":2,\"layer_status\":\"active\"}"}
 row 62
   A62 {"v":"<DB_TIME>"}
-  B62 {"v":"operations"}
+  B62 {"v":"Операция"}
   C62 {"v":"<UUID>"}
-  D62 {"v":"insert"}
+  D62 {"v":"создание"}
   E62 {"v":"test-operator"}
-  F62 {"v":"operator"}
+  F62 {"v":"Оператор"}
   G62 {"v":""}
   H62 {"v":""}
   I62 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":50.0,\"description\":\"VELES\",\"cargo_lot_id\":\"<UUID>\"}"}
 row 63
   A63 {"v":"<DB_TIME>"}
-  B63 {"v":"cargo_lots"}
+  B63 {"v":"Партия"}
   C63 {"v":"<UUID>"}
-  D63 {"v":"insert"}
+  D63 {"v":"создание"}
   E63 {"v":"test-operator"}
-  F63 {"v":"operator"}
+  F63 {"v":"Оператор"}
   G63 {"v":""}
   H63 {"v":""}
   I63 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"cargo_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"protein_percent\":12.5,\"sf\":1.226,\"planned_tons\":30.0,\"loaded_tons\":30.0,\"bl_no\":null,\"load_sequence\":2,\"loaded_at\":\"<DB_TIME>\"}"}
 row 64
   A64 {"v":"<DB_TIME>"}
-  B64 {"v":"cargo_layers"}
+  B64 {"v":"Слой"}
   C64 {"v":"<UUID>"}
-  D64 {"v":"insert"}
+  D64 {"v":"создание"}
   E64 {"v":"test-operator"}
-  F64 {"v":"operator"}
+  F64 {"v":"Оператор"}
   G64 {"v":""}
   H64 {"v":""}
   I64 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":30.0,\"remaining_tons\":30.0,\"load_sequence\":2,\"layer_status\":\"active\"}"}
 row 65
   A65 {"v":"<DB_TIME>"}
-  B65 {"v":"operations"}
+  B65 {"v":"Операция"}
   C65 {"v":"<UUID>"}
-  D65 {"v":"insert"}
+  D65 {"v":"создание"}
   E65 {"v":"test-operator"}
-  F65 {"v":"operator"}
+  F65 {"v":"Оператор"}
   G65 {"v":""}
   H65 {"v":""}
   I65 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":30.0,\"description\":\"DIANA MARIA\",\"cargo_lot_id\":\"<UUID>\"}"}
 row 66
   A66 {"v":"<DB_TIME>"}
-  B66 {"v":"crane_shift_records"}
+  B66 {"v":"Запись смены крана"}
   C66 {"v":"<UUID>"}
-  D66 {"v":"insert"}
+  D66 {"v":"создание"}
   E66 {"v":"test-operator"}
-  F66 {"v":"operator"}
+  F66 {"v":"Оператор"}
   G66 {"v":""}
   H66 {"v":""}
   I66 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"shift_date\":\"2026-05-05\",\"crane_id\":\"<UUID>\",\"mode\":\"from_own\",\"scale_tons\":50.0,\"coefficient\":0.96,\"corrected_tons\":52.0833333333333,\"operation_id\":null,\"note\":\"top-up\"}"}

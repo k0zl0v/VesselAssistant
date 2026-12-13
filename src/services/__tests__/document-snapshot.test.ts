@@ -167,8 +167,14 @@ describe('exported documents, whole shape', () => {
 
   it('given the full voyage, when its audit trail is exported, then the sheet matches the reviewed shape', async () => {
     const id = await seedFullVoyage(db);
-    const shape = await workbookShape(await engine.generateAuditLog(id, { now: NOW }));
-    await expect(shape).toMatchFileSnapshot('__snapshots__/documents/audit-full.txt');
+    const shape = await workbookShape(await engine.generateAuditLog(id, { lang: 'en', now: NOW }));
+    await expect(shape).toMatchFileSnapshot('__snapshots__/documents/audit-full-en.txt');
+  });
+
+  it('given the full voyage, when its audit trail is exported in Russian, then the sheet matches the reviewed shape', async () => {
+    const id = await seedFullVoyage(db);
+    const shape = await workbookShape(await engine.generateAuditLog(id, { lang: 'ru', now: NOW }));
+    await expect(shape).toMatchFileSnapshot('__snapshots__/documents/audit-full-ru.txt');
   });
 
   it('given the full voyage, when the four documents are exported as one PDF, then pages, text and drawing match', async () => {

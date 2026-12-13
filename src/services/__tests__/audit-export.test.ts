@@ -182,14 +182,13 @@ describe('FR-10 — voyage audit log export', () => {
     expect(await audit.listForVoyage(crypto.randomUUID())).toEqual([]);
   });
 
-  it('DocumentEngine.generateAuditLog writes one value-only row per audit entry', async () => {
+  it('FR-11: given a closed voyage corrected by a supervisor, when the audit log is exported in English, then every label is English and the values are verbatim', async () => {
     const rows = await audit.listForVoyage(voyageA);
-    const wb = await loadXlsx(await new DocumentEngine(db).generateAuditLog(voyageA));
+    const wb = await loadXlsx(await new DocumentEngine(db).generateAuditLog(voyageA, { lang: 'en' }));
 
     expect(wb.worksheets.map((s) => s.name)).toEqual(['AUDIT LOG']);
     const sheet = wb.worksheets[0]!;
-    expect(String(sheet.getCell('A1').value)).toContain('NORD STAR');
-    expect(String(sheet.getCell('A1').value)).toContain('VY-A');
+    expect(sheet.getCell('A1').value).toBe('Audit log — m/v NORD STAR, Voyage No VY-A');
 
     const HEADER = 4;
     expect((sheet.getRow(HEADER).values as unknown[]).slice(1)).toEqual([
@@ -201,7 +200,7 @@ describe('FR-10 — voyage audit log export', () => {
     const cells = (sheet.getRow(HEADER + 1 + correctionIdx).values as unknown[]).slice(1);
     const entry = rows[correctionIdx]!;
     expect(cells).toEqual([
-      entry.created_at, 'sof_events', entry.entity_id, 'insert', 'chief-mate', 'supervisor',
+      entry.created_at, 'SOF event', entry.entity_id, 'created', 'chief-mate', 'Supervisor',
       'late NOR correction', '', entry.new_value,
     ]);
 
@@ -229,6 +228,65 @@ describe('FR-10 — voyage audit log export', () => {
     expect(sheet.rowCount).toBe(HEADER + 10_500);
     expect(sheet.getCell(HEADER + 10_500, 3).value).toBe(rows[rows.length - 1]!.entity_id);
     expect(JSON.parse(String(sheet.getCell(HEADER + 10_500, 9).value)).description).toBe(`bulk ${batch.length - 1}`);
+  });
+
+  it('FR-11: given a discharge reversed with a reason, when the audit log is exported in Russian, then title, columns, entities, actions and roles are Russian and the reason is as typed', async () => {
+    await new OgvService(db).reverse(operationA, { reason: 'не тот трюм' });
+    const rows = await audit.listForVoyage(voyageA);
+    const wb = await loadXlsx(await new DocumentEngine(db).generateAuditLog(voyageA, { lang: 'ru', now: new Date(Date.UTC(2026, 11, 14, 9, 30)) }));
+
+    expect(wb.worksheets.map((s) => s.name)).toEqual(['ЖУРНАЛ АУДИТА']);
+    const sheet = wb.worksheets[0]!;
+    expect(sheet.getCell('A1').value).toBe('Журнал аудита — т/х NORD STAR, рейс № VY-A');
+    expect(String(sheet.getCell('A2').value)).toMatch(/^Сформирован: 2026-12-14 /);
+
+    const HEADER = 4;
+    expect((sheet.getRow(HEADER).values as unknown[]).slice(1)).toEqual([
+      'Время', 'Объект', 'ID объекта', 'Действие', 'Оператор', 'Роль', 'Причина', 'Было', 'Стало',
+    ]);
+    expect(sheet.rowCount).toBe(HEADER + rows.length);
+
+    const cellsOf = (i: number) => (sheet.getRow(HEADER + 1 + i).values as unknown[]).slice(1);
+    const storno = rows.findIndex((r) => r.reason === 'не тот трюм' && r.entity_type === 'operations' && r.action === 'delete');
+    expect(storno).toBeGreaterThanOrEqual(0);
+    expect(cellsOf(storno)).toEqual([
+      rows[storno]!.created_at, 'Операция', operationA, 'удаление', 'chief-mate', 'Супервайзер',
+      'не тот трюм', rows[storno]!.old_value, '',
+    ]);
+    const allocation = rows.findIndex((r) => r.entity_type === 'discharge_allocations' && r.action === 'delete');
+    expect(cellsOf(allocation).slice(1, 4)).toEqual(['Списание', rows[allocation]!.entity_id, 'удаление']);
+    const layerUpdate = rows.findIndex((r) => r.entity_type === 'cargo_layers' && r.action === 'update');
+    expect(cellsOf(layerUpdate).slice(1, 4)).toEqual(['Слой', rows[layerUpdate]!.entity_id, 'изменение']);
+    const first = cellsOf(0);
+    expect(first.slice(3, 7)).toEqual(['создание', TEST_SESSION.operator_name, 'Оператор', '']);
+
+    // No English label is left in the label columns of any row.
+    const english = new Set(['created', 'changed', 'deleted', 'Operator', 'Supervisor', 'SOF event', 'Operation', 'Voyage']);
+    sheet.eachRow((row, n) => {
+      if (n <= HEADER) return;
+      for (const c of [2, 4, 6]) expect(english.has(String(row.getCell(c).value)), `row ${n} col ${c}`).toBe(false);
+    });
+  });
+
+  it('FR-11: given an entry written with no operator at the desk, when the audit log is exported in Russian, then operator and role are empty cells', async () => {
+    await db.execute(`DELETE FROM app_session`);
+    await db.execute(
+      `INSERT INTO sof_events (id, voyage_id, event_date, category, description) VALUES (?, ?, '2026-05-03', 'other', 'no desk')`,
+      [crypto.randomUUID(), voyageA],
+    );
+    const rows = await audit.listForVoyage(voyageA);
+    const last = rows[rows.length - 1]!;
+    expect([last.user_id, last.user_role]).toEqual([null, null]);
+
+    const sheet = (await loadXlsx(await new DocumentEngine(db).generateAuditLog(voyageA, { lang: 'ru' }))).worksheets[0]!;
+    const cells = (sheet.getRow(4 + rows.length).values as unknown[]).slice(1);
+    expect(cells.slice(1, 7)).toEqual(['Событие SOF', last.entity_id, 'создание', '', '', '']);
+  });
+
+  it('FR-11: given no language, when the audit log is exported, then it is English as every document by default', async () => {
+    const sheet = (await loadXlsx(await new DocumentEngine(db).generateAuditLog(voyageA))).worksheets[0]!;
+    expect(sheet.name).toBe('AUDIT LOG');
+    expect(sheet.getCell('D4').value).toBe('Action');
   });
 
   it('DocumentEngine.generateAuditLog rejects an unknown voyage', async () => {

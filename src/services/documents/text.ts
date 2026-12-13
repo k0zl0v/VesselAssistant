@@ -1,5 +1,6 @@
 import { en } from '../../i18n/en';
 import { ru } from '../../i18n/ru';
+import { AUDIT_ACTION_LABELS, AUDIT_ENTITY_LABELS, AUDIT_ROLE_LABELS, auditLabelKey } from '../auditLabels';
 import { SOF_CATEGORIES } from '../sofCategories';
 import type { CraneMode } from '../CraneShiftService';
 
@@ -34,6 +35,26 @@ export function craneModeText(lang: DocLang, mode: CraneMode): string {
 
 export function voyageStatusText(lang: DocLang, status: string): string {
   return status === 'open' || status === 'closed' ? docT(lang, `voyage.status.${status}` as Key) : status;
+}
+
+/**
+ * Audit log export (FR-11): a table, an action and a role print as words of the document language; a
+ * value the labels do not know prints as stored, a missing role as empty.
+ */
+export function auditEntityText(lang: DocLang, entityType: string): string {
+  const key = auditLabelKey(AUDIT_ENTITY_LABELS, entityType);
+  return key ? docT(lang, key) : entityType;
+}
+
+export function auditActionText(lang: DocLang, action: string): string {
+  const key = auditLabelKey(AUDIT_ACTION_LABELS, action);
+  return key ? docT(lang, key) : action;
+}
+
+export function auditRoleText(lang: DocLang, role: string | null): string {
+  if (role === null) return '';
+  const key = auditLabelKey(AUDIT_ROLE_LABELS, role);
+  return key ? docT(lang, key) : role;
 }
 
 /** `0.000` as text — the PDF twin of the XLSX number format (AT-13); no digit grouping. */

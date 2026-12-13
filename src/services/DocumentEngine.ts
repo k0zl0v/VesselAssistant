@@ -26,6 +26,9 @@ import {
 } from './documents/model';
 import type { PdfColumn, PdfLayout, PdfRow } from './documents/pdf';
 import {
+  auditActionText,
+  auditEntityText,
+  auditRoleText,
   craneModeText,
   docT,
   fixed1,
@@ -51,6 +54,7 @@ const TOTAL_FILL: ExcelJS.Fill = {
 /** Rows of one Excel sheet (Excel 2007+); the audit export refuses a trail that does not fit. */
 const EXCEL_MAX_ROWS = 1_048_576;
 const AUDIT_HEADER_ROW = 4;
+const AUDIT_COLUMNS = ['time', 'entity', 'entity_id', 'action', 'operator', 'role', 'reason', 'old', 'new'] as const;
 
 export interface ExportOptions {
   /** Document language (NFR-13); the UI passes the operator's choice, default English. */
@@ -128,8 +132,13 @@ export class DocumentEngine {
     return writeWorkbook(wb);
   }
 
-  /** FR-10: one voyage's audit trail as a single-sheet XLSX, raw JSON snapshots kept verbatim. */
-  async generateAuditLog(voyage_id: string, opts?: Pick<ExportOptions, 'now'>): Promise<Uint8Array> {
+  /**
+   * FR-10: one voyage's audit trail as a single-sheet XLSX, raw JSON snapshots kept verbatim.
+   * FR-11: title, sheet name, columns, tables, actions and roles in the document language; the
+   * operator's name and reason are printed as typed.
+   */
+  async generateAuditLog(voyage_id: string, opts?: ExportOptions): Promise<Uint8Array> {
+    const lang = opts?.lang ?? 'en';
     const [voyage] = await this.db.select<{ voyage_no: string; vessel_name: string }>(
       `SELECT v.voyage_no AS voyage_no, vs.name AS vessel_name
          FROM voyages v JOIN vessels vs ON vs.id = v.vessel_id
@@ -144,12 +153,12 @@ export class DocumentEngine {
     }
 
     const wb = newWorkbook();
-    const sheet = wb.addWorksheet(safeSheetName('AUDIT LOG'));
+    const sheet = wb.addWorksheet(safeSheetName(docT(lang, 'doc.audit.sheet')));
     sheet.columns = [
       { width: 20 }, // Time
       { width: 22 }, // Entity
       { width: 38 }, // Entity ID
-      { width: 8 },  // Action
+      { width: 12 }, // Action (`изменение`)
       { width: 16 }, // Operator
       { width: 12 }, // Role
       { width: 28 }, // Reason
@@ -157,19 +166,19 @@ export class DocumentEngine {
       { width: 60 }, // New value
     ];
 
-    sheet.getCell('A1').value = `Audit log — m/v ${voyage.vessel_name}, Voyage No ${voyage.voyage_no}`;
+    sheet.getCell('A1').value = docT(lang, 'doc.audit.title', { vessel: voyage.vessel_name, voyage: voyage.voyage_no });
     sheet.getCell('A1').font = { bold: true, size: 14 };
-    sheet.getCell('A2').value = docT('en', 'doc.generated', { stamp: formatLocalStamp(opts?.now ?? new Date()) });
+    sheet.getCell('A2').value = docT(lang, 'doc.generated', { stamp: formatLocalStamp(opts?.now ?? new Date()) });
 
-    headerRow(sheet, AUDIT_HEADER_ROW, ['Time', 'Entity', 'Entity ID', 'Action', 'Operator', 'Role', 'Reason', 'Old value', 'New value'], []);
+    headerRow(sheet, AUDIT_HEADER_ROW, AUDIT_COLUMNS.map((c) => docT(lang, `doc.audit.col.${c}`)), []);
     entries.forEach((e, i) => {
       sheet.getRow(AUDIT_HEADER_ROW + 1 + i).values = [
         e.created_at,
-        e.entity_type,
+        auditEntityText(lang, e.entity_type),
         e.entity_id,
-        e.action,
+        auditActionText(lang, e.action),
         e.user_id ?? '',
-        e.user_role ?? '',
+        auditRoleText(lang, e.user_role),
         e.reason ?? '',
         e.old_value ?? '',
         e.new_value ?? '',

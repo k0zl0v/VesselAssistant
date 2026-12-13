@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useState } from 'react';
-import { useT } from '../i18n';
+import { useLang, useT } from '../i18n';
+import type { DocLang } from '../services/documents/text';
 import { ExportNotice } from './documents/ExportNotice';
 import type { Db } from '../services/db';
 import type { DocumentRevision } from '../services/DocumentRevisionService';
@@ -13,17 +14,21 @@ interface Props {
   voyage_no: string;
   vessel_name: string;
   className?: string;
+  /** Document language (FR-11): the Documents screen passes its picker; elsewhere the UI language. */
+  lang?: DocLang;
   onRecorded?: (revision: DocumentRevision) => void;
 }
 
-export function AuditExportButton({ voyage_id, voyage_no, vessel_name, className = 'btn', onRecorded }: Props) {
+export function AuditExportButton({ voyage_id, voyage_no, vessel_name, className = 'btn', lang, onRecorded }: Props) {
   const t = useT();
+  const uiLang = useLang();
+  const docLang = lang ?? uiLang;
   const generate = useCallback(
     async (db: Db) => {
       const { DocumentEngine } = await import('../services/DocumentEngine');
-      return new DocumentEngine(db).generateAuditLog(voyage_id);
+      return new DocumentEngine(db).generateAuditLog(voyage_id, { lang: docLang });
     },
-    [voyage_id],
+    [voyage_id, docLang],
   );
   const [dismissed, setDismissed] = useState<string | null>(null);
   const { busy, error, revision, run } = useRecordedExport({

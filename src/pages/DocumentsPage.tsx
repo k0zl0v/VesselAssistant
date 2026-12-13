@@ -121,6 +121,7 @@ export function DocumentsPage() {
                 voyage_id={voyage.id}
                 voyage_no={voyage.voyage_no}
                 vessel_name={data.vessel.name}
+                lang={docLang}
                 onRecorded={onRecorded}
               />
             )}

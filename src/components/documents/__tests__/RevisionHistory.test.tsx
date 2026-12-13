@@ -237,4 +237,34 @@ describe('Documents screen — export and revision history (S-9)', { timeout: 40
     await waitFor(() => expect(h.writeFile).toHaveBeenCalledTimes(2), EXPORT_WAIT);
     expect(await headerOf(1)).toBe('Hold');
   });
+
+  it('FR-11: given the Documents screen in Russian, when the audit log is exported, then it is Russian; after the picker switches to English, the next one is English', async () => {
+    h.save.mockResolvedValueOnce(`${EXPORT_DIR}/audit-ru.xlsx`).mockResolvedValueOnce(`${EXPORT_DIR}/audit-en.xlsx`);
+    const user = await openScreen();
+
+    const sheetOf = async (call: number): Promise<ExcelJS.Worksheet> => {
+      const bytes = h.writeFile.mock.calls[call]![1] as Uint8Array;
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
+      return wb.worksheets[0]!;
+    };
+
+    await user.click(screen.getByTestId('audit-export'));
+    await waitFor(() => expect(h.writeFile).toHaveBeenCalledTimes(1), EXPORT_WAIT);
+    const ruSheet = await sheetOf(0);
+    expect(ruSheet.name).toBe('ЖУРНАЛ АУДИТА');
+    expect(ruSheet.getCell('A1').value).toBe('Журнал аудита — т/х NORD STAR, рейс № NS-01');
+    expect(ruSheet.getCell('D4').value).toBe('Действие');
+    expect(ruSheet.getCell('D5').value).toBe('создание');
+
+    await user.click(screen.getByTestId('doc-lang-en'));
+    await waitFor(() => expect(screen.getByTestId('audit-export')).toBeEnabled(), EXPORT_WAIT);
+    await user.click(screen.getByTestId('audit-export'));
+    await waitFor(() => expect(h.writeFile).toHaveBeenCalledTimes(2), EXPORT_WAIT);
+    const enSheet = await sheetOf(1);
+    expect(enSheet.name).toBe('AUDIT LOG');
+    expect(enSheet.getCell('D4').value).toBe('Action');
+    expect(enSheet.getCell('D5').value).toBe('created');
+    expect((await documentRows()).map((r) => r.document_type)).toEqual(['audit_log', 'audit_log']);
+  });
 });
