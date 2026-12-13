@@ -1,6 +1,6 @@
 [package]
 name = "vessel-assistant"
-version = "0.1.0"
+version = "0.2.0"
 description = "Offline-first desktop app for ship loading/discharging calculations and shipping documents"
 authors = ["Andrei Kozlov"]
 license-file = "../LICENSE"
