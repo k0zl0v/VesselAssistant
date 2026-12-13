@@ -173,13 +173,16 @@ describe('bridge contract — real @tauri-apps client code against TauriBridgeHo
     let n = 0;
     const svc = new AutoBackupService(db, new TauriBackupStore(), () => new Date(Date.UTC(2026, 8, 27, 10, 0, n++)));
 
-    const first = await svc.snapshot('close_voyage');
-    expect(JSON.parse(host.fs.readText(`$AppData/backups/${first}`)!).tables.vessels).toEqual([
+    const close = await svc.snapshot('close_voyage');
+    expect(JSON.parse(host.fs.readText(`$AppData/backups/${close}`)!).tables.vessels).toEqual([
       { id: 'v-1', name: 'NORD STAR', flag: null, owner: null, imo: null, default_fill_percent: 0.98, created_at: expect.any(String), updated_at: expect.any(String) },
     ]);
+    const first = await svc.snapshot('timer');
     for (let i = 0; i < 10; i++) await svc.snapshot('timer');
     const files = [...host.fs.files.keys()].filter((k) => k.startsWith('$AppData/backups/'));
-    expect(files).toHaveLength(10);
+    // Ten timer snapshots rotate; the one before closing the voyage stays.
+    expect(files).toHaveLength(11);
+    expect(files).toContain(`$AppData/backups/${close}`);
     expect(files).not.toContain(`$AppData/backups/${first}`);
   });
 
