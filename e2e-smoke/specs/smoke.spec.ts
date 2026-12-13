@@ -13,6 +13,10 @@ const DB = 'sqlite:vessel_assistant.db';
 const APP_DATA = 14;
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+/** The identifier names the log folder; read from the config the app was built with (PROJ-0021/08). */
+const IDENTIFIER = (
+  JSON.parse(readFileSync(path.resolve(here, '../../src-tauri/tauri.conf.json'), 'utf8')) as { identifier: string }
+).identifier;
 const IMPORT_FIXTURE = path.resolve(here, '../../src/services/__tests__/fixtures/import/appendix-c-load-plan.xlsx');
 
 /**
@@ -120,10 +124,14 @@ describe('Windows smoke: real Tauri host behind a wdio + tauri-driver session', 
     expect(holds).toEqual([]);
   });
 
-  it('step 5: plugin:log|log writes to the file target', async () => {
+  it('step 5: plugin:log|log writes to the file target that app_info reports', async () => {
     const marker = `smoke-log-${Date.now()}`;
     await invokeIpc('plugin:log|log', { level: 3, message: marker });
-    const logPath = path.join(process.env.LOCALAPPDATA ?? '', 'com.vesselassistant.app', 'logs', 'vessel-assistant.log');
+    const logsDir = path.join(process.env.LOCALAPPDATA ?? '', IDENTIFIER, 'logs');
+    const info = await invokeIpc<{ logs_dir: string; identifier: string }>('app_info', {});
+    expect(info.identifier).toBe(IDENTIFIER);
+    expect(path.normalize(info.logs_dir).toLowerCase()).toBe(path.normalize(logsDir).toLowerCase());
+    const logPath = path.join(logsDir, 'vessel-assistant.log');
     await browser.waitUntil(
       async () => existsSync(logPath) && readFileSync(logPath, 'utf8').includes(marker),
       { timeout: 10_000, timeoutMsg: `log file at ${logPath} never contained marker ${marker}` },
