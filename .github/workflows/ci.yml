@@ -53,7 +53,10 @@ jobs:
       # Own folder, not test-results/: Playwright wipes its outputDir (default
       # "test-results") at the start of every run and would delete this report first.
       - run: mkdir -p reports
-      - run: npm run test:unit -- --reporter=json --outputFile=reports/unit.json
+      # default + json: the json report feeds assert-no-skips, the default one names a failing
+      # test in the log (with json alone runs 49135526775/49135992265 showed only "exit code 1").
+      # scripts/verify.sh runs the same command; change both together.
+      - run: npm run test:unit -- --reporter=default --reporter=json --outputFile.json=reports/unit.json
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
         env:

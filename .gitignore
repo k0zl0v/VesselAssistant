@@ -58,3 +58,6 @@ Thumbs.db
 # --- Playwright ---
 test-results/
 playwright-report/
+
+# --- npm run verify / CI: Vitest json report ---
+reports/

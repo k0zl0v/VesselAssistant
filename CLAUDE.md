@@ -2,7 +2,7 @@
 
 Offline-first desktop-приложение для расчётов погрузки/разгрузки судов и оформления судовой документации (Load/Stowage Plan, OGV, Crane Correction, SOF). Работает автономно на судовом ПК без backend и постоянного интернета.
 
-**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 19 пользовательских сценариев `Requirements/scenarios.md` (S-1..S-19, трассировка — `docs/testing/scenario-traceability.md`). 869 Vitest, 12 e2e (Playwright, ×3 повтора стабильно), 21 Rust — всё зелёное, 0 skipped. По трассировке 17 сценариев покрыты, 2 — частично: у каждого причина — расхождение продукта со сценарием, список в том же файле. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001; пробный импорт рабочего файла `Kavkaz IV_ Load St Plan+SOF.xlsx` — все четыре листа, ни одной отклонённой строки (PROJ-0021/10).
+**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 19 пользовательских сценариев `Requirements/scenarios.md` (S-1..S-19, трассировка — `docs/testing/scenario-traceability.md`). 872 Vitest, 12 e2e (Playwright, ×3 повтора стабильно), 21 Rust — всё зелёное, 0 skipped. По трассировке 17 сценариев покрыты, 2 — частично: у каждого причина — расхождение продукта со сценарием, список в том же файле. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001; пробный импорт рабочего файла `Kavkaz IV_ Load St Plan+SOF.xlsx` — все четыре листа, ни одной отклонённой строки (PROJ-0021/10).
 
 ## Source of truth
 
@@ -167,6 +167,7 @@ scripts/
   inspect-xlsx.mjs         # одноразовый дампер xlsx (для разведки)
   generate-import-fixture.ts  # генератор коммитящейся XLSX-фикстуры импорта
   assert-no-skips.mjs      # падает при любом skipped/todo/pending/N ignored
+  verify.sh                # npm run verify: локально то же, что CI-джобы web, audit, rust, + actionlint
 
 .github/
   workflows/release.yml    # macOS arm64 + Windows x64 на тег v*.*.*, + cargo test
@@ -176,7 +177,7 @@ scripts/
 ## Commands
 
 - `npm install` — зависимости.
-- `npm test` / `npm run test:watch` — Vitest (869 тестов). Отдельные уровни и остальные раннеры — «Пирамида тестов» ниже.
+- `npm test` / `npm run test:watch` — Vitest (872 теста). Отдельные уровни и остальные раннеры — «Пирамида тестов» ниже.
 - `npm run typecheck` — три прогона `tsc --noEmit`: корень, `e2e/`, `e2e-smoke/`.
 - `npm run build` — production UI (`tsc && vite build`). Initial bundle ~450 KB / 126 KB gzip (после редизайна UI; рост — код экранов и строки) + шрифты IBM Plex (локально, `@fontsource`) + ленивые ExcelJS/DocumentEngine/ImportService чанки; PDF — ещё два ленивых чанка: `pdf-*.js` (pdf-lib + fontkit, ~1.15 MB) и `fonts-*.js` (~236 KB).
 - `npm run dev` — только Vite (без Tauri runtime; `TauriDb` упадёт).
@@ -194,6 +195,32 @@ git push origin main --tags
 # GitHub Actions соберёт macOS arm64 + Windows x64 → draft Release
 ```
 
+## Перед push в main
+
+В `main` пушат напрямую, без PR, и несколько агентов сразу. Поэтому **каждый push в `main` сначала проходит `npm run verify`** (`scripts/verify.sh`) в своём worktree, после `git rebase origin/main`. Красный verify — не пушить.
+
+`npm run verify` выполняет те же команды с теми же флагами, что CI-джобы `web`, `audit` и `rust` (`.github/workflows/ci.yml`):
+
+- `lint` — `actionlint .github/workflows/*.yml` (`brew install actionlint`). Workflow, который GitHub не разобрал, не запускает ни одной джобы: run 49130431464 — джоба `audit`, вставленная внутрь блока `filters:` у `paths-filter`.
+- `audit` — `npm audit --omit=dev --audit-level=high` и `cargo audit --file src-tauri/Cargo.lock` (`brew install cargo-audit`; исключения — только `.cargo/audit.toml`).
+- `web` — `npm ci` с нуля, `npm run typecheck`, Vitest с отчётом `reports/unit.json`, `CI=true npm run test:e2e` (отчёт `test-results/e2e.json`), `scripts/assert-no-skips.mjs`.
+- `rust` — `cargo test` с логом `test-results/rust.log` и тот же гейт пропусков.
+
+Флаги: `npm run verify -- --no-install` (без `npm ci`, быстрее, но CI всегда ставит с нуля), `npm run verify -- web rust` (только названные стадии). Node — мажор из `.nvmrc`, иначе verify отказывает сразу. Параллельные worktree на одной машине разводят порт e2e: `E2E_PORT=<свободный порт> npm run verify` (в CI — 4173). Команда джобы изменилась в `ci.yml` — тот же commit меняет `scripts/verify.sh`.
+
+Чего verify на macOS не воспроизводит, и чем это закрыто:
+
+| Разница macOS ↔ CI | Что ломает | Защита |
+|---|---|---|
+| Раннер GitHub ubuntu медленнее Apple silicon в 1.5–2 раза | ожидания Testing Library по умолчанию 1 с: PDF четырёх документов в jsdom — 0.7 с на Mac и 1.1–1.5 с на раннере (runs 49135526775, 49135992265; тот же commit зелёный или красный только от нагрузки) | ожидание, которое охватывает экспорт, берёт явный `timeout` (`EXPORT_WAIT` в `RevisionHistory.test.tsx`, `CargoOriginExport.test.tsx`). Проверка на Mac — прогон под нагрузкой: `for i in $(seq 28); do (yes >/dev/null &); done; npx vitest run <файл>; pkill yes` |
+| Регистр имён файлов (APFS не различает, ext4 различает) | импорт `./Foo` файла `foo.ts` зелёный на Mac, красный в CI | `src/__tests__/platform-portability.test.ts`: каждый относительный импорт совпадает с файлом по регистру |
+| Платформенные бинарные пакеты (`os`/`cpu` в `package-lock.json`) | `npm ci` ставит вариант машины; пакет, проверенный на darwin-arm64, на linux-x64 может отсутствовать или вести себя иначе | тот же тест: пакет с `os`/`cpu` — только optional и только из известных семейств (`@esbuild`, `@rollup/rollup-*`, `@tauri-apps/cli-*`, `fsevents`); новое семейство добавляют в список после зелёного CI |
+| CRLF | файл с CRLF в индексе приходит в Linux как есть; на Windows `actions/checkout` переводит LF в CRLF (поэтому контрольные суммы миграций проверены на обоих окончаниях, ADR 0008) | тот же тест: в индексе только LF, исключение — `src/assets/fonts/OFL-IBM-Plex.txt` |
+| `windows-smoke` (настоящий Tauri-хост, WebView2, нативные диалоги, том `D:`, SMB-шара) | всё, что видно только на Windows | локально не воспроизводится. После push дождаться джобы; диалоги — `e2e-smoke/native-dialog.ps1` |
+| `--with-deps` у `playwright install` | ставит системные библиотеки Linux | на macOS verify ставит только chromium |
+
+После push — `gh run watch <id> -R k0zl0v/VesselAssistant --exit-status`. Красная джоба: `gh run view <id> --log-failed`, причина с `file:line`; «флейк» без замера на падающем commit и на его базе не пишется.
+
 ## Пирамида тестов
 
 | Уровень | Что доказывает | Команда | Фикстуры |
@@ -206,7 +233,7 @@ git push origin main --tags
 | `rust` (`src-tauri/tests/`) | Миграции зарегистрированы и непрерывны, `execute_batch` атомарен на одном соединении, базы старого стека (sqlx 0.8.6) открываются и мигрируют, контрольные суммы применённых миграций не изменились | `npm run test:rust` | `common::fresh_db()` — те же файлы `src-tauri/migrations/` через `sqlx::Migrator`; `src-tauri/tests/fixtures/` — байты баз v0.1.0 и v11 от sqlx 0.8.6 и их контрольные суммы (LF и CRLF) |
 
 - **Фикстуры — только коммиченные файлы**, никаких личных путей (`existsSync`/`console.warn`-скип запрещены — см. «What NOT to do»). `appendix-c-load-plan.xlsx` генерируется `scripts/generate-import-fixture.ts` из `src/fixtures/kavkaz-iv.ts` и коммитится; `import-fixture-freshness.test.ts` гейтит дрейф.
-- **CI (`«.github/workflows/ci.yml»`)** — `changes` (path-filter: **консервативный deny-list** — всё, кроме чистой документации `**/*.md`/`.claude/**`/`.vscode/**`/`.gitignore`; `predicate-quantifier: 'every'` обязателен — при умолчании `some` паттерн `'**'` совпадает с любым файлом и `!`-исключения не работают; `npm run build`, который вызывает `tauri build`, компилирует весь `src/**`, поэтому узкий allowlist дважды отставал от реальной зависимости джобы) → `web` (typecheck + Vitest json + Playwright json + `scripts/assert-no-skips.mjs`), `audit` (`npm audit --omit=dev --audit-level=high` + `cargo audit` по `src-tauri/Cargo.lock`, бинарь через `taiki-e/install-action`; исключения — только в `.cargo/audit.toml`, каждое с причиной и условием снятия) → `rust`/`windows-smoke` (условно на `changes.rust` или `workflow_dispatch`; расписания нет — без нового коммита CI не запускается). `assert-no-skips.mjs` — жёсткий гейт: `skipped`/`todo`/`pending`/`N ignored` > 0 роняет сборку, пропущенная джоба ничего не доказывает (`CLAUDE.md` уровня vault, § «Диагностика падений»).
+- **CI (`«.github/workflows/ci.yml»`)** — `changes` (path-filter: **консервативный deny-list** — всё, кроме чистой документации `**/*.md`/`.claude/**`/`.vscode/**`/`.gitignore`; `predicate-quantifier: 'every'` обязателен — при умолчании `some` паттерн `'**'` совпадает с любым файлом и `!`-исключения не работают; `npm run build`, который вызывает `tauri build`, компилирует весь `src/**`, поэтому узкий allowlist дважды отставал от реальной зависимости джобы) → `web` (typecheck + Vitest default+json + Playwright json + `scripts/assert-no-skips.mjs`), `audit` (`npm audit --omit=dev --audit-level=high` + `cargo audit` по `src-tauri/Cargo.lock`, бинарь через `taiki-e/install-action`; исключения — только в `.cargo/audit.toml`, каждое с причиной и условием снятия) → `rust`/`windows-smoke` (условно на `changes.rust` или `workflow_dispatch`; расписания нет — без нового коммита CI не запускается). `assert-no-skips.mjs` — жёсткий гейт: `skipped`/`todo`/`pending`/`N ignored` > 0 роняет сборку, пропущенная джоба ничего не доказывает (`CLAUDE.md` уровня vault, § «Диагностика падений»).
 - **Пробел: macOS-webview не покрыт автотестом.** Нет headless-раннера для нативного WKWebView. Компенсация — ручной `npm run tauri dev` перед релизом + `cargo test` на `macos-14` внутри `release.yml` (проверяет Rust-слой, не сам webview).
 - **Node 26 везде.** Единственный источник — `.nvmrc`; `mise.toml` и `engines` в `package.json` повторяют его, `src/__tests__/node-pin.test.ts` гейтит согласованность и версию запущенной Node. `.github/workflows/{ci,release}.yml` читают `node-version-file: .nvmrc`. `better-sqlite3@12.9.0` не публикует prebuilt под Node 26 (`engines` до 25.x, `npm ci` печатает `EBADENGINE`) и собирается из исходников через `node-gyp` — локально и в CI. После смены Node — `npm rebuild better-sqlite3`, иначе все DB-тесты падают с `NODE_MODULE_VERSION`. npm 11 выполняет install-скрипты зависимостей только по списку `allowScripts` в `package.json`: разрешены `better-sqlite3` (сборка модуля) и `esbuild`, запрещены `edgedriver`/`geckodriver` (скачивание драйверов, smoke берёт `msedgedriver` через `msedgedriver-tool`) и `fsevents` (готовый `fsevents.node` в пакете). Новый пакет со скриптом — `npm install-scripts approve|deny <pkg>`, иначе `npm ci` печатает предупреждение.
 
