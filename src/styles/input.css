@@ -1,0 +1,25 @@
+/* Safe input (PROJ-0021/04): the discard question in a dialog, the time field with «now». */
+
+.dialog-discard {
+  padding: var(--space-3) var(--space-6) 0;
+}
+
+.time-input {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.time-input .input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.time-input-now {
+  flex: none;
+  min-height: var(--control-sm);
+}
+
+.discharge-hold-sf {
+  flex: none;
+}

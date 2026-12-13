@@ -1,5 +1,7 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useT } from '../../i18n';
+import '../../styles/input.css';
+import { ConfirmPanel } from './ConfirmPanel';
 import { Icon } from './Icon';
 
 interface Props {
@@ -10,18 +12,37 @@ interface Props {
   footer?: ReactNode;
   wide?: boolean;
   testId?: string;
+  /**
+   * Whether closing would lose typed data. Omitted → the dialog tracks it itself: any `input` or
+   * `change` event inside makes it dirty. A form that resets itself after a save passes it.
+   */
+  dirty?: boolean;
 }
 
+const FORM_FIELDS = 'input, select, textarea';
+
 /**
- * Modal dialog: Esc and the backdrop close it, focus moves inside on open and
- * returns to the opener on close, Tab stays within the dialog.
+ * Modal dialog: focus moves inside on open and returns to the opener on close, Tab stays within
+ * the dialog. Esc and × close it, but a form with typed data asks first (PROJ-0021/04: on a
+ * rolling ship one slip must not lose a filled form). A click on the backdrop closes only a dialog
+ * without input fields; a form is never closed by a click beside it.
  */
-export function Dialog({ title, subtitle, onClose, children, footer, wide, testId }: Props) {
+export function Dialog({ title, subtitle, onClose, children, footer, wide, testId, dirty }: Props) {
   const t = useT();
   const titleId = useId();
   const ref = useRef<HTMLDivElement>(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  const [touched, setTouched] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const isDirty = dirty ?? touched;
+
+  function requestClose(): void {
+    if (isDirty) setConfirming(true);
+    else onClose();
+  }
+  const requestCloseRef = useRef(requestClose);
+  requestCloseRef.current = requestClose;
+  const confirmingRef = useRef(confirming);
+  confirmingRef.current = confirming;
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -35,7 +56,9 @@ export function Dialog({ title, subtitle, onClose, children, footer, wide, testI
     function onKey(e: KeyboardEvent): void {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onCloseRef.current();
+        // Esc on the question means «keep editing», never a second step towards losing the data.
+        if (confirmingRef.current) setConfirming(false);
+        else requestCloseRef.current();
         return;
       }
       if (e.key !== 'Tab' || !root) return;
@@ -64,7 +87,8 @@ export function Dialog({ title, subtitle, onClose, children, footer, wide, testI
     <div
       className="dialog-backdrop"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target !== e.currentTarget) return;
+        if (!ref.current?.querySelector(FORM_FIELDS)) onClose();
       }}
     >
       <div
@@ -75,6 +99,8 @@ export function Dialog({ title, subtitle, onClose, children, footer, wide, testI
         aria-labelledby={titleId}
         tabIndex={-1}
         data-testid={testId}
+        onInput={() => setTouched(true)}
+        onChange={() => setTouched(true)}
       >
         <div className="dialog-header">
           <div>
@@ -86,12 +112,26 @@ export function Dialog({ title, subtitle, onClose, children, footer, wide, testI
           <button
             type="button"
             className="btn btn-icon btn-quiet dialog-close"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label={t('ui.dialog.close')}
           >
             <Icon name="close" size={16} />
           </button>
         </div>
+        {confirming && (
+          <div className="dialog-discard">
+            <ConfirmPanel
+              confirmLabel={t('ui.dialog.discard.confirm')}
+              cancelLabel={t('ui.dialog.discard.cancel')}
+              onConfirm={onClose}
+              onCancel={() => setConfirming(false)}
+              tone="danger"
+              testId="dialog-discard"
+            >
+              {t('ui.dialog.discard.text')}
+            </ConfirmPanel>
+          </div>
+        )}
         {children}
         {footer && <div className="dialog-footer">{footer}</div>}
       </div>

@@ -9,6 +9,7 @@ import * as discharge from './discharge';
 import * as display from './display';
 import * as docExport from './docExport';
 import * as documents from './documents';
+import * as input from './input';
 import * as layers from './layers';
 import * as loadPlan from './loadPlan';
 import * as reference from './reference';
@@ -30,6 +31,7 @@ export const partsEn = {
   ...display.en,
   ...corrections.en,
   ...docExport.en,
+  ...input.en,
 } as const;
 
 export const partsRu: { [K in keyof typeof partsEn]: string } = {
@@ -46,4 +48,5 @@ export const partsRu: { [K in keyof typeof partsEn]: string } = {
   ...display.ru,
   ...corrections.ru,
   ...docExport.ru,
+  ...input.ru,
 };
