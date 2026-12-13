@@ -2,9 +2,9 @@
 
 Offline-first desktop-приложение для расчётов погрузки/разгрузки судов и оформления судовой документации.
 
-**Status (13.12.2026):** MVP. Из 22 FR ТЗ v3.0 реализовано 13, частично 9 (FR-03 и FR-20 закрыты сторно и правкой с причиной); из 13 AT реализовано 10, частично 3 (AT-06, AT-10, AT-13: нет PDF). Тесты: 719 Vitest, 17 Rust, 11 Playwright e2e — зелёные; регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001. Трассировка сценариев — `docs/testing/scenario-traceability.md`. Подписанных релизов пока нет; как собрать, раздать и подписать сборку — [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md).
+**Status (13.12.2026):** MVP. Из 22 FR ТЗ v3.0 реализовано 13, частично 9 (FR-03 и FR-20 закрыты сторно и правкой с причиной); из 13 AT реализовано 10, частично 3 (AT-06, AT-10, AT-13: нет PDF). Тесты: 719 Vitest, 21 Rust, 11 Playwright e2e — зелёные; регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001. Трассировка сценариев — `docs/testing/scenario-traceability.md`. Подписанных релизов пока нет; как собрать, раздать и подписать сборку — [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md).
 
-Версия Node закреплена: `.nvmrc` / `mise.toml` / `engines` в `package.json` — Node 26, её же берут CI и release (`node-version-file: .nvmrc`). После смены Node — `npm rebuild better-sqlite3` (нативный модуль собирается под ABI той Node, что выполнила `npm ci`).
+Версия Node закреплена: `.nvmrc` / `mise.toml` / `engines` в `package.json` — Node 26, её же берут CI и release (`node-version-file: .nvmrc`). После смены Node — `npm rebuild better-sqlite3` (нативный модуль собирается под ABI той Node, что выполнила `npm ci`). Install-скрипты зависимостей npm выполняет только по списку `allowScripts` в `package.json`.
 
 ## Назначение
 

@@ -129,11 +129,11 @@ Useful for personal testing — just remember the user's Mac determines the arch
 
 When users install a newer .dmg/.msi over an older version, the SQLite DB at:
 - macOS: `~/Library/Application Support/com.vesselassistant.app/vessel_assistant.db`
-- Windows: `%APPDATA%\com.vesselassistant.app\vessel_assistant.db` (Roaming: `tauri-plugin-sql` uses `app_config_dir()`, `wrapper.rs:79-81` in 2.4.0)
+- Windows: `%APPDATA%\com.vesselassistant.app\vessel_assistant.db` (Roaming: `tauri-plugin-sql` uses `app_config_dir()`, `wrapper.rs:89-102` in 2.7.0, unchanged since 2.4.0 — ADR 0008)
 
 is **preserved**. The .app/.exe replace touches only the application bundle, not user data.
 
-`tauri-plugin-sql` runs migrations idempotently: it checks `_sqlx_migrations` table and applies anything missing. Adding a new migration is safe — existing data is preserved unless the migration explicitly drops/alters columns.
+`tauri-plugin-sql` runs migrations idempotently: it checks `_sqlx_migrations` table and applies anything missing. It also compares each applied row's `checksum` with SHA-384 of the migration text and refuses to open the database on a mismatch — never edit an applied migration file, not even its line endings. A stack upgrade (Tauri / plugin-sql / sqlx) must keep `src-tauri/tests/upgrade.rs` green, which opens database files written by the old stack (`src-tauri/tests/fixtures/`). Adding a new migration is safe — existing data is preserved unless the migration explicitly drops/alters columns.
 
 ⚠ Encourage users to **Tools → Backup & restore → Export backup** before any major upgrade. JSON envelope is portable and trivially restorable via Import.
 

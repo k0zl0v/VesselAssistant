@@ -99,7 +99,7 @@ The data model is fixed by TZ §9. Migrations live in `src-tauri/migrations/` an
 
 ## Upgrades: the pre-migration snapshot
 
-`tauri-plugin-sql` applies pending migrations at the first `Database.load` from the webview. The host plugin `src-tauri/src/premigrate.rs`, registered before it, runs in `Builder::build` (before any window) and writes `$APPDATA/backups/pre-migrate-<old>-<new>-<UTC>.sqlite` via `VACUUM INTO` when the applied version is below the latest; a failed copy aborts the start-up. `src-tauri/tests/upgrade.rs` builds a v0.1.0 database (0001–0002) with data, checks the snapshot and the upgrade to the latest version row for row. A migration that changes data gets a case there.
+`tauri-plugin-sql` applies pending migrations at the first `Database.load` from the webview. The host plugin `src-tauri/src/premigrate.rs`, registered before it, runs in `Builder::build` (before any window) and writes `$APPDATA/backups/pre-migrate-<old>-<new>-<UTC>.sqlite` via `VACUUM INTO` when the applied version is below the latest; a failed copy aborts the start-up. `src-tauri/tests/upgrade.rs` builds a v0.1.0 database (0001–0002) with data, checks the snapshot and the upgrade to the latest version row for row. A migration that changes data gets a case there. The same file also opens database bytes written by sqlx 0.8.6 (`tests/fixtures/v0.1.0.sqlite`, `v11.sqlite`, `-crlf` variants for a CRLF checkout) and compares the checksums with `migration-checksums*.txt`: an edited applied migration fails it. A new migration needs no fixture change; regenerate the fixtures only for a deliberate checksum change, which needs its own ADR (ADR 0008).
 
 ## Denormalization
 
