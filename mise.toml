@@ -1,0 +1,3 @@
+# Keep in sync with .nvmrc and package.json "engines" (src/__tests__/node-pin.test.ts gates it).
+[tools]
+node = "26"

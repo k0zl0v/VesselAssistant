@@ -4,7 +4,7 @@ Offline-first desktop-приложение для расчётов погруз�
 
 **Status (13.12.2026, `66b4bbe`):** MVP. Из 22 FR ТЗ v3.0 реализовано 11, частично 11; из 13 AT реализовано 10, частично 3 (AT-06, AT-10, AT-13: нет PDF). Тесты: 602 Vitest, 11 Rust, 7 Playwright e2e — зелёные; регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001. Трассировка сценариев — `docs/testing/scenario-traceability.md`. Подписанных релизов пока нет; как собрать, раздать и подписать сборку — [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md).
 
-Тесты локально требуют Node 26 (`better-sqlite3` собран под неё); CI использует Node 22 с чистым `npm ci`.
+Версия Node закреплена: `.nvmrc` / `mise.toml` / `engines` в `package.json` — Node 26, её же берут CI и release (`node-version-file: .nvmrc`). После смены Node — `npm rebuild better-sqlite3` (нативный модуль собирается под ABI той Node, что выполнила `npm ci`).
 
 ## Назначение
 

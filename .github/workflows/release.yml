@@ -38,7 +38,8 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          # Same pin as ci.yml and local runs: .nvmrc (src/__tests__/node-pin.test.ts).
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Setup Rust toolchain
