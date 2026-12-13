@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { parseDecimal } from '../../calc/input';
 import { formatTons } from '../../calc/round';
 import { useT } from '../../i18n';
 import { describeError } from '../../i18n/errors';
 import type { Db } from '../../services/db';
 import { OgvVesselService, type OgvHoldView, type OgvStepView } from '../../services/OgvVesselService';
+import { ConfirmPanel } from '../ui/ConfirmPanel';
 import { Dialog } from '../ui/Dialog';
 import { Icon } from '../ui/Icon';
 import { NumericInput } from '../ui/NumericInput';
@@ -28,6 +29,8 @@ export function SequencePlanDialog({ db, voyage_id, holds, steps, onChanged, onC
   const [label, setLabel] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // UX H-5: a step is deleted only after the inline confirmation names it.
+  const [confirmId, setConfirmId] = useState<string | null>(null);
 
   const qty = parseDecimal(tons);
   const qtyValid = Number.isFinite(qty) && qty > 0;
@@ -81,24 +84,47 @@ export function SequencePlanDialog({ db, voyage_id, holds, steps, onChanged, onC
               </tr>
             )}
             {steps.map((s, i) => (
-              <tr key={s.id} data-testid={`ogv-seq-row-${i + 1}`}>
-                <td className="mono">{i + 1}</td>
-                <td className="mono">№{s.ogv_hold_no}</td>
-                <td className="num">{formatTons(s.planned_tons)}</td>
-                <td className={s.label ? undefined : 'zero'}>{s.label ?? '—'}</td>
-                <td className={`ogv-seq-state ${s.state}`}>{stepStateText(t, s)}</td>
-                <td>
-                  <button
-                    type="button"
-                    className="btn btn-icon btn-quiet"
-                    aria-label={t('ogv.seq.delete', { n: i + 1 })}
-                    onClick={() => void run(() => new OgvVesselService(db).deleteStep(voyage_id, s.id))}
-                    disabled={busy}
-                  >
-                    <Icon name="close" size={14} />
-                  </button>
-                </td>
-              </tr>
+              <Fragment key={s.id}>
+                <tr data-testid={`ogv-seq-row-${i + 1}`}>
+                  <td className="mono">{i + 1}</td>
+                  <td className="mono">№{s.ogv_hold_no}</td>
+                  <td className="num">{formatTons(s.planned_tons)}</td>
+                  <td className={s.label ? undefined : 'zero'}>{s.label ?? '—'}</td>
+                  <td className={`ogv-seq-state ${s.state}`}>{stepStateText(t, s)}</td>
+                  <td>
+                    <button
+                      type="button"
+                      className="btn btn-icon btn-quiet"
+                      aria-label={t('ogv.seq.delete', { n: i + 1 })}
+                      onClick={() => setConfirmId(s.id)}
+                      disabled={busy}
+                    >
+                      <Icon name="close" size={14} />
+                    </button>
+                  </td>
+                </tr>
+                {confirmId === s.id && (
+                  <tr>
+                    <td colSpan={6}>
+                      <ConfirmPanel
+                        tone="danger"
+                        confirmLabel={t('ogv.seq.delete.confirm')}
+                        cancelLabel={t('ogv.seq.delete.cancel')}
+                        busy={busy}
+                        onCancel={() => setConfirmId(null)}
+                        onConfirm={() =>
+                          void run(() => new OgvVesselService(db).deleteStep(voyage_id, s.id)).then((ok) => {
+                            if (ok) setConfirmId(null);
+                          })
+                        }
+                        testId="ogv-seq-delete-panel"
+                      >
+                        {t('ogv.seq.delete.prompt', { n: i + 1, no: s.ogv_hold_no, tons: formatTons(s.planned_tons) })}
+                      </ConfirmPanel>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             ))}
           </tbody>
         </table>

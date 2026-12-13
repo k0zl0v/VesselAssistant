@@ -212,7 +212,7 @@ describe('OGV as the receiving vessel (excel-reference §1)', () => {
     expect(await ogv.summary(v.id)).toBeNull();
   });
 
-  it('barge receipts: only barge rows can be deleted', async () => {
+  it('barge receipts: only barge rows are reversed here', async () => {
     const id = await ogv.addBargeReceipt({ voyage_id: f.voyageId, ogv_hold_id: f.ogvHold[7]!, source_name: ' KAVKAZ III ', tons: 500 });
     const [row] = await db.select<{ source_name: string }>(`SELECT source_name FROM ogv_receipts WHERE id = ?`, [id]);
     expect(row!.source_name).toBe('KAVKAZ III');
@@ -220,8 +220,8 @@ describe('OGV as the receiving vessel (excel-reference §1)', () => {
       voyage_id: f.voyageId, hold_id: f.mainHold[3]!, tons: 10, event_date: '2026-09-24', ogv_hold_id: f.ogvHold[2]!,
     });
     const [main] = await db.select<{ id: string }>(`SELECT id FROM ogv_receipts WHERE source_kind = 'main_hold'`);
-    await expect(ogv.deleteBargeReceipt(f.voyageId, main!.id)).rejects.toThrow();
-    await ogv.deleteBargeReceipt(f.voyageId, id);
+    await expect(ogv.reverseBargeReceipt(main!.id, { reason: 'r' })).rejects.toMatchObject({ code: 'ogv.receipt_of_discharge' });
+    await ogv.reverseBargeReceipt(id, { reason: 'entered twice' });
     expect(await db.select(`SELECT source_kind FROM ogv_receipts`)).toEqual([{ source_kind: 'main_hold' }]);
   });
 

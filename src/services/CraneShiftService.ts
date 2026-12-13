@@ -2,7 +2,7 @@ import { isCalendarDate } from '../calc/input';
 import { correctedWeight } from '../calc/capacity';
 import type { BatchStatement, Db } from './db';
 import { AppError } from './errors';
-import { assertCanWrite, withVoyageGuard, type MutationOptions } from './voyageGuard';
+import { assertCanWrite, requireReason, withReason, withVoyageGuard, type MutationOptions } from './voyageGuard';
 
 /**
  * Crane operation modes as the operators keep them (docs/ui/excel-reference.md §2).
@@ -330,11 +330,26 @@ export class CraneShiftService {
     });
   }
 
-  async deleteShiftRecord(id: string, opts?: MutationOptions): Promise<void> {
-    const [row] = await this.db.select<{ voyage_id: string }>(`SELECT voyage_id FROM crane_shift_records WHERE id = ?`, [id]);
-    if (!row) return;
-    await withVoyageGuard(this.db, row.voyage_id, opts, async (db) => {
-      await db.execute(`DELETE FROM crane_shift_records WHERE id = ?`, [id]);
+  /**
+   * Storno of a shift line entered by mistake, with a reason (ADR-0007, UX H-6): deleted in one
+   * batch under `withReason`, the audit log keeps the old line with the reason. The line a crane
+   * discharge wrote (its operation carries the same crane) goes only with the storno of that
+   * discharge (`OgvService.reverse`); a manual line linked to a discharge is the operator's own.
+   */
+  async reverseShiftRecord(id: string, opts: { reason: string }): Promise<void> {
+    const reason = requireReason(opts.reason);
+    const [row] = await this.db.select<{ voyage_id: string; of_discharge: number }>(
+      `SELECT r.voyage_id, (o.crane_id IS NOT NULL AND o.crane_id = r.crane_id) AS of_discharge
+         FROM crane_shift_records r LEFT JOIN operations o ON o.id = r.operation_id
+        WHERE r.id = ?`,
+      [id],
+    );
+    if (!row) throw new AppError('crane.shift_not_found', { id });
+    if (row.of_discharge) throw new AppError('crane.shift_of_discharge');
+    await withVoyageGuard(this.db, row.voyage_id, { closed_voyage_reason: reason }, async (db) => {
+      await db.executeBatch(
+        withReason(reason, [{ sql: `DELETE FROM crane_shift_records WHERE id = ?`, params: [id], expectRowsAffected: 1 }]),
+      );
     });
   }
 

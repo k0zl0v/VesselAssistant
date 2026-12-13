@@ -159,7 +159,7 @@ describe('CraneShiftService', () => {
     });
     expect(line).toMatchObject({ operation_id: opId, note: null });
 
-    await svc.deleteShiftRecord(line!.id);
+    await svc.reverseShiftRecord(line!.id, { reason: 'linked by mistake' });
     expect(await svc.listShiftRecords(voyageId)).toHaveLength(0);
   });
 

@@ -103,8 +103,8 @@ describe('crane sheet, overview and lot list on a voyage', () => {
       expect(first[0]!.corrected_tons).toBeCloseTo(40, 3);
       expect((await cranes.listShiftRecords(voyageId)).map((r) => r.shift_date)).toEqual(['2026-05-02', '2026-05-02', '2026-05-03']);
       expect(later[0]!.shift_date).toBe('2026-05-03');
-      await cranes.deleteShiftRecord('nope');
-      await cranes.deleteShiftRecord(later[0]!.id);
+      await expect(cranes.reverseShiftRecord('nope', { reason: 'r' })).rejects.toMatchObject({ code: 'crane.shift_not_found' });
+      await cranes.reverseShiftRecord(later[0]!.id, { reason: 'r' });
       expect((await cranes.listShiftRecords(voyageId)).map((r) => r.scale_tons)).toEqual([50, 25]);
     });
 

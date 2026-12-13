@@ -1,7 +1,7 @@
 import { roundTo3 } from '../calc/round';
 import type { BatchStatement, Db } from './db';
 import { AppError } from './errors';
-import { withVoyageGuard, type MutationOptions } from './voyageGuard';
+import { requireReason, withReason, withVoyageGuard, type MutationOptions } from './voyageGuard';
 
 export type OgvStatus = 'planned' | 'loading' | 'completed';
 
@@ -203,17 +203,26 @@ export class OgvVesselService {
     });
   }
 
-  /** Only barge receipts are deleted here; a main-hold receipt belongs to its discharge operation. */
-  async deleteBargeReceipt(voyage_id: string, receipt_id: string, opts?: MutationOptions): Promise<void> {
-    return withVoyageGuard(this.db, voyage_id, opts, async (db) => {
-      const ogv = await this.require(voyage_id);
-      await db.executeBatch([
-        {
-          sql: `DELETE FROM ogv_receipts WHERE id = ? AND ogv_id = ? AND source_kind = 'barge'`,
-          params: [receipt_id, ogv.id],
-          expectRowsAffected: 1,
-        },
-      ]);
+  /**
+   * Storno of a barge receipt entered by mistake, with a reason (ADR-0007, UX H-6): the row is
+   * deleted in one batch under `withReason`, so the audit log keeps every old value with the name,
+   * the role and the reason. A receipt from a main-vessel hold belongs to its discharge and goes
+   * only with the storno of that discharge (`OgvService.reverse`).
+   */
+  async reverseBargeReceipt(receipt_id: string, opts: { reason: string }): Promise<void> {
+    const reason = requireReason(opts.reason);
+    const [row] = await this.db.select<{ voyage_id: string; source_kind: string }>(
+      `SELECT v.voyage_id, r.source_kind FROM ogv_receipts r JOIN ogv_vessels v ON v.id = r.ogv_id WHERE r.id = ?`,
+      [receipt_id],
+    );
+    if (!row) throw new AppError('ogv.receipt_not_found', { receipt_id });
+    if (row.source_kind !== 'barge') throw new AppError('ogv.receipt_of_discharge');
+    await withVoyageGuard(this.db, row.voyage_id, { closed_voyage_reason: reason }, async (db) => {
+      await db.executeBatch(
+        withReason(reason, [
+          { sql: `DELETE FROM ogv_receipts WHERE id = ? AND source_kind = 'barge'`, params: [receipt_id], expectRowsAffected: 1 },
+        ]),
+      );
     });
   }
 

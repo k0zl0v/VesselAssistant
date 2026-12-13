@@ -97,7 +97,12 @@ export type AppErrorCode =
   | 'onboarding.holds_required'
   | 'onboarding.cargo_required'
   | 'onboarding.voyage_no_required'
-  | 'onboarding.not_empty';
+  | 'onboarding.not_empty'
+  // Storno of a barge receipt and a crane-shift line (PROJ-0021/15, UX H-6)
+  | 'ogv.receipt_not_found'
+  | 'ogv.receipt_of_discharge'
+  | 'crane.shift_not_found'
+  | 'crane.shift_of_discharge';
 
 /** Service-layer error with a stable code; the UI renders it via i18n, never via `message`. */
 export class AppError extends Error {

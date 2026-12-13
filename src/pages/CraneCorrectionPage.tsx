@@ -4,6 +4,7 @@ import { CoefficientHistory } from '../components/cranes/CoefficientHistory';
 import { CraneModeCard, type CraneRow } from '../components/cranes/CraneModeCard';
 import { formatSigned, today } from '../components/cranes/modes';
 import { RecordShiftDialog } from '../components/cranes/RecordShiftDialog';
+import { ShiftLines } from '../components/cranes/ShiftLines';
 import { activeOnly } from '../services/ReferenceService';
 import { useCraneData, type CraneData } from '../components/cranes/useCraneData';
 import { Icon } from '../components/ui/Icon';
@@ -36,7 +37,7 @@ interface Selection {
 export function CraneCorrectionPage() {
   const t = useT();
   const { navigate } = useNavigation();
-  const { data, cranes, isOpen, canEdit } = useVoyage();
+  const { data, cranes, isOpen, canEdit, canCorrect } = useVoyage();
   const { load, refresh } = useCraneData(data?.voyage.id ?? null);
   const [scope, setScope] = useState<Scope>('shift');
   const [pickedDate, setPickedDate] = useState<string | null>(null);
@@ -57,6 +58,7 @@ export function CraneCorrectionPage() {
   const dates = ready ? [...new Set(ready.records.map((r) => r.shift_date))].sort().reverse() : [];
   const shiftDate = pickedDate && dates.includes(pickedDate) ? pickedDate : (dates[0] ?? null);
   const refDate = scope === 'shift' && shiftDate ? shiftDate : today();
+  const shownRecords = ready ? (scope === 'shift' && shiftDate ? ready.records.filter((r) => r.shift_date === shiftDate) : ready.records) : [];
   const selection: Selection | null =
     selected ?? (sortedCranes[0] ? { mode: 'direct', crane_id: sortedCranes[0].id } : null);
   const selectedCrane = selection ? sortedCranes.find((c) => c.id === selection.crane_id) : undefined;
@@ -144,7 +146,7 @@ export function CraneCorrectionPage() {
           <CraneSheet
             data={ready}
             cranes={sortedCranes}
-            records={scope === 'shift' && shiftDate ? ready.records.filter((r) => r.shift_date === shiftDate) : ready.records}
+            records={shownRecords}
             scope={scope}
             discharged={scope === 'shift' && shiftDate ? (ready.dischargedByDate[shiftDate] ?? 0) : ready.dischargedTotal}
             refDate={refDate}
@@ -153,6 +155,14 @@ export function CraneCorrectionPage() {
             onSelect={(mode, crane_id) => setSelected({ mode, crane_id })}
             canRecord={canEdit}
             onRecord={() => setRecording(true)}
+            onChanged={refresh}
+          />
+        )}
+        {ready && sortedCranes.length > 0 && (
+          <ShiftLines
+            records={shownRecords}
+            cranes={sortedCranes}
+            canCorrect={canCorrect}
             onChanged={refresh}
           />
         )}

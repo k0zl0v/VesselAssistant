@@ -77,6 +77,24 @@ export const en = {
   'audit.entity.holds': 'Hold',
   'audit.entity.cargoes': 'Cargo',
   'audit.entity.cranes': 'Crane',
+
+  // Storno of a barge receipt and a crane-shift line (PROJ-0021/15, UX H-6)
+  'error.ogv.receipt_not_found': 'Receipt not found.',
+  'error.ogv.receipt_of_discharge': 'This receipt came from a hold of the main vessel: reverse that discharge on «Cargo layers».',
+  'error.crane.shift_not_found': 'Shift line not found.',
+  'error.crane.shift_of_discharge': 'A discharge with a crane wrote this line: reverse that discharge on «Cargo layers».',
+  'corr.receipt_storno.title': 'Reverse receipt {source} · OGV hold №{no}',
+  'corr.receipt_storno.text': '{tons} t leave OGV hold №{no}; its cargo plan is counted again without them.',
+  'corr.receipt.storno_aria': 'Reverse the receipt {source}, {tons} t',
+  'corr.shift_line_storno.title': 'Reverse shift line · {crane}, {date}',
+  'corr.shift_line_storno.text': '{tons} t by scale ({corrected} t corrected) leave the crane sheet of {date}.',
+  'corr.shift_line.storno_aria': 'Reverse the line {crane}, {tons} t',
+  'cranes.lines.title': 'Shift lines',
+  'cranes.lines.col.date': 'Date',
+  'cranes.lines.col.mode': 'Mode',
+  'cranes.lines.col.crane': 'Crane',
+  'cranes.lines.col.scale': 'By scale, t',
+  'cranes.lines.col.corrected': 'Corrected, t',
 } as const;
 
 export const ru: { [K in keyof typeof en]: string } = {
@@ -156,4 +174,21 @@ export const ru: { [K in keyof typeof en]: string } = {
   'audit.entity.holds': 'Трюм',
   'audit.entity.cargoes': 'Груз',
   'audit.entity.cranes': 'Кран',
+
+  'error.ogv.receipt_not_found': 'Поступление не найдено.',
+  'error.ogv.receipt_of_discharge': 'Это поступление из трюма основного судна: сторнируйте его выгрузку на экране «Слои груза».',
+  'error.crane.shift_not_found': 'Строка смены не найдена.',
+  'error.crane.shift_of_discharge': 'Эту строку записала выгрузка краном: сторнируйте выгрузку на экране «Слои груза».',
+  'corr.receipt_storno.title': 'Сторно поступления {source} · трюм OGV №{no}',
+  'corr.receipt_storno.text': '{tons} т уйдут из трюма OGV №{no}; остаток по cargo plan трюма пересчитается без них.',
+  'corr.receipt.storno_aria': 'Сторнировать поступление {source}, {tons} т',
+  'corr.shift_line_storno.title': 'Сторно строки смены · {crane}, {date}',
+  'corr.shift_line_storno.text': '{tons} т по весам ({corrected} т с поправкой) уйдут из крановой ведомости за {date}.',
+  'corr.shift_line.storno_aria': 'Сторнировать строку {crane}, {tons} т',
+  'cranes.lines.title': 'Строки смены',
+  'cranes.lines.col.date': 'Дата',
+  'cranes.lines.col.mode': 'Режим',
+  'cranes.lines.col.crane': 'Кран',
+  'cranes.lines.col.scale': 'По весам, т',
+  'cranes.lines.col.corrected': 'С поправкой, т',
 };

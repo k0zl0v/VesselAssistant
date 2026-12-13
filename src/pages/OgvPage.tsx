@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DischargeDialog } from '../components/DischargeDialog';
 import { BargeReceiptDialog } from '../components/ogv/BargeReceiptDialog';
+import { BargeReceiptStornoDialog } from '../components/ogv/BargeReceiptStornoDialog';
 import { activeOnly } from '../services/ReferenceService';
 import { DischargeLog } from '../components/ogv/DischargeLog';
 import { OgvHolds } from '../components/ogv/OgvHolds';
@@ -16,7 +17,7 @@ import { useT } from '../i18n';
 import { describeError } from '../i18n/errors';
 import type { Db } from '../services/db';
 import { listDischargeHistory, listLayers, type DischargeOperationView, type LayerView } from '../services/DischargeHistory';
-import { OgvVesselService, type OgvStatus, type OgvSummary } from '../services/OgvVesselService';
+import { OgvVesselService, type OgvReceiptView, type OgvStatus, type OgvSummary } from '../services/OgvVesselService';
 import { PageHeader, voyageEyebrow } from '../shell/PageHeader';
 import { PrintButton } from '../shell/PrintButton';
 import { StatusChip } from '../shell/StatusChip';
@@ -38,7 +39,13 @@ type Load =
   | { kind: 'error'; voyage_id: string; message: string; details: string }
   | { kind: 'ready'; data: Loaded };
 
-type Modal = { kind: 'discharge'; holdId?: string } | { kind: 'register' } | { kind: 'barge' } | { kind: 'sequence' } | null;
+type Modal =
+  | { kind: 'discharge'; holdId?: string }
+  | { kind: 'register' }
+  | { kind: 'barge' }
+  | { kind: 'sequence' }
+  | { kind: 'reverse-receipt'; receipt: OgvReceiptView }
+  | null;
 
 const STATUS_CHIP: Record<OgvStatus, string> = {
   planned: 'chip',
@@ -49,7 +56,7 @@ const STATUS_CHIP: Record<OgvStatus, string> = {
 /** OGV — the ocean-going vessel under loading at the roads (docs/ui/artboards/Ogv.dc.html). */
 export function OgvPage() {
   const t = useT();
-  const { data, cargoes, canEdit, refresh } = useVoyage();
+  const { data, cargoes, canEdit, canCorrect, refresh } = useVoyage();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [retry, setRetry] = useState(0);
   const [modal, setModal] = useState<Modal>(null);
@@ -220,7 +227,11 @@ export function OgvPage() {
             <OgvTiles summary={summary} mainVessel={mainVessel} />
             <OgvHolds summary={summary} />
             <div className="ogv-columns">
-              <OgvReceipts summary={summary} mainVessel={mainVessel} />
+              <OgvReceipts
+                summary={summary}
+                mainVessel={mainVessel}
+                onReverse={canCorrect ? (receipt) => setModal({ kind: 'reverse-receipt', receipt }) : undefined}
+              />
               <OgvSidebar
                 mainVessel={mainVessel}
                 available={available}
@@ -291,6 +302,16 @@ export function OgvPage() {
           holds={summary.holds}
           steps={summary.steps}
           onChanged={refresh}
+          onClose={() => setModal(null)}
+        />
+      )}
+      {modal?.kind === 'reverse-receipt' && (
+        <BargeReceiptStornoDialog
+          receipt={modal.receipt}
+          onDone={async () => {
+            await refresh();
+            setRetry((n) => n + 1);
+          }}
           onClose={() => setModal(null)}
         />
       )}

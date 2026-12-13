@@ -1,12 +1,21 @@
 import type { CSSProperties } from 'react';
 import { formatTons } from '../../calc/round';
 import { useT } from '../../i18n';
-import type { OgvSummary } from '../../services/OgvVesselService';
+import type { OgvReceiptView, OgvSummary } from '../../services/OgvVesselService';
 import { cargoColor } from '../ui/cargo';
 import { formatStamp, splitSlot } from './format';
 
 /** «Поступления на борт»: barges first, then transshipments from the main vessel's holds. */
-export function OgvReceipts({ summary, mainVessel }: { summary: OgvSummary; mainVessel: string }) {
+export function OgvReceipts({
+  summary,
+  mainVessel,
+  onReverse,
+}: {
+  summary: OgvSummary;
+  mainVessel: string;
+  /** Storno of a barge receipt (ADR-0007, UX H-6); absent when the role may not correct. */
+  onReverse?: (receipt: OgvReceiptView) => void;
+}) {
   const t = useT();
   const { receipts, totals } = summary;
   const [head, tail] = splitSlot(t('ogv.receipts.total', {}), '{tons}');
@@ -38,6 +47,7 @@ export function OgvReceipts({ summary, mainVessel }: { summary: OgvSummary; main
                 <th className="col-ogv-hold">{t('ogv.receipts.col.ogv_hold')}</th>
                 <th className="num col-tons">{t('ogv.receipts.col.tons')}</th>
                 <th className="col-started">{t('ogv.receipts.col.started')}</th>
+                {onReverse && <th className="col-action" />}
               </tr>
             </thead>
             <tbody>
@@ -69,6 +79,21 @@ export function OgvReceipts({ summary, mainVessel }: { summary: OgvSummary; main
                     <td className="mono">№{r.ogv_hold_no}</td>
                     <td className="num ogv-receipt-tons">{scale}</td>
                     <td className="mono ogv-faint">{formatStamp(r.started_at)}</td>
+                    {onReverse && (
+                      <td>
+                        {!main && (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-quiet"
+                            aria-label={t('corr.receipt.storno_aria', { source: r.source_name, tons: scale })}
+                            onClick={() => onReverse(r)}
+                            data-testid={`ogv-receipt-storno-${r.id}`}
+                          >
+                            {t('corr.op.storno')}
+                          </button>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 );
               })}
