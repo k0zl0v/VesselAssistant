@@ -123,6 +123,8 @@ export interface SofDoc {
   milestones: Record<TimeSheetMilestone, SofMoment | null>;
   /** Cargo names of the loaded lots — field 8 while the header has no cargo description (as on screen). */
   loadedCargo: string[];
+  /** The operator's names of typical events by key (FR-02); a built-in type without one is translated. */
+  typeNames: ReadonlyMap<string, string>;
 }
 
 export async function loadSofDoc(db: Db, voyage_id: string): Promise<SofDoc> {
@@ -132,7 +134,14 @@ export async function loadSofDoc(db: Db, voyage_id: string): Promise<SofDoc> {
     `SELECT DISTINCT c.name AS name FROM cargo_lots l JOIN cargoes c ON c.id = l.cargo_id WHERE l.voyage_id = ? ORDER BY c.name`,
     [voyage_id],
   );
-  return { events, sheet, milestones: deriveTimeSheetMilestones(events), loadedCargo: cargo.map((c) => c.name) };
+  const named = await db.select<{ key: string; name: string }>(`SELECT key, name FROM sof_event_types WHERE name IS NOT NULL`);
+  return {
+    events,
+    sheet,
+    milestones: deriveTimeSheetMilestones(events),
+    loadedCargo: cargo.map((c) => c.name),
+    typeNames: new Map(named.map((n) => [n.key, n.name])),
+  };
 }
 
 /** Field order of the printed Standard Time Sheet header (the form has no field 17). */

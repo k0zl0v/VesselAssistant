@@ -170,7 +170,7 @@ describe('DischargeForm (D6 on the UI: a short hold is reported in the interface
     expect(time.value).toBe('08:30');
     await user.click(screen.getByTestId('discharge-submit'));
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
-    expect(await db.select(`SELECT tons, time_from FROM operations`)).toEqual([{ tons: 1177.5, time_from: '08:30' }]);
+    expect(await db.select(`SELECT tons, time_from FROM operations WHERE type = 'discharge'`)).toEqual([{ tons: 1177.5, time_from: '08:30' }]);
   });
 
   it('S-4: SF and cargo are not editable — the dialog has no control for either, and a discharge leaves both as they were', async () => {

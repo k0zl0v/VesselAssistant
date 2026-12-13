@@ -11,6 +11,7 @@ export const en = {
   'error.shift.insufficient_cargo': 'Hold {hold_no} is short of {short_tons} t for this shifting.',
   'error.shift.overload': 'The shifting overloads hold {hold_no} by {overshoot_tons} t. Confirm the overload.',
   'error.project.invalid': 'The file is not a voyage project file of VesselAssistant, or it is damaged.',
+  'error.backup.voyage_file': 'This is a voyage project file, not a database backup: import it under «Voyage project file».',
   'error.project.voyage_exists': 'Voyage {voyage_no} of {vessel} is already in this database. Nothing was imported.',
   'error.project.hold_conflict':
     'Hold {hold_no} of {vessel} has a different volume in this database ({local_m3} m³) than in the file ({file_m3} m³). Nothing was imported.',
@@ -130,6 +131,7 @@ export const ru: { [K in keyof typeof en]: string } = {
   'error.shift.insufficient_cargo': 'В трюме {hold_no} не хватает {short_tons} т для этой перештивки.',
   'error.shift.overload': 'Перештивка перегружает трюм {hold_no} на {overshoot_tons} т. Подтвердите перегруз.',
   'error.project.invalid': 'Файл не является файлом рейса VesselAssistant или повреждён.',
+  'error.backup.voyage_file': 'Это файл рейса, а не резервная копия базы: импортируйте его в блоке «Файл рейса».',
   'error.project.voyage_exists': 'Рейс {voyage_no} судна {vessel} уже есть в этой базе. Ничего не импортировано.',
   'error.project.hold_conflict':
     'Трюм {hold_no} судна {vessel} в этой базе другого объёма ({local_m3} м³), чем в файле ({file_m3} м³). Ничего не импортировано.',

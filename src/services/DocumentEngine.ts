@@ -295,7 +295,7 @@ export class DocumentEngine {
       r.getCell(1).value = ev.event_date;
       r.getCell(2).value = ev.time_from ?? '';
       r.getCell(3).value = ev.time_to ?? '';
-      r.getCell(4).value = sofCategoryText(lang, ev.category);
+      r.getCell(4).value = sofCategoryText(lang, ev.category, sof.typeNames);
       r.getCell(5).value = ev.description ?? '';
       r.getCell(5).alignment = { wrapText: true, vertical: 'top' };
       if (ev.daily_qty !== null && ev.daily_qty !== undefined) num(r, 6, ev.daily_qty);
@@ -607,7 +607,7 @@ export class DocumentEngine {
             ev.event_date,
             ev.time_from ?? '',
             ev.time_to ?? '',
-            sofCategoryText(lang, ev.category),
+            sofCategoryText(lang, ev.category, sof.typeNames),
             ev.description ?? '',
             ev.daily_qty == null ? '' : fixed3(ev.daily_qty),
             ev.total_qty == null ? '' : fixed3(ev.total_qty),

@@ -550,7 +550,7 @@ export class BackupService {
     }
     if ((envelope as Partial<VoyageEnvelope>).kind !== undefined) {
       // A voyage file holds one voyage: restoring it would wipe every other one (FR-15 imports it instead).
-      throw new Error('this is a voyage project file, not a database backup: import it as a voyage file');
+      throw new AppError('backup.voyage_file');
     }
 
     assertProteinAllowed(envelope);

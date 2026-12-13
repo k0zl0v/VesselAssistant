@@ -213,7 +213,7 @@ describe('a voyage file is never restored as a database backup', () => {
       await new VoyageService(dbB, NOOP_AUTO_BACKUP).create({ vessel_id: other.vesselId, voyage_no: 'OTHER-1' });
       const before = await dumpAllTables(dbB, AT);
       const json = await new BackupService(dbA, NOOP_AUTO_BACKUP).exportVoyageToJson(a.voyageId, AT);
-      await expect(new BackupService(dbB, NOOP_AUTO_BACKUP).importFromJson(json)).rejects.toThrow(/voyage project file/);
+      await expect(new BackupService(dbB, NOOP_AUTO_BACKUP).importFromJson(json)).rejects.toMatchObject({ code: 'backup.voyage_file' });
       expect(await dumpAllTables(dbB, AT)).toBe(before);
     } finally {
       dbA.close();

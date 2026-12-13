@@ -4,6 +4,7 @@ import { CalculationService } from '../CalculationService';
 import { CargoLotService } from '../CargoLotService';
 import { CraneShiftService } from '../CraneShiftService';
 import { DocumentEngine } from '../DocumentEngine';
+import { SofEventTypeService } from '../SofEventTypeService';
 import { SofService } from '../SofService';
 import { VoyageService } from '../VoyageService';
 import { loadXlsx, seedAppendixCVoyage, seedCraneShift, seedSofWithQuantities } from './documentSeeds';
@@ -251,6 +252,19 @@ describe('DocumentEngine — Load Plan XLSX export', () => {
     expect(r3.getCell(4).value).toBe('NOR');
     expect(r3.getCell(6).value).toBeCloseTo(100, 3);
     expect(r3.getCell(7).value).toBeCloseTo(100, 3);
+  });
+
+  it('FR-02: the SOF sheet prints the operator\'s name of an own or renamed event type, a built-in one translated', async () => {
+    const types = new SofEventTypeService(db);
+    const own = await types.create({ name: 'Hatch cleaning' });
+    await types.update('sof-type-weather', { name: 'Rain stop' }, { reason: 'ship practice' });
+    const sof = new SofService(db);
+    for (const [time_from, category] of [['01:00', own.key], ['02:00', 'weather'], ['03:00', 'berthed']] as const) {
+      await sof.create({ voyage_id: voyageId, event_date: '2026-05-01', time_from, category, description: 'x' });
+    }
+    const sheet = (await loadXlsx(await new DocumentEngine(db).generateLoadPlan(voyageId))).getWorksheet('SOF')!;
+    const head = sofTableHeaderRow(sheet);
+    expect([1, 2, 3].map((i) => sheet.getRow(head + i).getCell(4).value)).toEqual(['Hatch cleaning', 'Rain stop', 'Berthed']);
   });
 
   it('OGV sheet contains the discharges from the KAVKAZ_IV fixture', async () => {

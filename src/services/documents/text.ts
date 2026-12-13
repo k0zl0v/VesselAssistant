@@ -17,9 +17,14 @@ export function docT(lang: DocLang, key: Key, params?: Record<string, string | n
   return s;
 }
 
-/** Human-readable SOF category in the document language; a free-text category is printed as stored. */
-export function sofCategoryText(lang: DocLang, key: string | null): string {
+/**
+ * Human-readable SOF category: the operator's name of the type from the reference (FR-02), else a
+ * built-in type in the document language, else the category as stored.
+ */
+export function sofCategoryText(lang: DocLang, key: string | null, names?: ReadonlyMap<string, string>): string {
   if (!key) return '';
+  const own = names?.get(key);
+  if (own) return own;
   return SOF_CATEGORIES.some((c) => c.key === key) ? docT(lang, `sof.category.${key}` as Key) : key;
 }
 

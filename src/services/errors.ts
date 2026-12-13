@@ -61,6 +61,7 @@ export type AppErrorCode =
   | 'shift.overload'
   | 'shift.tons_invalid'
   | 'project.invalid'
+  | 'backup.voyage_file'
   | 'project.voyage_exists'
   | 'project.hold_conflict'
   | 'import.too_large'
