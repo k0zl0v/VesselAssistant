@@ -30,9 +30,9 @@ export const en = {
 
   'tools.auto.title': 'Automatic backups',
   'tools.auto.rule':
-    'Every {minutes} min when data has changed, and before closing a voyage, an Excel import and a restore. The newest {keep} are kept.',
+    'Every {minutes} min when data has changed, and before closing a voyage, an Excel import and a restore. The newest {keep} timer copies are kept; copies taken before an action are never removed automatically.',
   'tools.auto.count': 'Stored',
-  'tools.auto.count_value': '{count} of {keep}',
+  'tools.auto.count_value': '{timer} of {keep} by timer, {events} before actions',
   'tools.auto.last': 'Latest',
   'tools.auto.none': 'none yet',
   'tools.auto.folder': 'Folder',
@@ -40,7 +40,6 @@ export const en = {
   'tools.auto.unavailable': 'The list of automatic backups could not be read.',
   'tools.auto.trigger.close_voyage': 'voyage closing',
   'tools.auto.trigger.import_excel': 'Excel import',
-  'tools.auto.trigger.import_project': 'project import',
   'tools.auto.trigger.restore': 'restore',
   'tools.auto.trigger.timer': 'timer',
 
@@ -134,9 +133,9 @@ export const ru: { [K in keyof typeof en]: string } = {
 
   'tools.auto.title': 'Автоматические копии',
   'tools.auto.rule':
-    'Каждые {minutes} мин при изменениях, а также перед закрытием рейса, импортом Excel и восстановлением. Хранятся последние {keep}.',
+    'Каждые {minutes} мин при изменениях, а также перед закрытием рейса, импортом Excel и восстановлением. По таймеру хранятся последние {keep}; копии перед действиями автоматически не удаляются.',
   'tools.auto.count': 'Хранится',
-  'tools.auto.count_value': '{count} из {keep}',
+  'tools.auto.count_value': '{timer} из {keep} по таймеру, {events} перед действиями',
   'tools.auto.last': 'Последняя',
   'tools.auto.none': 'пока нет',
   'tools.auto.folder': 'Папка',
@@ -144,7 +143,6 @@ export const ru: { [K in keyof typeof en]: string } = {
   'tools.auto.unavailable': 'Список автоматических копий не прочитан.',
   'tools.auto.trigger.close_voyage': 'закрытие рейса',
   'tools.auto.trigger.import_excel': 'импорт Excel',
-  'tools.auto.trigger.import_project': 'импорт проекта',
   'tools.auto.trigger.restore': 'восстановление',
   'tools.auto.trigger.timer': 'по таймеру',
 

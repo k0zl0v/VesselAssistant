@@ -258,7 +258,7 @@ export function BackupPanel() {
               <div>
                 <dt>{t('tools.auto.count')}</dt>
                 <dd className="mono" data-testid="auto-backup-count">
-                  {auto ? t('tools.auto.count_value', { count: auto.count, keep: AUTO_BACKUP_KEEP }) : '—'}
+                  {auto ? t('tools.auto.count_value', { timer: auto.timer, events: auto.events, keep: AUTO_BACKUP_KEEP }) : '—'}
                 </dd>
               </div>
               <div>

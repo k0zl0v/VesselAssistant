@@ -83,7 +83,7 @@ describe('BackupPanel', () => {
     const user = userEvent.setup();
     render(<BackupPanel />);
 
-    expect(await screen.findByTestId('auto-backup-count')).toHaveTextContent('1 из 10');
+    expect(await screen.findByTestId('auto-backup-count')).toHaveTextContent('1 из 10 по таймеру, 0 перед действиями');
     await user.click(screen.getByTestId('backup-restore'));
     const panel = await screen.findByTestId('backup-confirm');
     expect(panel).toHaveTextContent('«b.json»');
@@ -135,7 +135,7 @@ describe('BackupPanel', () => {
     h.readTextFile.mockResolvedValue(backupOfA);
     const user = userEvent.setup();
     render(<BackupPanel />);
-    expect(await screen.findByTestId('auto-backup-count')).toHaveTextContent('0 из 10');
+    expect(await screen.findByTestId('auto-backup-count')).toHaveTextContent('0 из 10 по таймеру, 0 перед действиями');
 
     await user.click(screen.getByTestId('backup-restore'));
     expect(await screen.findByTestId('backup-confirm')).toHaveTextContent('рейсов 1, партий 0, операций 0');
@@ -151,7 +151,7 @@ describe('BackupPanel', () => {
     expect(autoCopy.tables.voyages.map((v) => v.voyage_no)).toEqual(['OTHER-1']);
     expect((await db.select<{ name: string }>(`SELECT name FROM vessels`)).map((v) => v.name)).toEqual(['NORD STAR']);
     expect((await db.select<{ voyage_no: string }>(`SELECT voyage_no FROM voyages`)).map((v) => v.voyage_no)).toEqual(['NS-S5']);
-    await waitFor(() => expect(screen.getByTestId('auto-backup-count')).toHaveTextContent('1 из 10'));
+    await waitFor(() => expect(screen.getByTestId('auto-backup-count')).toHaveTextContent('0 из 10 по таймеру, 1 перед действиями'));
     expect(h.reload).toHaveBeenCalledTimes(1);
   });
 

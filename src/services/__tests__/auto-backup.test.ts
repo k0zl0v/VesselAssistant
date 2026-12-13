@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AUTO_BACKUP_INTERVAL_MS,
   AUTO_BACKUP_KEEP,
+  AUTO_BACKUP_TRIGGERS,
   AutoBackupService,
+  isRotatedTrigger,
   type IntervalTimers,
 } from '../AutoBackupService';
 import { BackupService } from '../BackupService';
@@ -80,6 +82,30 @@ describe('AutoBackupService', () => {
     expect(left).toHaveLength(10);
     expect(left).toEqual(names.slice(1));
     expect(left).not.toContain(names[0]);
+  });
+
+  it('close, import and restore snapshots stay outside the timer rotation (P2-3)', async () => {
+    const svc = new AutoBackupService(db, store, steppingClock());
+    const kept = [await svc.snapshot('close_voyage'), await svc.snapshot('import_excel'), await svc.snapshot('restore')];
+    const timer: string[] = [];
+    for (let i = 0; i < AUTO_BACKUP_KEEP + 5; i++) timer.push(await svc.snapshot('timer'));
+
+    const left = (await store.list()).map((f) => f.name).sort();
+    expect(left).toEqual([...kept, ...timer.slice(5)].sort());
+  });
+
+  it('the timer rotation keeps its newest ten even when event snapshots come later', async () => {
+    const svc = new AutoBackupService(db, store, steppingClock());
+    const timer: string[] = [];
+    for (let i = 0; i < AUTO_BACKUP_KEEP; i++) timer.push(await svc.snapshot('timer'));
+    const close = await svc.snapshot('close_voyage');
+
+    expect((await store.list()).map((f) => f.name).sort()).toEqual([...timer, close].sort());
+  });
+
+  it('the triggers are exactly the ones a service fires; only the timer rotates', () => {
+    expect([...AUTO_BACKUP_TRIGGERS]).toEqual(['close_voyage', 'import_excel', 'restore', 'timer']);
+    expect(AUTO_BACKUP_TRIGGERS.filter(isRotatedTrigger)).toEqual(['timer']);
   });
 
   it('rotation ignores files that are not auto-*.json', async () => {

@@ -1,5 +1,5 @@
 import type { BackupStore } from '../../services/BackupStore';
-import type { AutoBackupTrigger } from '../../services/AutoBackupService';
+import { AUTO_BACKUP_TRIGGERS, isRotatedTrigger, type AutoBackupTrigger } from '../../services/AutoBackupService';
 
 export interface AutoBackupFile {
   name: string;
@@ -9,10 +9,14 @@ export interface AutoBackupFile {
 
 export interface AutoBackupSummary {
   count: number;
+  /** Snapshots under the timer rotation (`AUTO_BACKUP_KEEP`). */
+  timer: number;
+  /** Snapshots before closing, import or restore — outside the rotation. */
+  events: number;
   latest: AutoBackupFile | null;
 }
 
-const TRIGGERS: readonly AutoBackupTrigger[] = ['close_voyage', 'import_excel', 'import_project', 'restore', 'timer'];
+const TRIGGERS: readonly AutoBackupTrigger[] = AUTO_BACKUP_TRIGGERS;
 
 /** Inverse of the name `AutoBackupService.snapshot` writes: `auto-<iso with - for : and .>-<trigger>.json`. */
 export function parseAutoBackupName(name: string): AutoBackupFile | null {
@@ -30,7 +34,8 @@ export async function summarizeAutoBackups(store: BackupStore): Promise<AutoBack
     .map((f) => parseAutoBackupName(f.name))
     .filter((f): f is AutoBackupFile => f !== null)
     .sort((a, b) => a.at.getTime() - b.at.getTime());
-  return { count: files.length, latest: files[files.length - 1] ?? null };
+  const timer = files.filter((f) => f.trigger !== null && isRotatedTrigger(f.trigger)).length;
+  return { count: files.length, timer, events: files.length - timer, latest: files[files.length - 1] ?? null };
 }
 
 /** `27.09.2026 14:05` in local time. */

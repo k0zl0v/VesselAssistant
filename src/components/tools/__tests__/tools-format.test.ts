@@ -70,6 +70,7 @@ describe('auto backups', () => {
     await store.write('notes.txt', '');
     const s = await summarizeAutoBackups(store);
     expect(s.count).toBe(2);
+    expect([s.timer, s.events]).toEqual([1, 1]);
     expect(s.latest?.trigger).toBe('restore');
   });
 });
