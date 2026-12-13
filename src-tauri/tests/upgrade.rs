@@ -71,7 +71,9 @@ const KEPT: [&str; 13] = [
 ];
 
 /// Columns of a v0.1.0 table, so that rows read after the upgrade compare like for like.
-const V0_1_0_COLUMNS: [(&str, &str); 3] = [
+const V0_1_0_COLUMNS: [(&str, &str); 4] = [
+    // 0012 added `is_wheat`; its back-fill is asserted on its own below.
+    ("cargoes", "id, name, default_protein, unit, density, active"),
     ("audit_log", "id, entity_type, entity_id, action, old_value, new_value, user_id, created_at"),
     ("documents", "id, voyage_id, document_type, revision, generated_at, local_file_path, status"),
     ("_sqlx_migrations", "version, description, success, hex(checksum) AS checksum"),
@@ -185,6 +187,12 @@ async fn a_v0_1_0_database_upgrades_with_its_data_and_audit_log_intact() {
     assert_eq!(after, before, "tables of v0.1.0, column for column");
     let actors = select_json(&mut conn, "SELECT DISTINCT user_role, reason FROM audit_log").await;
     assert_eq!(actors, [json!({ "user_role": null, "reason": null })]);
+
+    // 0012 flagged the cargo named WHEAT as wheat, so its lots keep asking for protein.
+    assert_eq!(
+        select_json(&mut conn, "SELECT id, is_wheat FROM cargoes").await,
+        [json!({ "id": "c-1", "is_wheat": 1 })]
+    );
 
     // 0006 carried the crane rows over, 0010 dropped the old table.
     assert_eq!(

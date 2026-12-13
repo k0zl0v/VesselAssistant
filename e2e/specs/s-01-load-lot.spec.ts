@@ -18,9 +18,19 @@ test('S-1: a VELES lot is loaded over DIANA MARIA through the form, recalculated
   await dialog.getByTestId('lot-source-vessel').fill('VELES');
   await dialog.getByTestId('lot-cargo-WHEAT').click();
   await dialog.getByTestId('lot-protein-12.5').click();
-  await dialog.getByTestId('lot-sf').fill('1.25');
-  await dialog.getByTestId('lot-plan').fill('1200');
-  await dialog.getByTestId('lot-tons').fill('1200');
+  // PROJ-0021/04: one text numeric field — the decimal comma and a group space read as numbers,
+  // the wheel over the focused field changes nothing, blur writes 0.000.
+  await dialog.getByTestId('lot-sf').fill('1,25');
+  await dialog.getByTestId('lot-plan').fill('1 200');
+  const tons = dialog.getByTestId('lot-tons');
+  await expect(tons).toHaveAttribute('type', 'text');
+  await tons.fill('1200,0');
+  await tons.hover();
+  await page.mouse.wheel(0, -300);
+  await expect(tons).toHaveValue('1200,0');
+  await tons.blur();
+  await expect(tons).toHaveValue('1200.000');
+  await expect(dialog.getByTestId('lot-sf')).toHaveValue('1.250');
   await dialog.getByTestId('lot-submit').click();
   await expect(dialog).toHaveCount(0);
 

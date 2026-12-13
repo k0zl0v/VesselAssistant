@@ -38,9 +38,19 @@ test('S-7: SOF events across midnight are entered through the form fields, order
   await page.getByTestId('sof-add').click();
   await page.getByTestId('sof-form-category').selectOption('loading_commenced');
   await expect(page.getByTestId('sof-form-description')).toHaveValue('Loading operations commenced');
-  await addEvent(page, '2026-05-01', '22:00', '24:00');
+  // PROJ-0021/04 fast entry: times without a colon, «Сохранить и следующее» keeps the dialog and
+  // starts the next event where this one ended — 24:00 becomes 00:00 of the next day.
+  await page.getByTestId('sof-form-date').fill('2026-05-01');
+  await page.getByTestId('sof-form-from').fill('2200');
+  await page.getByTestId('sof-form-to').fill('2400');
+  await page.getByTestId('sof-form-submit-next').click();
   await expect(page.getByTestId('sof-row')).toHaveCount(1);
-  await addEvent(page, '2026-05-02', '00:00', '04:00');
+  await expect(page.getByTestId('sof-form-date')).toHaveValue('2026-05-02');
+  await expect(page.getByTestId('sof-form-from')).toHaveValue('00:00');
+  await expect(page.getByTestId('sof-form-to')).toHaveValue('');
+  await page.getByTestId('sof-form-category').selectOption('loading_commenced');
+  await page.getByTestId('sof-form-to').fill('0400');
+  await page.getByTestId('sof-form-submit').click();
   await expect(page.getByTestId('sof-row')).toHaveCount(2);
   await expect(page.getByTestId('sof-row').first().getByTestId('sof-row-description')).toHaveText(
     'Loading operations commenced',
