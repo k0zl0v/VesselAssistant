@@ -217,7 +217,7 @@ describe('BackupService — round-trip and modes', () => {
     const json = await new BackupService(dbA, NOOP_AUTO_BACKUP).exportToJson();
     const parsed = JSON.parse(json);
 
-    expect(parsed.schema_version).toBe(4);
+    expect(parsed.schema_version).toBe(5);
     expect(parsed.tables.crane_coefficients).toBeUndefined();
     expect(typeof parsed.exported_at).toBe('string');
     expect(parsed.tables).toBeDefined();
@@ -755,6 +755,49 @@ describe('BackupService — coverage of the schema', () => {
       expect(dumped).toEqual(inDb);
     } finally {
       db.close();
+    }
+  });
+});
+
+describe('BackupService — the wheat flag of a cargo (0012, PROJ-0021/04)', () => {
+  async function cargoesOf(db: NodeDb) {
+    return db.select<{ name: string; is_wheat: number }>(`SELECT name, is_wheat FROM cargoes ORDER BY name`);
+  }
+
+  it('a restore keeps the flag as the snapshot had it, also where the name says otherwise', async () => {
+    const dbA = await openTestDb();
+    const dbB = await openTestDb();
+    try {
+      await dbA.execute(`INSERT INTO cargoes (id, name, is_wheat) VALUES ('c1', 'ПШЕНИЦА', 1), ('c2', 'WHEAT BRAN', 0), ('c3', 'DURUM', 1)`);
+      await new BackupService(dbB, NOOP_AUTO_BACKUP).importFromJson(await new BackupService(dbA, NOOP_AUTO_BACKUP).exportToJson());
+      expect(await cargoesOf(dbB)).toEqual([
+        { name: 'DURUM', is_wheat: 1 },
+        { name: 'WHEAT BRAN', is_wheat: 0 },
+        { name: 'ПШЕНИЦА', is_wheat: 1 },
+      ]);
+    } finally {
+      dbA.close();
+      dbB.close();
+    }
+  });
+
+  it('a snapshot from before the flag (schema_version 4) gets it by the rule of migration 0012', async () => {
+    const dbA = await openTestDb();
+    const dbB = await openTestDb();
+    try {
+      await dbA.execute(`INSERT INTO cargoes (id, name) VALUES ('c1', 'ПШЕНИЦА'), ('c2', 'Milling wheat'), ('c3', 'SFM')`);
+      const envelope = JSON.parse(await new BackupService(dbA, NOOP_AUTO_BACKUP).exportToJson());
+      envelope.schema_version = 4;
+      for (const row of envelope.tables.cargoes as Record<string, SqlValue>[]) delete row.is_wheat;
+      await new BackupService(dbB, NOOP_AUTO_BACKUP).importFromJson(JSON.stringify(envelope));
+      expect(await cargoesOf(dbB)).toEqual([
+        { name: 'Milling wheat', is_wheat: 1 },
+        { name: 'SFM', is_wheat: 0 },
+        { name: 'ПШЕНИЦА', is_wheat: 1 },
+      ]);
+    } finally {
+      dbA.close();
+      dbB.close();
     }
   });
 });

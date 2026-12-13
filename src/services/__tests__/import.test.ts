@@ -55,6 +55,16 @@ describe('ImportService — Appendix C load plan xlsx', () => {
     }
   });
 
+  it('FR-19, 0012: a cargo the import creates is flagged wheat by its name, as the migration flags existing ones', async () => {
+    db = await openTestDb();
+    const importer = new ImportService(db, NOOP_AUTO_BACKUP);
+    await importer.applyImport(await importer.parseLoadPlan(readFixture()));
+    expect(await db.select(`SELECT name, is_wheat FROM cargoes ORDER BY name`)).toEqual([
+      { name: 'SFM', is_wheat: 0 },
+      { name: 'WHEAT', is_wheat: 1 },
+    ]);
+  });
+
   it('applyImport persists data so CalculationService matches KAVKAZ_IV_TOTALS', async () => {
     db = await openTestDb();
     const importer = new ImportService(db, NOOP_AUTO_BACKUP);

@@ -33,6 +33,7 @@ import type { BatchStatement, Db } from './db';
 import { AppError } from './errors';
 import { PROTEIN_ALLOWED } from './types';
 import { assertCanWrite } from './voyageGuard';
+import { nameSaysWheat } from './wheat';
 
 /** One lot row of a hold: the source vessel and its tons; `cell` is the tons cell (`K22`). */
 export interface ParsedLot {
@@ -482,7 +483,12 @@ async function findOrQueue(
   );
   if (pending) return pending.params[0] as string;
   const id = crypto.randomUUID();
-  batch.push({ sql: `INSERT INTO ${table} (id, name) VALUES (?, ?)`, params: [id, name] });
+  if (table === 'cargoes') {
+    // The workbook carries no wheat flag: a new cargo gets it by the rule migration 0012 applied (FR-19).
+    batch.push({ sql: `INSERT INTO cargoes (id, name, is_wheat) VALUES (?, ?, ?)`, params: [id, name, nameSaysWheat(name) ? 1 : 0] });
+  } else {
+    batch.push({ sql: `INSERT INTO ${table} (id, name) VALUES (?, ?)`, params: [id, name] });
+  }
   return id;
 }
 

@@ -3,6 +3,7 @@ import type { BatchStatement, Db, SqlValue } from './db';
 import { AppError } from './errors';
 import { PROTEIN_ALLOWED } from './types';
 import { assertCanWrite } from './voyageGuard';
+import { nameSaysWheat } from './wheat';
 
 /**
  * Tables in FK-dependency order for INSERT (parents before children).
@@ -33,7 +34,7 @@ const TABLES: readonly TableSpec[] = [
   },
   {
     name: 'cargoes',
-    columns: ['id', 'name', 'default_protein', 'unit', 'density', 'active'],
+    columns: ['id', 'name', 'default_protein', 'unit', 'density', 'active', 'is_wheat'],
   },
   {
     name: 'ports',
@@ -290,14 +291,15 @@ const TABLES: readonly TableSpec[] = [
   },
 ];
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 /**
  * v1 predates `audit_log.user_role`/`reason`, v2 the crane/OGV/time-sheet tables and the
- * extra `documents` columns (0006–0009), v3 the drop of `crane_coefficients` (0010);
- * missing tables and columns import as empty/NULL.
+ * extra `documents` columns (0006–0009), v3 the drop of `crane_coefficients` (0010), v4
+ * `cargoes.is_wheat` (0012, filled by `withCargoWheatFlag`); other missing tables and columns
+ * import as empty/NULL.
  */
-const ACCEPTED_SCHEMA_VERSIONS: ReadonlySet<number> = new Set([1, 2, 3, SCHEMA_VERSION]);
+const ACCEPTED_SCHEMA_VERSIONS: ReadonlySet<number> = new Set([1, 2, 3, 4, SCHEMA_VERSION]);
 
 type Row = Record<string, SqlValue>;
 
@@ -340,6 +342,17 @@ function withLegacyCraneRows(envelope: BackupEnvelope): Record<string, Row[]> {
     });
   }
   return { ...tables, crane_measurements: measurements, crane_working_coefficients: working };
+}
+
+/**
+ * A snapshot older than v5 predates `cargoes.is_wheat`: flag its cargoes by the rule migration
+ * 0012 applied to the database itself (the name says wheat or пшеница), so a restore keeps
+ * asking for protein where the upgraded database would (FR-19).
+ */
+function withCargoWheatFlag(tables: Record<string, Row[]>, schema_version: number): Record<string, Row[]> {
+  if (schema_version >= 5 || !tables.cargoes) return tables;
+  const cargoes = tables.cargoes.map((c) => ({ ...c, is_wheat: nameSaysWheat(String(c.name ?? '')) ? 1 : 0 }));
+  return { ...tables, cargoes };
 }
 
 export interface BackupEnvelope {
@@ -450,7 +463,7 @@ export class BackupService {
     }
     for (const tr of auditTriggers) batch.push({ sql: `DROP TRIGGER "${tr.name}"`, params: [] });
 
-    const tables = withLegacyCraneRows(envelope);
+    const tables = withCargoWheatFlag(withLegacyCraneRows(envelope), envelope.schema_version);
     for (const spec of TABLES) {
       const rows = tables[spec.name];
       if (!rows || rows.length === 0) continue;
