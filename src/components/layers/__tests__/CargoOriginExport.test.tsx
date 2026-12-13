@@ -18,7 +18,12 @@ vi.mock('@tauri-apps/plugin-fs', () => ({ writeFile: h.writeFile }));
 
 const { CargoOriginExport } = await import('../CargoOriginExport');
 
-describe('S-6 step 3: the cargo origin report is exported from the layers screen', () => {
+// The export runs ExcelJS or pdf-lib + fontkit inside the jsdom worker: the PDF took 0.92-0.97 s
+// on a loaded Mac, at the edge of Testing Library's default 1 s wait (the same wait failed the PDF
+// test of RevisionHistory.test.tsx on CI). Every wait that spans an export uses EXPORT_WAIT.
+const EXPORT_WAIT = { timeout: 15_000 };
+
+describe('S-6 step 3: the cargo origin report is exported from the layers screen', { timeout: 30_000 }, () => {
   let db: NodeDb;
   let voyageId: string;
 
@@ -51,7 +56,7 @@ describe('S-6 step 3: the cargo origin report is exported from the layers screen
     render(<CargoOriginExport voyage_id={voyageId} voyage_no="NS-S6" vessel_name="NORD STAR" />);
 
     await user.click(screen.getByTestId('layers-origin-xlsx'));
-    await waitFor(() => expect(h.writeFile).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(h.writeFile).toHaveBeenCalledTimes(1), EXPORT_WAIT);
 
     expect(h.save.mock.calls[0]![0]).toMatchObject({ defaultPath: 'Cargo Origin NORD STAR NS-S6.xlsx' });
     const bytes = h.writeFile.mock.calls[0]![1] as Uint8Array;
@@ -69,6 +74,7 @@ describe('S-6 step 3: the cargo origin report is exported from the layers screen
     ]);
     await waitFor(async () =>
       expect((await db.select<DocumentRevision>(`SELECT * FROM documents`)).map((r) => r.document_type)).toEqual(['cargo_origin_xlsx']),
+      EXPORT_WAIT,
     );
   });
 
@@ -78,7 +84,7 @@ describe('S-6 step 3: the cargo origin report is exported from the layers screen
     render(<CargoOriginExport voyage_id={voyageId} voyage_no="NS-S6" vessel_name="NORD STAR" />);
 
     await user.click(screen.getByTestId('layers-origin-pdf'));
-    await waitFor(() => expect(h.writeFile).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(h.writeFile).toHaveBeenCalledTimes(1), EXPORT_WAIT);
     expect(h.save.mock.calls[0]![0]).toMatchObject({ filters: [{ name: 'PDF', extensions: ['pdf'] }] });
     const bytes = h.writeFile.mock.calls[0]![1] as Uint8Array;
     expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe('%PDF-');

@@ -30,6 +30,13 @@ const { VoyageProvider } = await import('../../../shell/VoyageContext');
 
 const EXPORT_DIR = '/exports/2026-05-03';
 const EXPORT_FILE = 'Load Plan NORD STAR NS-01.xlsx';
+// An export runs ExcelJS or pdf-lib + fontkit inside the jsdom worker. The PDF of the four
+// documents takes ~0.7 s on an idle Apple-silicon Mac and 1.1-1.5 s on a GitHub ubuntu runner or a
+// loaded machine, past Testing Library's default 1 s wait: CI runs 49135526775 and 49135992265 failed
+// on it, and the same commit passed or failed by load alone. Every wait that spans an export
+// uses EXPORT_WAIT; the suite timeout leaves room for two exports in one test.
+const EXPORT_WAIT = { timeout: 15_000 };
+
 
 /** End of S-4: NORD STAR, Appendix C holds 1–5 with one lot each, 1177 t out of hold 3 and 824 t out of hold 5. */
 async function seedNordStarDischarged(db: NodeDb): Promise<string> {
@@ -62,7 +69,7 @@ async function seedNordStarDischarged(db: NodeDb): Promise<string> {
   return voyage.id;
 }
 
-describe('Documents screen — export and revision history (S-9)', () => {
+describe('Documents screen — export and revision history (S-9)', { timeout: 40_000 }, () => {
   let db: NodeDb;
   let voyageId: string;
 
@@ -98,7 +105,7 @@ describe('Documents screen — export and revision history (S-9)', () => {
     const user = await openScreen();
 
     await user.click(screen.getByTestId('documents-generate'));
-    const item = await screen.findByTestId('documents-revision');
+    const item = await screen.findByTestId('documents-revision', {}, EXPORT_WAIT);
 
     expect(h.save).toHaveBeenCalledTimes(1);
     expect(h.save.mock.calls[0]![0]).toMatchObject({ defaultPath: EXPORT_FILE });
@@ -142,10 +149,10 @@ describe('Documents screen — export and revision history (S-9)', () => {
     const user = await openScreen();
 
     await user.click(screen.getByTestId('documents-generate'));
-    await screen.findByTestId('documents-revision');
-    await waitFor(() => expect(screen.getByTestId('documents-generate')).toBeEnabled());
+    await screen.findByTestId('documents-revision', {}, EXPORT_WAIT);
+    await waitFor(() => expect(screen.getByTestId('documents-generate')).toBeEnabled(), EXPORT_WAIT);
     await user.click(screen.getByTestId('documents-generate'));
-    await waitFor(() => expect(screen.getAllByTestId('documents-revision')).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByTestId('documents-revision')).toHaveLength(2), EXPORT_WAIT);
 
     const items = screen.getAllByTestId('documents-revision');
     expect(items.map((i) => within(i).getByTestId('documents-revision-no').textContent)).toEqual(['rev 2', 'rev 1']);
@@ -160,8 +167,8 @@ describe('Documents screen — export and revision history (S-9)', () => {
     const user = await openScreen();
 
     await user.click(screen.getByTestId('documents-generate'));
-    await waitFor(() => expect(h.save).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.getByTestId('documents-generate')).toBeEnabled());
+    await waitFor(() => expect(h.save).toHaveBeenCalledTimes(1), EXPORT_WAIT);
+    await waitFor(() => expect(screen.getByTestId('documents-generate')).toBeEnabled(), EXPORT_WAIT);
 
     expect(h.writeFile).not.toHaveBeenCalled();
     expect(await documentRows()).toEqual([]);
@@ -175,7 +182,7 @@ describe('Documents screen — export and revision history (S-9)', () => {
     const user = await openScreen();
 
     await user.click(screen.getByTestId('documents-export-documents_pdf'));
-    const item = await screen.findByTestId('documents-revision');
+    const item = await screen.findByTestId('documents-revision', {}, EXPORT_WAIT);
 
     expect(h.save.mock.calls[0]![0]).toMatchObject({
       defaultPath: 'Documents NORD STAR NS-01.pdf',
@@ -196,9 +203,9 @@ describe('Documents screen — export and revision history (S-9)', () => {
     const user = await openScreen();
 
     await user.click(screen.getByTestId('documents-export-sof_pdf'));
-    await screen.findByTestId('documents-revision');
+    await screen.findByTestId('documents-revision', {}, EXPORT_WAIT);
     await user.click(screen.getByTestId('documents-export-cargo_origin_xlsx'));
-    await waitFor(() => expect(screen.getAllByTestId('documents-revision')).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByTestId('documents-revision')).toHaveLength(2), EXPORT_WAIT);
 
     expect(h.save.mock.calls.map((c) => (c[0] as { defaultPath: string }).defaultPath)).toEqual([
       'SOF NORD STAR NS-01.pdf',
@@ -220,14 +227,14 @@ describe('Documents screen — export and revision history (S-9)', () => {
     };
 
     await user.click(screen.getByTestId('documents-generate'));
-    await screen.findByTestId('documents-revision');
+    await screen.findByTestId('documents-revision', {}, EXPORT_WAIT);
     expect(await headerOf(0)).toBe('Трюм');
 
     await user.click(screen.getByTestId('doc-lang-en'));
     expect(screen.getByTestId('doc-lang-en')).toHaveAttribute('aria-pressed', 'true');
-    await waitFor(() => expect(screen.getByTestId('documents-generate')).toBeEnabled());
+    await waitFor(() => expect(screen.getByTestId('documents-generate')).toBeEnabled(), EXPORT_WAIT);
     await user.click(screen.getByTestId('documents-generate'));
-    await waitFor(() => expect(h.writeFile).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(h.writeFile).toHaveBeenCalledTimes(2), EXPORT_WAIT);
     expect(await headerOf(1)).toBe('Hold');
   });
 });
