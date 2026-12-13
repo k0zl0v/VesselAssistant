@@ -20,6 +20,17 @@ $windowCond = New-Object System.Windows.Automation.AndCondition(
   (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, $Title))
 )
 
+# On a failure the dialog is cancelled (IDCANCEL, AutomationId "2"), so the app is not left
+# blocked behind a modal window for the next smoke step.
+function Cancel-Dialog {
+  if (-not $script:dialog) { return }
+  try {
+    $cancelCond = New-Object System.Windows.Automation.PropertyCondition($AE::AutomationIdProperty, '2')
+    $cancel = $script:dialog.FindFirst($scopeDescendants, $cancelCond)
+    if ($cancel) { $cancel.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
+  } catch { }
+}
+
 $deadline = (Get-Date).AddSeconds($TimeoutSec)
 $dialog = $null
 $attempt = 0
@@ -33,15 +44,24 @@ while (-not $dialog) {
   if (-not $dialog) { Start-Sleep -Milliseconds 300 }
 }
 
-$editCond = New-Object System.Windows.Automation.AndCondition(
-  (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)),
-  (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, 'File name:'))
-)
+# The "File name" box: AutomationId 1001 in a Save dialog, 1148 in an Open dialog (an Edit
+# inside the ComboBox of the same id). Its Name is not reliable across Windows builds.
+$editType = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
 $edit = $null
 while (-not $edit) {
-  if ((Get-Date) -gt $deadline) { throw "dialog '$Title' has no 'File name:' edit" }
-  $edit = $dialog.FindFirst($scopeDescendants, $editCond)
-  if (-not $edit) { Start-Sleep -Milliseconds 200 }
+  foreach ($id in @('1001', '1148')) {
+    $byId = New-Object System.Windows.Automation.AndCondition($editType, (New-Object System.Windows.Automation.PropertyCondition($AE::AutomationIdProperty, $id)))
+    $edit = $dialog.FindFirst($scopeDescendants, $byId)
+    if ($edit) { break }
+  }
+  if ($edit) { break }
+  if ((Get-Date) -gt $deadline) {
+    $all = $dialog.FindAll($scopeDescendants, $editType)
+    $seen = @($all | ForEach-Object { "'$($_.Current.Name)'#$($_.Current.AutomationId)" }) -join ', '
+    Cancel-Dialog
+    throw "dialog '$Title' has no File name edit (1001/1148); edits seen: $seen"
+  }
+  Start-Sleep -Milliseconds 200
 }
 $edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($Path)
 
@@ -51,7 +71,7 @@ $okCond = New-Object System.Windows.Automation.AndCondition(
   (New-Object System.Windows.Automation.PropertyCondition($AE::AutomationIdProperty, '1'))
 )
 $ok = $dialog.FindFirst($scopeDescendants, $okCond)
-if (-not $ok) { throw "dialog '$Title' has no default (IDOK) button" }
+if (-not $ok) { Cancel-Dialog; throw "dialog '$Title' has no default (IDOK) button" }
 $ok.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 
 # The dialog must close; if it stays (e.g. an overwrite or "path not found" prompt) fail loudly.
@@ -67,4 +87,5 @@ while ((Get-Date) -lt $closeDeadline) {
   }
   Start-Sleep -Milliseconds 300
 }
+Cancel-Dialog
 throw "dialog '$Title' is still open after confirming $Path"
