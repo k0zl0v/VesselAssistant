@@ -128,3 +128,7 @@ All four sheets are read; the layout is in `docs/ui/excel-reference.md`. The loa
 - Limits before ExcelJS inflates the bytes: 20 MB packed, 100 MB declared unpacked (zip central directory), 20 000 rows per sheet (`src/services/xlsxLimits.ts`).
 - The committed fixture `appendix-c-load-plan.xlsx` rebuilds the layout of all four sheets from `src/fixtures/kavkaz-iv.ts` and `build-load-plan.ts`; the working file itself is not committed (public repository, third-party business data).
 - **A glyph the font lacks** — `PdfLayout` prints `?` instead of a blank box; IBM Plex Sans covers Latin, Cyrillic, `№`, `·`, `—`, `³`.
+
+## Document snapshots
+
+Every exported document has a text snapshot: `src/services/__tests__/document-snapshot.test.ts` → `__snapshots__/documents/*.txt` (every XLSX cell's value, numFmt, font, fill, alignment, border; merges, widths, print setup; PDF text and drawing operators; clock pinned to UTC, UUIDs replaced). A change to a document fails it on purpose: review the snapshot diff, then `npx vitest run -u src/services/__tests__/document-snapshot.test.ts` and commit the snapshot with the code. Under `CI=true` a missing snapshot fails instead of being written.

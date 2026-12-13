@@ -29,9 +29,11 @@ export default {
     // The embedded PDF font: base64 tables, no behaviour.
     '!src/services/documents/fonts.ts',
   ],
-  // A static mutant (module-level code) has no per-test coverage and would rerun the whole suite;
-  // it is left out of the score instead (Stryker reports it as "Ignored").
-  ignoreStatic: true,
+  // Static mutants (module-level code: constants, regexes, lookup tables) run with the whole suite
+  // and a fresh module load. With ignoreStatic: true the vitest runner credited them to the one test
+  // that first imported the module, so a constant every test asserts still "survived"
+  // (sofCategories.ts 0 % with 76 survivors). Correct counts cost run time, not accuracy.
+  ignoreStatic: false,
   incremental: true,
   incrementalFile: 'reports/stryker-incremental.json',
   ignorePatterns: ['src-tauri/target', 'reports', 'test-results', 'playwright-report', 'dist', '.claude'],
