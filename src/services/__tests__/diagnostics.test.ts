@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { backupDirFor, dbUrlFor } from '../../appMode';
 import type { NodeDb } from '../db-node';
-import { diagnosticsFileName, formatSummary, readDbFacts } from '../DiagnosticsService';
+import { diagnosticsFileName, formatSummary, integrityText, readDbFacts } from '../DiagnosticsService';
 import { openTestDb } from './helpers';
 
 describe('DiagnosticsService — what the About screen reports (PROJ-0021/08)', () => {
@@ -47,6 +47,36 @@ describe('DiagnosticsService — what the About screen reports (PROJ-0021/08)', 
       '',
     ]);
     expect(diagnosticsFileName('0.2.0', at)).toBe('vesselassistant-diagnostics-0.2.0-20261213T164233Z.zip');
+  });
+
+  it('given several integrity problems, when they are summarised, then they are joined by «; »; no answer is named', () => {
+    expect(integrityText([{ integrity_check: 'row 1 missing' }, { integrity_check: 'page 7 never used' }])).toBe(
+      'row 1 missing; page 7 never used',
+    );
+    expect(integrityText([])).toBe('no answer');
+    expect(integrityText([{}])).toBe('no answer');
+  });
+
+  it('given a database without the sqlx log, when the summary is written, then it says so', () => {
+    const text = formatSummary({
+      version: '0.2.0',
+      commit: 'abc',
+      mode: 'work',
+      os: 'macos',
+      arch: 'aarch64',
+      identifier: 'id',
+      dbPath: 'D',
+      backupsDir: 'B',
+      logsDir: 'L',
+      facts: { migration: null, migrationsApplied: 0, integrity: 'ok' },
+      at: new Date('2026-01-02T03:04:05.000Z'),
+    });
+    expect(text).toContain('VesselAssistant 0.2.0 (abc)\n');
+    expect(text).toContain('Database: working — D\n');
+    expect(text).toContain('Migrations: no _sqlx_migrations table\n');
+    expect(diagnosticsFileName('0.2.0', new Date('2026-01-02T03:04:05.999Z'))).toBe(
+      'vesselassistant-diagnostics-0.2.0-20260102T030405Z.zip',
+    );
   });
 
   it('the demo sandbox has its own database file and its own backup folder', () => {

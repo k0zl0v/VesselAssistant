@@ -46,6 +46,8 @@ describe('OnboardingService — the first-run wizard writes vessel, holds, cargo
       { name: 'SFM', is_wheat: 0 },
       { name: 'WHEAT 12.5', is_wheat: 1 },
     ]);
+    const ids = await db.select<{ id: string }>(`SELECT id FROM cargoes ORDER BY name`);
+    expect(r.cargo_ids).toEqual(ids.map((c) => c.id));
     expect(await db.select(`SELECT id, vessel_id, voyage_no, status FROM voyages`)).toEqual([
       { id: r.voyage_id, vessel_id: r.vessel_id, voyage_no: 'V-001', status: 'open' },
     ]);
@@ -66,6 +68,49 @@ describe('OnboardingService — the first-run wizard writes vessel, holds, cargo
     const before = await dumpAllTables(db);
     await expect(new OnboardingService(db).setUp(input as OnboardingInput)).rejects.toMatchObject({ code });
     expect(await dumpAllTables(db)).toBe(before);
+  });
+
+  it('given padded and empty optional fields, when set up, then names are trimmed and empty IMO and flag are stored as null', async () => {
+    await new OnboardingService(db).setUp({ ...INPUT, vessel: { name: ' MV PAD ', imo: '  ', flag: ' RU ' }, voyage_no: '  V-9 ' });
+    expect(await db.select(`SELECT name, imo, flag FROM vessels`)).toEqual([{ name: 'MV PAD', imo: null, flag: 'RU' }]);
+    expect(await db.select(`SELECT voyage_no FROM voyages`)).toEqual([{ voyage_no: 'V-9' }]);
+  });
+
+  it('given a vessel without IMO and flag, when set up, then both are null', async () => {
+    await new OnboardingService(db).setUp({ ...INPUT, vessel: { name: 'MV BARE' } });
+    expect(await db.select(`SELECT imo, flag FROM vessels`)).toEqual([{ imo: null, flag: null }]);
+  });
+
+  it('given 20 holds, when set up, then all are created; given 21, then onboarding.holds_required with the limit', async () => {
+    await expect(new OnboardingService(db).setUp({ ...INPUT, holds: Array(21).fill(100) })).rejects.toMatchObject({
+      code: 'onboarding.holds_required',
+      params: { max: 20 },
+    });
+    const r = await new OnboardingService(db).setUp({ ...INPUT, holds: Array(20).fill(100) });
+    expect(r.hold_ids).toHaveLength(20);
+  });
+
+  it('given hold 2 without volume, when set up, then the error names hold 2', async () => {
+    await expect(new OnboardingService(db).setUp({ ...INPUT, holds: [8000, Number.NaN] })).rejects.toMatchObject({
+      code: 'hold.volume_invalid',
+      params: { hold_no: 2 },
+    });
+  });
+
+  it('given a cargo already in the reference data and a repeated name, when set up, then the cargo is reused and no duplicate is written', async () => {
+    await db.execute(`INSERT INTO cargoes (id, name) VALUES ('c-old', 'Wheat 12.5')`);
+    const r = await new OnboardingService(db).setUp({
+      ...INPUT,
+      cargoes: [
+        { name: 'WHEAT 12.5', is_wheat: true },
+        { name: 'wheat 12.5', is_wheat: true },
+        { name: 'SFM', is_wheat: false },
+        { name: 'sfm', is_wheat: false },
+      ],
+    });
+    expect(r.cargo_ids[0]).toBe('c-old');
+    expect(r.cargo_ids).toHaveLength(2);
+    expect(await db.select(`SELECT name FROM cargoes ORDER BY name`)).toEqual([{ name: 'SFM' }, { name: 'Wheat 12.5' }]);
   });
 
   it('refuses a database that already has a voyage', async () => {

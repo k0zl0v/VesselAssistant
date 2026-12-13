@@ -33,7 +33,7 @@ export class OnboardingService {
     const [row] = await this.db.select<{ n: number }>(
       `SELECT (SELECT COUNT(*) FROM vessels) + (SELECT COUNT(*) FROM voyages) AS n`,
     );
-    return (row?.n ?? 0) === 0;
+    return row!.n === 0; // COUNT always answers one row
   }
 
   async setUp(input: OnboardingInput): Promise<OnboardingResult> {

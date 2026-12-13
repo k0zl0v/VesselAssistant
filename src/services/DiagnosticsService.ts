@@ -31,16 +31,20 @@ export async function readDbFacts(db: Db): Promise<DbFacts> {
   const [table] = await db.select<{ n: number }>(
     `SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = '_sqlx_migrations'`,
   );
-  if ((table?.n ?? 0) > 0) {
+  // COUNT and MAX always answer one row.
+  if (table!.n > 0) {
     const [row] = await db.select<{ max: number | null; n: number }>(
       `SELECT MAX(version) AS max, COUNT(*) AS n FROM _sqlx_migrations WHERE success = 1`,
     );
-    migration = row?.max ?? null;
-    migrationsApplied = row?.n ?? 0;
+    migration = row!.max;
+    migrationsApplied = row!.n;
   }
-  const rows = await db.select<Record<string, string>>(`PRAGMA integrity_check`);
-  const integrity = rows.map((r) => Object.values(r)[0] ?? '').join('; ') || 'no answer';
-  return { migration, migrationsApplied, integrity };
+  return { migration, migrationsApplied, integrity: integrityText(await db.select(`PRAGMA integrity_check`)) };
+}
+
+/** The rows of `PRAGMA integrity_check` as one line: `ok`, or the problems joined by `; `. */
+export function integrityText(rows: Record<string, unknown>[]): string {
+  return rows.map((r) => String(Object.values(r)[0] ?? '')).join('; ') || 'no answer';
 }
 
 /**
@@ -64,6 +68,6 @@ export function formatSummary(s: SummaryInput): string {
 
 /** `vesselassistant-diagnostics-0.2.0-20261213T164233Z.zip`. */
 export function diagnosticsFileName(version: string, at: Date): string {
-  const stamp = at.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  const stamp = `${at.toISOString().slice(0, 19).replace(/[-:]/g, '')}Z`;
   return `vesselassistant-diagnostics-${version}-${stamp}.zip`;
 }
