@@ -10,6 +10,11 @@ edition = "2021"
 name = "vessel_assistant_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[features]
+# scripts/updater-e2e.sh: the app installs the update it finds at start (src/update_selftest.rs).
+# Never enabled by a release build.
+update-selftest = []
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -23,6 +28,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sqlx = { version = "0.9.1", default-features = false, features = ["sqlite", "runtime-tokio"] }
 tauri-plugin-log = "2"
+# In-app updates from latest.json of the latest GitHub release (PROJ-0021/09, ADR-0016).
+tauri-plugin-updater = "2.14"
 log = "0.4"
 thiserror = "2"
 # The diagnostics archive of the About screen (PROJ-0021/08).

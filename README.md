@@ -2,7 +2,7 @@
 
 Offline-first desktop-приложение для расчётов погрузки/разгрузки судов и оформления судовой документации.
 
-**Status (13.12.2026):** MVP. Из 22 FR ТЗ v3.0 реализовано 18, частично 4 (FR-02 закрыт отключением и удалением справочников, ADR-0013; FR-03 и FR-20 закрыты сторно и правкой с причиной, FR-18 — экспортом отчёта о происхождении, FR-04, FR-12, FR-15 — операциями погрузки и перештивки, импортом всех листов рабочего файла и файлом рейса); из 13 AT реализованы все 13 (AT-06, AT-10, AT-13 закрыты SOF под подпись, PDF и protein по партиям, ADR-0009). Тесты: 1221 Vitest, 31 Rust, 16 Playwright e2e — зелёные; mutation score 94.85 % (`src/calc`), 94.92 % (`src/services`), 100 % (`src-tauri/src`); регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001. Трассировка сценариев — `docs/testing/scenario-traceability.md`. Опубликован релиз v0.2.0 для тестировщика (без подписи); как собрать, раздать и подписать сборку — [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md).
+**Status (13.12.2026):** MVP. Из 22 FR ТЗ v3.0 реализовано 18, частично 4 (FR-02 закрыт отключением и удалением справочников, ADR-0013; FR-03 и FR-20 закрыты сторно и правкой с причиной, FR-18 — экспортом отчёта о происхождении, FR-04, FR-12, FR-15 — операциями погрузки и перештивки, импортом всех листов рабочего файла и файлом рейса); из 13 AT реализованы все 13 (AT-06, AT-10, AT-13 закрыты SOF под подпись, PDF и protein по партиям, ADR-0009). Тесты: 1295 Vitest, 40 Rust, 19 Playwright e2e — зелёные; mutation score 94.85 % (`src/calc`), 94.92 % (`src/services`), 100 % (`src-tauri/src`); регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001. Трассировка сценариев — `docs/testing/scenario-traceability.md`. Опубликован релиз v0.2.0 для тестировщика (без подписи); с v0.3.0 — автообновление, подпись macOS и Windows включается секретами после покупки сертификатов. Как собрать, раздать и подписать сборку — [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md).
 
 Версия Node закреплена: `.nvmrc` / `mise.toml` / `engines` в `package.json` — Node 26, её же берут CI и release (`node-version-file: .nvmrc`). После смены Node — `npm rebuild better-sqlite3` (нативный модуль собирается под ABI той Node, что выполнила `npm ci`). Install-скрипты зависимостей npm выполняет только по списку `allowScripts` в `package.json`.
 
@@ -124,7 +124,7 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 
 ## Установка для тестировщика
 
-Сборки — в [GitHub Releases](https://github.com/k0zl0v/VesselAssistant/releases/latest), без подписи. Какой файл скачать, как пройти Gatekeeper на macOS и SmartScreen на Windows, как прислать отзыв — [`docs/release-notes-tester.md`](docs/release-notes-tester.md); тот же текст стоит в описании каждого релиза. Отзыв — issue по шаблону `feedback` или сводка и ZIP из «О программе».
+Сборки — в [GitHub Releases](https://github.com/k0zl0v/VesselAssistant/releases/latest), пока без подписи; с v0.3.0 приложение обновляется само по кнопке в «О программе». Какой файл скачать, как пройти Gatekeeper на macOS и SmartScreen на Windows, как прислать отзыв — [`docs/release-notes-tester.md`](docs/release-notes-tester.md); тот же текст стоит в описании каждого релиза. Отзыв — issue по шаблону `feedback` или сводка и ZIP из «О программе».
 
 ## Сборка релиза через GitHub Actions
 

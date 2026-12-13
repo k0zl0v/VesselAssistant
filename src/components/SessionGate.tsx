@@ -4,6 +4,7 @@ import { useT } from '../i18n';
 import { Icon } from './ui/Icon';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { describeError } from '../i18n/errors';
+import { isAppError } from '../services/errors';
 import { reportError } from '../errorReporting';
 import type { Db } from '../services/db';
 import { RolePinService } from '../services/RolePinService';
@@ -36,6 +37,8 @@ export function SessionGate({ children, onStarted, openDb = getDb }: Props) {
   const [name, setName] = useState('');
   const [role, setRole] = useState<OperatorRole>('operator');
   const [error, setError] = useState<string | null>(null);
+  /** S-22: the database belongs to a newer build — no sign-in, the refusal only. */
+  const [refusal, setRefusal] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<OperatorSession | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
@@ -60,7 +63,9 @@ export function SessionGate({ children, onStarted, openDb = getDb }: Props) {
         setRecent(names);
         setHasAdminPin(adminPin);
       } catch (e) {
-        if (!cancelled) setError(describeError(e));
+        if (cancelled) return;
+        if (isAppError(e) && e.code === 'db.schema_newer') setRefusal(describeError(e));
+        else setError(describeError(e));
       } finally {
         if (!cancelled) setReady(true);
       }
@@ -79,6 +84,23 @@ export function SessionGate({ children, onStarted, openDb = getDb }: Props) {
     );
   }
   if (!ready) return <p className="session-gate-loading">{t('app.loading')}</p>;
+  if (refusal) {
+    return (
+      <main className="session-gate">
+        <div className="session-gate-brand">
+          <span className="rail-logo">
+            <Icon name="ship" />
+          </span>
+          <span>{t('shell.brand')}</span>
+          <LanguageSwitcher />
+        </div>
+        <h2>{t('session.schema_newer.title')}</h2>
+        <p className="field-error" role="alert" data-testid="schema-newer">
+          {refusal}
+        </p>
+      </main>
+    );
+  }
 
   return (
     <main className="session-gate">

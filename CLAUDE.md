@@ -2,7 +2,7 @@
 
 Offline-first desktop-приложение для расчётов погрузки/разгрузки судов и оформления судовой документации (Load/Stowage Plan, OGV, Crane Correction, SOF). Работает автономно на судовом ПК без backend и постоянного интернета.
 
-**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 23 пользовательских сценария `Requirements/scenarios.md` (S-1..S-23, трассировка — `docs/testing/scenario-traceability.md`). 1237 Vitest, 16 e2e (Playwright, ×3 повтора стабильно), 31 Rust — всё зелёное, 0 skipped. Mutation score (PROJ-0021/14): `src/calc` 94.85 %, `src/services` 94.92 %, `src-tauri/src` 100 % — пороги 90/90/95. По трассировке 21 сценарий покрыт, 2 — частично: у каждого причина — расхождение продукта со сценарием, список в том же файле. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001; пробный импорт рабочего файла `Kavkaz IV_ Load St Plan+SOF.xlsx` — все четыре листа, ни одной отклонённой строки (PROJ-0021/10).
+**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 25 пользовательских сценариев `Requirements/scenarios.md` (S-1..S-25, трассировка — `docs/testing/scenario-traceability.md`). 1311 Vitest, 19 e2e (Playwright, ×3 повтора стабильно), 40 Rust — всё зелёное, 0 skipped. Mutation score (PROJ-0021/14): `src/calc` 94.85 %, `src/services` 94.92 %, `src-tauri/src` 100 % — пороги 90/90/95. По трассировке 21 сценарий покрыт, 2 — частично: у каждого причина — расхождение продукта со сценарием, список в том же файле. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001; пробный импорт рабочего файла `Kavkaz IV_ Load St Plan+SOF.xlsx` — все четыре листа, ни одной отклонённой строки (PROJ-0021/10).
 
 ## Source of truth
 
@@ -16,7 +16,7 @@ Offline-first desktop-приложение для расчётов погруз�
 - **better-sqlite3** — *только* в тестах. **NOT `node:sqlite`** — Vite/Vitest не резолвят `node:` импорты в worker-pool.
 - **Vitest** для unit + integration-тестов.
 - **ExcelJS** для XLSX генерации/парсинга. **Импортируется лениво через `await import()`** — иначе вешает 940 KB на initial bundle. `exceljs@4.4.0` не обновлялся с 2024; его уязвимые транзитивы (`unzipper`, `tmp`, `uuid`) подняты через `overrides` в `package.json` — `npm audit --omit=dev` без high, остаются moderate по `glob` через `archiver@5` (major-апгрейд `archiver` exceljs не принимает). В приложение попадает собранный `exceljs/dist/exceljs.min.js` (поле `browser`), Node-ветка с `unzipper`/`tmp` работает только в тестах.
-- **Tauri-плагины:** `plugin-sql`, `plugin-dialog`, `plugin-fs`, `plugin-opener`. Capabilities в `src-tauri/capabilities/default.json`: у пользовательских файлов нет статического fs scope — путь открывает `plugin-dialog` в момент выбора; статический scope только `$APPDATA/backups`; opener — только `reveal-item-in-dir`. Строгий CSP в `tauri.conf.json` (`script-src 'self'`, без удалённых источников). Решение и гейты — ADR 0004.
+- **Tauri-плагины:** `plugin-sql`, `plugin-dialog`, `plugin-fs`, `plugin-opener`, `plugin-updater` (обновление из `latest.json` последнего релиза, свой minisign-ключ; права — только `updater:allow-check` и `updater:allow-download-and-install`; ADR-0016). Capabilities в `src-tauri/capabilities/default.json`: у пользовательских файлов нет статического fs scope — путь открывает `plugin-dialog` в момент выбора; статический scope только `$APPDATA/backups`; opener — только `reveal-item-in-dir`. Строгий CSP в `tauri.conf.json` (`script-src 'self'`, без удалённых источников). Решение и гейты — ADR 0004.
 - **PDF** — `pdf-lib` + `@pdf-lib/fontkit` в webview (чистый JS, без `eval`; гейт — `pdf-csp.test.ts`), шрифт — локальный IBM Plex Sans WOFF (`src/assets/fonts/`, OFL) инлайном base64: CSP не пускает `fetch` ассета. `pdf.ts` и `fonts.ts` — отдельные ленивые чанки, XLSX-экспорт их не грузит. Решение — ADR 0009.
 - **i18n:** свой минимальный store в `src/i18n/` (en + ru, общие ключи в `en.ts`/`ru.ts` + по файлу на экран в `src/i18n/parts/`), без `i18next`.
 
@@ -90,6 +90,7 @@ src/
   db.ts                    # TauriDb singleton (рабочая база или демо-песочница по appMode)
   appMode.ts               # режим work/demo: URL базы и папка автокопий (ADR-0014)
   appInfo.ts               # app_info / collect_diagnostics — экран «О программе»
+  updater.ts               # tauri-plugin-updater → UpdaterHost; одна проверка при запуске на всё окно (S-23)
   seedDemo.ts              # KAVKAZ IV demo voyage seeder (только в демо-песочнице)
   calc/                    # CalculationEngine — pure functions
     round.ts capacity.ts discharge.ts time.ts
@@ -105,6 +106,7 @@ src/
     SessionService.ts RolePinService.ts pinHash.ts sessionTrust.ts ShiftHandoverService.ts wheat.ts
     BackupService.ts ImportService.ts DocumentEngine.ts
     OnboardingService.ts DiagnosticsService.ts   # мастер первого запуска; сводка для «О программе»
+    UpdateService.ts schemaGuard.ts              # состояния проверки и установки обновления (S-23); отказ базе новее сборки (S-22)
     HoldLotsView.ts
     types.ts sofCategories.ts
     documents/             # model.ts (одна модель чтения XLSX и PDF), pdf.ts (PdfLayout на pdf-lib),
@@ -147,6 +149,8 @@ src-tauri/
   src/premigrate.rs        # копия файла БД (VACUUM INTO) перед миграциями, плагин до plugin-sql
   src/legacy.rs            # копия установки com.vesselassistant.app в папки нового identifier (ADR-0014)
   src/diagnostics.rs       # команды app_info и collect_diagnostics (ZIP: логи, миграции, integrity_check)
+  src/schema_guard.rs      # db_schema_check: версия схемы файла базы только чтением, до Database.load (ADR-0017)
+  src/update_selftest.rs   # только с feature update-selftest: самопроверка обновления для scripts/updater-e2e.sh
   migrations/
     0001_initial_schema.sql
     0002_audit_triggers.sql
@@ -178,12 +182,16 @@ scripts/
   mutation-gate.mjs        # порог mutation score по модулям (FLOORS) над отчётом Stryker или cargo-mutants
   mutation-changed.mjs     # Stryker только по файлам, изменённым относительно базы
   mutation-rust.mjs        # cargo mutants --in-place (+ --in-diff от базы) и тот же гейт
+  ci-signing.mjs           # release.yml: подпись macOS/Windows только при полном наборе секретов (ADR-0016)
+  sign-windows.ps1         # signCommand Tauri: SSL.com eSigner CodeSignTool
+  updater-manifest.mjs     # latest.json релиза, подпись каждого пакета сверена с pubkey
+  updater-e2e.sh           # macOS: локальная сборка 0.0.1 обновляется до 0.0.2 через latest.json с 127.0.0.1
 
 stryker.config.mjs         # StrykerJS: mutate src/calc/**, src/services/**; vitest.stryker.config.ts — Vitest под Stryker
 src-tauri/.cargo/mutants.toml  # исключения cargo-mutants (Tauri-клей, проверяемый windows-smoke)
 
 .github/
-  workflows/release.yml    # тег v*.*.*: черновик → macOS arm64, Windows x64 онлайн и офлайн → SHA256SUMS → публикация
+  workflows/release.yml    # тег v*.*.*: черновик → macOS arm64, Windows x64 онлайн и офлайн (подпись по секретам) → SHA256SUMS, latest.json → публикация; dispatch dry-run-release — в удаляемый черновик
   ISSUE_TEMPLATE/feedback.md  # отзыв тестировщика
   workflows/ci.yml         # push/PR/dispatch — см. «Пирамида тестов»
 ```
@@ -191,7 +199,7 @@ src-tauri/.cargo/mutants.toml  # исключения cargo-mutants (Tauri-кл�
 ## Commands
 
 - `npm install` — зависимости.
-- `npm test` / `npm run test:watch` — Vitest (1237 тестов). Отдельные уровни и остальные раннеры — «Пирамида тестов» ниже.
+- `npm test` / `npm run test:watch` — Vitest (1311 тестов). Отдельные уровни и остальные раннеры — «Пирамида тестов» ниже.
 - `npm run test:mutation` / `test:mutation:full` / `test:mutation:changed` / `test:mutation:rust` — мутационное тестирование, § «BDD, TDD и мутационное тестирование».
 - `npm run typecheck` — три прогона `tsc --noEmit`: корень, `e2e/`, `e2e-smoke/`.
 - `npm run build` — production UI (`tsc && vite build`). Initial bundle ~450 KB / 126 KB gzip (после редизайна UI; рост — код экранов и строки) + шрифты IBM Plex (локально, `@fontsource`) + ленивые ExcelJS/DocumentEngine/ImportService чанки; PDF — ещё два ленивых чанка: `pdf-*.js` (pdf-lib + fontkit, ~1.15 MB) и `fonts-*.js` (~236 KB).
@@ -286,6 +294,8 @@ git push origin main --tags
 - **Округление только на границе UI/экспорта** через `formatTons` (или `numFmt = '0.000'` в ExcelJS). В БД и расчётах храним полную точность IEEE 754 double.
 - **Все публичные функции CalculationService покрыты тестами**, включая Appendix C baseline (`src/fixtures/kavkaz-iv.ts` → On Board = 23683.955, Total Empty 98% = 15881.924).
 - **Перед миграциями — копия файла базы.** `tauri-plugin-sql` мигрирует при первом `Database.load` из webview; плагин `premigrate` (`src-tauri/src/premigrate.rs`) зарегистрирован раньше и в `Builder::build`, до создания окон, пишет `$APPDATA/backups/pre-migrate-<old>-<new>-<UTC>.sqlite`, если применённая версия ниже последней. Сбой копии останавливает запуск. Апгрейд базы v0.1.0 с данными проверяет `src-tauri/tests/upgrade.rs`, в том числе на файлах, которые записал старый стек (`tests/fixtures/`, ADR 0008). Применённую миграцию нельзя менять ни байтом, включая окончания строк: контрольная сумма — SHA-384 текста, и при расхождении плагин не откроет базу. Миграции в LF на любой ОС (`.gitattributes`, гейт `migrations_are_compiled_with_lf_line_endings`).
+- **База новее сборки не открывается** (ADR-0017, S-22). `TauriDb.open` до `Database.load` вызывает `db_schema_check`: файл открывается только чтением (без `-wal` — immutable, чтобы не оставить `-wal`/`-shm`), применённая версия выше последней в `migrations()` → `AppError('db.schema_newer')`, `SessionGate` показывает отказ вместо формы входа. Ничего не мигрируется, не пишется и не копируется. Новая URL базы — добавить в `db_file_for_url`.
+- **Обновление — только по кнопке** (ADR-0016, S-23). Проверка при запуске показывает строку о новой версии, «О программе» → «Обновления» ставит её; нет связи, нет `latest.json` или платформы в нём — спокойное сообщение, не `ErrorState` (`UpdateService.classifyUpdateError`). Ключ обновлений — `~/.tauri/vesselassistant-updater.key` владельца, пароль в Keychain; в репозитории только открытый ключ.
 - **Демо-данные — только в песочнице** (ADR-0014). `vessel_assistant_demo.db` рядом с рабочей базой, те же миграции; режим — `src/appMode.ts` (`localStorage`), смена перезагружает окно. Кнопка демо в рабочей базе открывает песочницу, `seedKavkazDemo` в рабочую базу из UI не пишет. Пустая рабочая база открывает мастер первого запуска (`OnboardingService.setUp`, один пакет); e2e-мост помечает его пройденным (`vessel-assistant.onboarding`).
 - **Логи** — `tauri-plugin-log`, 5 MB на файл, не больше 10 файлов (`LOG_ROTATED_FILES_KEPT = 9` + активный). «О программе» собирает ZIP диагностики в Rust (`collect_diagnostics`): путь выбирает нативный диалог хоста, а не webview.
 - **Новая SQL миграция?** Два действия: создать `src-tauri/migrations/NNNN_*.sql`, добавить в `migrations()` (`src-tauri/src/lib.rs`). Мирроить в тестах вручную не нужно — `src/services/__tests__/helpers.ts` `openTestDb` читает каталог `src-tauri/migrations/` по маске `\d{4}_.+\.sql` и применяет по имени файла. Страж — `cargo test` (`src-tauri/tests/migrations.rs`): падает, если число файлов ≠ длине `migrations()` или версии не непрерывны с 1.
@@ -325,7 +335,7 @@ git push origin main --tags
 - **AT-05 SF-источник для guard.** Overload-проверка использует SF *самого нового лота* (`input.sf`), а не уже сохранённый в `hold_cargo_parameters`. Логика: оператор сейчас декларирует физику этого груза — этим и проверяем.
 - **Cross-compile macOS → Windows для Tauri невозможен.** Установщики используют WiX/NSIS — Windows-specific. Решение: GitHub Actions matrix.
 - **Tag формат `vX.Y.Z`** — workflow триггерится только на `v*.*.*`. Без `v` префикса не сработает (был такой инцидент).
-- **Бинарь не подписан** Apple Developer ID / Authenticode. На macOS 15+ — «Всё равно открыть» в «Конфиденциальность и безопасность» или `xattr -dr com.apple.quarantine`. На Windows — SmartScreen More info → Run anyway. Инструкция тестировщика — `docs/release-notes-tester.md`.
+- **Бинарь не подписан, пока владелец не купит сертификаты** (`release.yml` подписывает при секретах, ADR-0016) Apple Developer ID / Authenticode. На macOS 15+ — «Всё равно открыть» в «Конфиденциальность и безопасность» или `xattr -dr com.apple.quarantine`. На Windows — SmartScreen More info → Run anyway. Инструкция тестировщика — `docs/release-notes-tester.md`.
 - **БД при апгрейде .dmg сохраняется** — она в `~/Library/Application Support/io.github.k0zl0v.vesselassistant/` (до v0.1.0 — `com.vesselassistant.app/`, её копирует `legacy.rs`), .app-бандл лежит отдельно в `/Applications/`.
 - **Лицензия — PolyForm Strict 1.0.0** (`LICENSE`): не OSI, поэтому бесплатная подпись SignPath/Certum Open Source недоступна.
 - **`exceljs` тащит 940 KB.** Любой новый сервис с экспортом/парсингом — обязательно lazy import.

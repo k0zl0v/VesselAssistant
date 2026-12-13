@@ -6,6 +6,7 @@ import { SessionGate } from '../SessionGate';
 import { en } from '../../i18n/en';
 import { openTestDb } from '../../services/__tests__/helpers';
 import type { NodeDb } from '../../services/db-node';
+import { AppError } from '../../services/errors';
 
 describe('SessionGate (FR-10: name and role at every launch)', () => {
   let db: NodeDb;
@@ -181,5 +182,24 @@ describe('SessionGate (FR-10: name and role at every launch)', () => {
     await user.click(screen.getByRole('button', { name: en['session.start'] }));
     await screen.findByText('APP CONTENT');
     expect(screen.queryByTestId('shift-handover')).toBeNull();
+  });
+
+  it('S-22: given a database written by a newer build, when the app starts, then the sign-in form is replaced by the refusal and nothing can be started', async () => {
+    const openDb = vi.fn(async () => {
+      throw new AppError('db.schema_newer', { db_version: 18, app_version: 17 });
+    });
+    render(
+      <SessionGate openDb={openDb}>
+        <p>APP CONTENT</p>
+      </SessionGate>,
+    );
+
+    const alert = await screen.findByTestId('schema-newer');
+    expect(alert).toHaveAttribute('role', 'alert');
+    expect(alert).toHaveTextContent('18');
+    expect(alert).toHaveTextContent('17');
+    expect(screen.queryByLabelText(en['session.name'])).toBeNull();
+    expect(screen.queryByRole('button', { name: en['session.start'] })).toBeNull();
+    expect(screen.queryByText('APP CONTENT')).toBeNull();
   });
 });

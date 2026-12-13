@@ -9,4 +9,8 @@ exclude_re = [
   "in plugin$",                                    # legacy.rs: the setup closure; its logic is copy_legacy_install
   "collect_diagnostics",                           # diagnostics.rs: Tauri State + native save dialog → write_archive; write_archive is tested
   "execute_batch",                                 # commands.rs: Tauri State → run_batch; run_batch is tested
+  "db_schema_check",                               # schema_guard.rs: AppHandle path → inspect; inspect is tested
+  "replace restart_app with \\(\\)",               # commands.rs: AppHandle::restart after an installed update
 ]
+# The update self-test of scripts/updater-e2e.sh: only with the update-selftest feature, never in a release.
+exclude_globs = ["src/update_selftest.rs"]

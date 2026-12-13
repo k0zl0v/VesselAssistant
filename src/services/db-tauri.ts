@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import Database from '@tauri-apps/plugin-sql';
 import type { BatchStatement, Db, SqlValue } from './db';
 import { AppError } from './errors';
+import { assertSchemaKnown, type SchemaCheck } from './schemaGuard';
 import { WORK_DB_URL } from '../appMode';
 
 
@@ -40,6 +41,8 @@ export class TauriDb implements Db {
   ) {}
 
   static async open(url: string = WORK_DB_URL): Promise<TauriDb> {
+    // Before `Database.load`, which migrates: a database a newer build wrote is refused untouched (S-22).
+    assertSchemaKnown(await invoke<SchemaCheck>('db_schema_check', { db: url }));
     const db = await Database.load(url);
     return new TauriDb(db, url);
   }

@@ -102,7 +102,9 @@ export type AppErrorCode =
   | 'ogv.receipt_not_found'
   | 'ogv.receipt_of_discharge'
   | 'crane.shift_not_found'
-  | 'crane.shift_of_discharge';
+  | 'crane.shift_of_discharge'
+  // Downgrade guard (PROJ-0021/09, ADR-0017)
+  | 'db.schema_newer';
 
 /** Service-layer error with a stable code; the UI renders it via i18n, never via `message`. */
 export class AppError extends Error {

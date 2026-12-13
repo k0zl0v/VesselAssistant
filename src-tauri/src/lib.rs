@@ -3,6 +3,9 @@ mod commands;
 pub mod diagnostics;
 pub mod legacy;
 pub mod premigrate;
+pub mod schema_guard;
+#[cfg(feature = "update-selftest")]
+mod update_selftest;
 
 use tauri_plugin_log::{Target, TargetKind};
 use tauri_plugin_sql::{Migration, MigrationKind};
@@ -149,6 +152,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        // latest.json of the latest GitHub release, minisign key in tauri.conf.json (ADR-0016).
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
             tauri_plugin_sql::Builder::default()
                 .add_migrations("sqlite:vessel_assistant.db", migrations())
@@ -158,9 +163,15 @@ pub fn run() {
         )
         .invoke_handler(tauri::generate_handler![
             commands::execute_batch,
+            commands::restart_app,
             diagnostics::app_info,
-            diagnostics::collect_diagnostics
+            diagnostics::collect_diagnostics,
+            schema_guard::db_schema_check
         ]);
+
+    // scripts/updater-e2e.sh only: never in a release build (ADR-0016).
+    #[cfg(feature = "update-selftest")]
+    let builder = builder.setup(update_selftest::setup);
 
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {

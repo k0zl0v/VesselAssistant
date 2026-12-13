@@ -19,6 +19,7 @@ import { TauriBackupStore } from '../../../src/backupStore';
 import { reportError } from '../../../src/errorReporting';
 import { AutoBackupService } from '../../../src/services/AutoBackupService';
 import { TauriDb } from '../../../src/services/db-tauri';
+import { tauriUpdater } from '../../../src/updater';
 import { isAppError } from '../../../src/services/errors';
 import { tauriInitScript } from '../init-script';
 import { BRIDGE_NAME } from '../install';
@@ -209,6 +210,30 @@ describe('bridge contract — real @tauri-apps client code against TauriBridgeHo
     expect(host.logs.map((l) => l.level)).toEqual([5, 5]);
     expect(host.logs[0]!.message).toBe('direct');
     expect(host.logs[1]!.message).toMatch(/^\[render\] Error: boom/);
+  });
+
+  it('db_schema_check: TauriDb.open asks first; a newer database is refused before plugin:sql|load (S-22)', async () => {
+    await TauriDb.open();
+    expect(host.calls.slice(0, 2)).toEqual(['db_schema_check', 'plugin:sql|load']);
+    host.calls.length = 0;
+    host.schemaCheck = { state: 'newer', applied: 99, known: 17 };
+    const e = await rejection(TauriDb.open());
+    expect(isAppError(e) && e.code).toBe('db.schema_newer');
+    expect(host.calls).toEqual(['db_schema_check']);
+  });
+
+  it('plugin-updater: the app adapter reads null, an update and a rejection the way tauri-plugin-updater sends them (S-23)', async () => {
+    expect(await tauriUpdater.check()).toBeNull();
+    host.updateCheck = { version: '0.3.1', currentVersion: '0.3.0', body: 'Notes', date: '2027-01-10T09:00:00Z' };
+    const update = await tauriUpdater.check();
+    expect(update && { version: update.version, currentVersion: update.currentVersion, notes: update.notes, date: update.date }).toEqual({
+      version: '0.3.1',
+      currentVersion: '0.3.0',
+      notes: 'Notes',
+      date: '2027-01-10T09:00:00Z',
+    });
+    host.updateCheck = { error: 'error sending request for url (https://github.com/x)' };
+    expect(await rejection(tauriUpdater.check())).toBe('error sending request for url (https://github.com/x)');
   });
 
   it('an unknown command is refused and recorded', async () => {

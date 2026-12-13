@@ -9,6 +9,8 @@ import { describeError } from '../i18n/errors';
 import type { Db } from '../services/db';
 import { diagnosticsFileName, formatSummary, readDbFacts } from '../services/DiagnosticsService';
 import { ErrorState } from '../components/ui/states';
+import { UpdatePanel } from '../components/UpdatePanel';
+import type { CheckOutcome, UpdaterHost } from '../services/UpdateService';
 import { PageHeader } from '../shell/PageHeader';
 import '../styles/tools.css';
 import '../styles/onboarding.css';
@@ -21,6 +23,8 @@ export interface AboutHost {
   collect: (dbUrl: string, summary: string, fileName: string) => Promise<string | null>;
   copy: (text: string) => Promise<void>;
   now: () => Date;
+  /** The update card (S-23); the default is `tauri-plugin-updater` and the start-up check. */
+  updates?: { host: UpdaterHost; startup: () => Promise<CheckOutcome> };
 }
 
 const DEFAULT_HOST: AboutHost = {
@@ -161,6 +165,8 @@ export function AboutPage({ host = DEFAULT_HOST }: { host?: AboutHost }) {
               </div>
             </div>
           </section>
+
+          <UpdatePanel {...host.updates} />
 
           <section className="card tools-card" aria-labelledby="about-diag-title">
             <header className="card-header">

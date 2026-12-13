@@ -14,6 +14,7 @@ import { DemoBanner } from './shell/DemoBanner';
 import { FirstRun } from './shell/FirstRunWizard';
 import { NavigationProvider, type Screen } from './shell/navigation';
 import { NewVoyageDialog } from './shell/NewVoyageDialog';
+import { UpdateNotice } from './shell/UpdateNotice';
 import { Rail } from './shell/Rail';
 import { VoyageProvider } from './shell/VoyageContext';
 import { VoyageRequired } from './shell/VoyageRequired';
@@ -32,6 +33,7 @@ export default function App() {
           <Rail onNewVoyage={openNewVoyage} />
           <main className="workspace">
             <DemoBanner />
+            <UpdateNotice />
             {screen === 'load-plan' && <VoyageRequired onNewVoyage={openNewVoyage}>{() => <LoadPlanPage />}</VoyageRequired>}
             {screen === 'layers' && <VoyageRequired onNewVoyage={openNewVoyage}>{() => <CargoLayersPage />}</VoyageRequired>}
             {screen === 'ogv' && <VoyageRequired onNewVoyage={openNewVoyage}>{() => <OgvPage />}</VoyageRequired>}

@@ -1,3 +1,5 @@
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { BaseDirectory } from '@tauri-apps/api/path';
 import type { SqlValue } from '../../src/services/db';
 import type { NodeDb } from '../../src/services/db-node';
@@ -75,6 +77,26 @@ export const APP_INFO = {
   logs_dir: '/e2e/Logs/io.github.k0zl0v.vesselassistant',
 } as const;
 
+/** Migrations this build carries: `src-tauri/migrations/NNNN_*.sql` (cwd = repo root, as for every runner). */
+const KNOWN_SCHEMA = readdirSync(join(process.cwd(), 'src-tauri/migrations')).filter((f) =>
+  /^\d{4}_.+\.sql$/.test(f),
+).length;
+
+/** Reply of `db_schema_check` (`src-tauri/src/schema_guard.rs`). */
+export interface SchemaCheckReply {
+  state: 'missing' | 'known' | 'newer';
+  applied: number;
+  known: number;
+}
+
+/** Metadata `plugin:updater|check` returns for an available update (`tauri-plugin-updater` 2.14). */
+export interface UpdateMetadata {
+  version: string;
+  currentVersion: string;
+  date?: string;
+  body?: string;
+}
+
 /** `tauri-plugin-sql` binds numbers as f64, strings as TEXT and any other JSON value as JSON text. */
 function pluginSqlBind(values: unknown[]): SqlValue[] {
   return values.map((v) => (v === null || typeof v === 'string' || typeof v === 'number' ? v : JSON.stringify(v)));
@@ -101,6 +123,13 @@ export class TauriBridgeHost {
   readonly logs: LogEntry[] = [];
   readonly calls: string[] = [];
   readonly unhandled: string[] = [];
+  /** S-22: a spec sets `state: 'newer'` to play a database written by a newer build. */
+  schemaCheck: SchemaCheckReply = { state: 'known', applied: KNOWN_SCHEMA, known: KNOWN_SCHEMA };
+  /**
+   * S-23: what `plugin:updater|check` answers — `null` (up to date), the metadata of an update, or
+   * the text the plugin rejects with (`error sending request …` without internet).
+   */
+  updateCheck: null | UpdateMetadata | { error: string } = null;
   private readonly loaded = new Set<string>();
 
   constructor(readonly db: NodeDb) {}
@@ -144,6 +173,11 @@ export class TauriBridgeHost {
         return this.executeBatch(args);
       case 'app_info':
         return APP_INFO;
+      case 'db_schema_check':
+        return this.schemaCheck;
+      case 'plugin:updater|check':
+        if (this.updateCheck && 'error' in this.updateCheck) throw new Error(this.updateCheck.error);
+        return this.updateCheck && { rid: 1, rawJson: {}, ...this.updateCheck };
       case 'collect_diagnostics':
         this.requireLoaded(args.db);
         this.diagnostics.push(args);

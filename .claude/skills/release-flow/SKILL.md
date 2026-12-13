@@ -5,7 +5,7 @@ description: Use when bumping the project version, tagging a release, working on
 
 # Release flow
 
-Production releases are produced by GitHub Actions on tag push. The workflow at `.github/workflows/release.yml` has three jobs: `create-release` checks that the tag equals the version in the three files and that `CHANGELOG.md` has a `## [X.Y.Z]` section, then creates a draft release; `build` runs `npm test`, `cargo test --manifest-path src-tauri/Cargo.toml` and `npm run typecheck` before `tauri build` on **macOS arm64** (`macos-15`), **Windows x64** (`windows-2022`) and **Windows x64 offline** (`windows-2022`, `--config src-tauri/tauri.windows-offline.conf.json --bundles nsis`), uploading into the draft; `publish` waits for every build, uploads `SHA256SUMS`, writes the notes (the CHANGELOG section + `docs/release-notes-tester.md`) and **publishes** the release. Each build first fails on a migration with CRLF (ADR-0014). The `cargo test` step is the only place the Rust layer (migrations, `execute_batch` atomicity — `src-tauri/tests/`) is checked on `macos-15`; it doesn't touch the macOS-webview gap (`docs/adr/0003-test-pyramid-and-ipc-bridge.md`), which stays a manual `npm run tauri dev` check before release.
+Production releases are produced by GitHub Actions on tag push. The workflow at `.github/workflows/release.yml` has three jobs: `create-release` checks that the tag equals the version in the three files and that `CHANGELOG.md` has a `## [X.Y.Z]` section, then creates a draft release; `build` runs `npm test`, `cargo test --manifest-path src-tauri/Cargo.toml` and `npm run typecheck` before `tauri build` on **macOS arm64** (`macos-15`), **Windows x64** (`windows-2022`) and **Windows x64 offline** (`windows-2022`, `--config src-tauri/tauri.windows-offline.conf.json --bundles nsis`), uploading into the draft; `publish` waits for every build, uploads `SHA256SUMS`, builds `latest.json` with `scripts/updater-manifest.mjs` (every update package's `.sig` verified against `plugins.updater.pubkey`), writes the notes (the CHANGELOG section + `docs/release-notes-tester.md`) and **publishes** the release. Before `tauri-action` (v1.0.0, pinned by SHA) each build runs `scripts/ci-signing.mjs`: code signing happens only when its secrets exist (ADR-0016). Each build first fails on a migration with CRLF (ADR-0014). The `cargo test` step is the only place the Rust layer (migrations, `execute_batch` atomicity — `src-tauri/tests/`) is checked on `macos-15`; it doesn't touch the macOS-webview gap (`docs/adr/0003-test-pyramid-and-ipc-bridge.md`), which stays a manual `npm run tauri dev` check before release.
 
 ## Versions live in three files — keep them aligned
 
@@ -62,25 +62,30 @@ gh release download v0.2.1 -R k0zl0v/VesselAssistant -D /tmp/va && (cd /tmp/va &
 
 ## What the workflow produces
 
-Names come from `assetNamePattern` (tauri-action v0.6 input; `releaseAssetNamePattern` in v1): `[name]_[version]_[platform]_[arch][setup][ext]`.
+Names come from `releaseAssetNamePattern` (tauri-action v1; it was `assetNamePattern` in v0.6): `[name]_[version]_[platform]_[arch][setup][ext]`. Each update package (`.app.tar.gz`, `-setup.exe`, `.msi`) comes with its `.sig`.
 
 | Platform | Files |
 |---|---|
 | macOS arm64 (`macos-15`) | `VesselAssistant_X.Y.Z_darwin_aarch64.dmg`, `VesselAssistant_X.Y.Z_darwin_aarch64.app.tar.gz` |
 | Windows x64 (`windows-2022`) | `VesselAssistant_X.Y.Z_windows_x64-setup.exe` (NSIS, `installMode: currentUser`, no admin), `VesselAssistant_X.Y.Z_windows_x64.msi` (per-machine) |
 | Windows x64 offline (`windows-2022`) | `VesselAssistant_X.Y.Z_windows_x64-offline-setup.exe` (NSIS with the WebView2 runtime, ~300 MB) |
-| `publish` | `SHA256SUMS` |
+| `publish` | `SHA256SUMS`, `latest.json` |
 
-`.app.tar.gz` is for future auto-update (Tauri updater consumes the signed .sig). Currently no signing — the .sig lives but isn't checked.
+`latest.json` keys: `darwin-aarch64(-app)`, `windows-x86_64(-nsis)` → `-setup.exe`, `windows-x86_64-msi` → `.msi`. The offline installer has no update packages (`createUpdaterArtifacts: false` in `tauri.windows-offline.conf.json`). The app reads `https://github.com/k0zl0v/VesselAssistant/releases/latest/download/latest.json` — a **published** release only.
 
-## Codesigning — currently OFF
+## Codesigning — on when the secrets exist
 
-Both macOS and Windows binaries are **unsigned**. Distribution implications:
+`scripts/ci-signing.mjs` exports a signing variable to `$GITHUB_ENV` only when its whole set is present; without secrets the bundles are unsigned, exactly as v0.2.0; half a set fails the build (ADR-0016).
 
-- **macOS:** Gatekeeper prompts "unidentified developer" on first run. User does right-click → Open OR `xattr -dr com.apple.quarantine /Applications/VesselAssistant.app`. To fix properly: $99/year Apple Developer ID, set `APPLE_CERTIFICATE` / `APPLE_CERTIFICATE_PASSWORD` / `APPLE_SIGNING_IDENTITY` / `APPLE_ID` / `APPLE_PASSWORD` / `APPLE_TEAM_ID` GitHub secrets and run `tauri-apps/tauri-action` with `includeRelease: true`.
-- **Windows:** SmartScreen warns "Windows protected your PC". Click "More info" → "Run anyway". Authenticode signing requires a code-signing cert (~$100-400/year).
+| Platform | Secrets | What runs |
+|---|---|---|
+| macOS | `APPLE_CERTIFICATE` (.p12 base64), `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`; notarisation `APPLE_API_ISSUER`, `APPLE_API_KEY`, `APPLE_API_KEY_P8` (.p8 text) | Tauri signs, notarises, staples; then `codesign --verify`, `spctl -a -t install`, `xcrun stapler validate` |
+| Windows | `ES_USERNAME`, `ES_PASSWORD`, `ES_CREDENTIAL_ID`, `ES_TOTP_SECRET` (SSL.com eSigner, IV/OV cloud key) | CodeSignTool download; extra `--config` with `signCommand` → `scripts/sign-windows.ps1 %1`; then `signtool verify /pa /v` |
+| updater | `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (set) | signs update packages; a tag or dry run without it fails |
 
-For internal/personal distribution, unsigned is fine. For wider distribution, sign both. The license is PolyForm Strict 1.0.0 (not OSI), so SignPath Foundation and Certum Open Source signing are not available — `docs/DISTRIBUTION.md`, «Подпись». The installers show `LICENSE` (`bundle.licenseFile`).
+None of these secrets exists yet except the updater pair: the owner buys the certificates (`docs/DISTRIBUTION.md`, «Подпись» — step by step). The license is PolyForm Strict 1.0.0 (not OSI), so SignPath Foundation and Certum Open Source signing are not available. The installers show `LICENSE` (`bundle.licenseFile`).
+
+The updater key: `~/.tauri/vesselassistant-updater.key` on the owner's Mac, password in the Keychain (`vesselassistant-updater` / `signing`). Losing it ends updates for every installed copy.
 
 ## Cross-compilation: NOT possible from macOS to Windows
 
@@ -95,7 +100,7 @@ These don't run on macOS. The only realistic path to a Windows build is:
 
 ## Local build for development
 
-`npm run tauri build` on the developer's Mac produces `.app` + `.dmg` for the local platform only:
+`npm run tauri build` on the developer's Mac produces `.app` + `.dmg` for the local platform only. Since `createUpdaterArtifacts: true` it needs the updater key (`TAURI_SIGNING_PRIVATE_KEY=<path or text>` + `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`) or `--config '{"bundle":{"createUpdaterArtifacts":false}}'`. On the owner's Mac (rustc 1.95, ld-27106) a release build fails in `sqlx-macros` with «mis-aligned LINKEDIT string pool» — `strip` breaks the proc-macro dylib; `CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_STRIP=false` fixes it. `bash scripts/updater-e2e.sh` checks a local update 0.0.1 → 0.0.2 end to end (macOS).
 
 ```
 src-tauri/target/release/bundle/dmg/VesselAssistant_X.Y.Z_aarch64.dmg
@@ -106,7 +111,7 @@ Useful for personal testing — just remember the user's Mac determines the arch
 
 ## Manual workflow run
 
-`workflow_dispatch` is enabled — go to **Actions → Release → Run workflow** in GitHub UI. This triggers a build but does NOT publish a release; artifacts appear in the workflow run's "Artifacts" section. Use this to smoke-test the workflow without bumping version.
+`workflow_dispatch` is enabled — go to **Actions → Release → Run workflow** in GitHub UI. This triggers a build but does NOT publish a release; artifacts appear in the workflow run's "Artifacts" section. Use this to smoke-test the workflow without bumping version. With **`dry-run-release`** checked the run creates a draft of a non-existent tag `dry-run-<run id>`, uploads every bundle, builds and verifies `latest.json`, then the `dry-run-cleanup` job deletes the draft — the full release path, signing included, with nothing published.
 
 ## WebView2 on Windows
 
@@ -150,5 +155,6 @@ is **preserved**. The .app/.exe replace touches only the application bundle, not
 - **Forgetting to bump all three version files** — produces artifacts named `0.1.0` while UI shows `0.1.1`.
 - **Pushing main without the tag** — main lands on GitHub but the tag stays local. The workflow runs on tag push, not commit push to main.
 - **Editing the workflow file then trying `workflow_dispatch` from main** — workflow_dispatch always uses the version on the chosen ref. If you need to test changes, push to a branch and run dispatch from that branch.
-- **Codesigning failure half-blocking the workflow** — currently we don't sign so this is moot, but if you add signing secrets and they're wrong, builds fail with cryptic errors. Always test secrets via `workflow_dispatch` first, not via tag push.
+- **Wrong signing secrets** — a half-filled set fails `ci-signing.mjs` with the missing names; a wrong value fails inside `tauri-action` or the verify step. Always test new secrets with a `dry-run-release` run first, not with a tag push.
+- **A draft is not an update** — testers' apps read `releases/latest`; a release left as draft announces nothing.
 - **Cargo.lock changes** in PR — don't ignore them. Lock changes when dependencies updated; reviewing the diff catches accidental version bumps.

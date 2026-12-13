@@ -6,6 +6,7 @@
         "type": "offlineInstaller",
         "silent": true
       }
-    }
+    },
+    "createUpdaterArtifacts": false
   }
 }

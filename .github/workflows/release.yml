@@ -1,43 +1,60 @@
 name: Release
 
 # A tag vX.Y.Z builds macOS arm64, Windows x64 (online installers) and the Windows offline
-# installer into one draft GitHub Release, then the `publish` job adds SHA256SUMS and the tester
-# notes and publishes it. A half-built release is never public: publishing waits for every build.
+# installer into one draft GitHub Release, then the `publish` job adds SHA256SUMS, latest.json
+# (the updater manifest, signatures checked) and the tester notes and publishes it. A half-built
+# release is never public: publishing waits for every build.
 # A manual run (workflow_dispatch) builds and keeps the bundles as workflow artifacts only.
+# A manual run with `dry-run-release` builds into a throwaway draft, builds and checks latest.json,
+# then deletes the draft: the whole release path without publishing anything.
+#
+# Signing (ADR-0016): macOS Developer ID + notarisation and Windows Authenticode run only when
+# their secrets exist (scripts/ci-signing.mjs); without them the bundles are unsigned, as before.
+# Update packages are always signed with the updater key (TAURI_SIGNING_PRIVATE_KEY).
 
 on:
   push:
     tags:
       - 'v*.*.*'
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      dry-run-release:
+        description: 'Build into a throwaway draft release, build and check latest.json, delete the draft (publishes nothing)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 env:
   IS_TAG: ${{ startsWith(github.ref, 'refs/tags/') }}
+  # A tag run or a dry run: a release (draft) receives the bundles.
+  IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/') || inputs.dry-run-release == true }}
 
 jobs:
   create-release:
     name: Create the draft release
-    if: startsWith(github.ref, 'refs/tags/')
+    if: startsWith(github.ref, 'refs/tags/') || inputs.dry-run-release == true
     runs-on: ubuntu-latest
     outputs:
       release-id: ${{ steps.draft.outputs.id }}
+      tag: ${{ steps.draft.outputs.tag }}
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: The tag matches the version in package.json, Cargo.toml and tauri.conf.json
         run: |
-          tag="${GITHUB_REF_NAME#v}"
           pkg=$(jq -r .version package.json)
           conf=$(jq -r .version src-tauri/tauri.conf.json)
           cargo=$(sed -n 's/^version = "\(.*\)"$/\1/p' src-tauri/Cargo.toml | head -1)
+          tag="${GITHUB_REF_NAME#v}"
+          [ "$IS_TAG" = true ] || tag="$pkg"   # a dry run has no tag: the three files still agree
           echo "tag=$tag package.json=$pkg tauri.conf.json=$conf Cargo.toml=$cargo"
           test "$tag" = "$pkg" && test "$tag" = "$conf" && test "$tag" = "$cargo"
 
       - name: The CHANGELOG has a section for the version
+        if: env.IS_TAG == 'true'
         run: grep -q "^## \[${GITHUB_REF_NAME#v}\]" CHANGELOG.md
 
       - name: Create the draft
@@ -46,12 +63,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         # The id comes from the create call itself: listing releases right after the create
         # did not return the new draft (run 49169415926 uploaded nothing for that reason).
+        # A draft of a tag that does not exist creates no tag; the dry run deletes the draft.
         run: |
+          if [ "$IS_TAG" = true ]; then tag="$GITHUB_REF_NAME"; name="VesselAssistant $GITHUB_REF_NAME"
+          else tag="dry-run-$GITHUB_RUN_ID"; name="DRY RUN $GITHUB_RUN_ID — deleted by the workflow"; fi
           id=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
-            -f tag_name="$GITHUB_REF_NAME" -f name="VesselAssistant $GITHUB_REF_NAME" \
+            -f tag_name="$tag" -f target_commitish="$GITHUB_SHA" -f name="$name" \
             -f body="Building…" -F draft=true --jq .id)
           test -n "$id"
           echo "id=$id" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
   build:
     name: Build (${{ matrix.label }})
@@ -64,17 +85,21 @@ jobs:
         include:
           - platform: macos-15            # Apple Silicon (macos-14 is retired: «macos-14-arm64-us-default is not supported», run 49166797967)
             label: macOS arm64
+            os: macos
             rust-target: aarch64-apple-darwin
             tauri-args: '--target aarch64-apple-darwin'
             asset-pattern: '[name]_[version]_[platform]_[arch][setup][ext]'
           - platform: windows-2022        # x86_64, WebView2 downloaded by the installer when missing
             label: Windows x64
+            os: windows
             rust-target: ''
             tauri-args: ''
             asset-pattern: '[name]_[version]_[platform]_[arch][setup][ext]'
           - platform: windows-2022        # x86_64, WebView2 runtime inside: installs without internet
             label: Windows x64 offline
+            os: windows
             rust-target: ''
+            # The offline config also turns the updater artifacts off: updates come from the online installer.
             tauri-args: '--config src-tauri/tauri.windows-offline.conf.json --bundles nsis'
             asset-pattern: '[name]_[version]_[platform]_[arch]-offline[setup][ext]'
 
@@ -124,22 +149,84 @@ jobs:
       - name: TypeScript typecheck
         run: npm run typecheck
 
+      - name: Signing — what the secrets allow (scripts/ci-signing.mjs)
+        id: signing
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          ES_USERNAME: ${{ secrets.ES_USERNAME }}
+          ES_PASSWORD: ${{ secrets.ES_PASSWORD }}
+          ES_CREDENTIAL_ID: ${{ secrets.ES_CREDENTIAL_ID }}
+          ES_TOTP_SECRET: ${{ secrets.ES_TOTP_SECRET }}
+        run: node scripts/ci-signing.mjs ${{ matrix.os }} $([ "$IS_RELEASE" = true ] && echo --release)
+
+      - name: Install CodeSignTool (SSL.com eSigner), only when Windows signing is on
+        if: matrix.os == 'windows' && steps.signing.outputs.signed == 'true'
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'CodeSignTool.zip'
+          Invoke-WebRequest -Uri 'https://www.ssl.com/download/codesigntool-for-windows/' -OutFile $zip
+          $dir = Join-Path $env:RUNNER_TEMP 'CodeSignTool'
+          Expand-Archive -Path $zip -DestinationPath $dir -Force
+          $bat = Get-ChildItem -Path $dir -Recurse -Filter CodeSignTool.bat | Select-Object -First 1
+          if (-not $bat) { throw 'CodeSignTool.bat not found in the download' }
+          "CODESIGNTOOL_DIR=$($bat.DirectoryName)" >> $env:GITHUB_ENV
+
       - name: Build Tauri bundles
-        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
+        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # The About screen shows the commit (vite.config.ts).
           VITE_GIT_SHA: ${{ github.sha }}
+          # Update packages (.app.tar.gz, -setup.exe, .msi) are signed with the updater key (ADR-0016).
+          # Code signing variables come from the signing step through $GITHUB_ENV, only when complete.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          # Tag runs upload into the draft made by create-release; a manual run uploads nothing.
+          # Tag and dry runs upload into the draft made by create-release; a manual run uploads nothing.
           releaseId: ${{ needs.create-release.outputs.release-id }}
           releaseDraft: true
-          # The input is `assetNamePattern` in tauri-action v0.6 (`releaseAssetNamePattern` in v1).
-          assetNamePattern: ${{ matrix.asset-pattern }}
-          args: ${{ matrix.tauri-args }}
+          releaseAssetNamePattern: ${{ matrix.asset-pattern }}
+          # latest.json is built once by `publish` from every bundle, signatures checked: three
+          # parallel builds writing one manifest would race (scripts/updater-manifest.mjs).
+          uploadUpdaterJson: false
+          args: ${{ matrix.tauri-args }} ${{ steps.signing.outputs.args }}
+
+      - name: Verify the macOS signature and notarisation (spctl, stapler)
+        if: matrix.os == 'macos' && steps.signing.outputs.signed == 'true'
+        shell: bash
+        run: |
+          app=$(ls -d src-tauri/target/*/release/bundle/macos/*.app | head -1)
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -dv --verbose=4 "$app" 2>&1 | grep -E '^(Authority|TeamIdentifier|flags)='
+          if [ '${{ steps.signing.outputs.notarized }}' = true ]; then
+            spctl -a -vvv -t install "$app"
+            xcrun stapler validate "$app"
+            for dmg in src-tauri/target/*/release/bundle/dmg/*.dmg; do
+              spctl -a -vvv -t open --context context:primary-signature "$dmg"
+            done
+          fi
+
+      - name: Verify the Windows signatures (signtool verify /pa)
+        if: matrix.os == 'windows' && steps.signing.outputs.signed == 'true'
+        shell: pwsh
+        run: |
+          $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Sort-Object FullName | Select-Object -Last 1
+          $files = Get-ChildItem -Path src-tauri\target\release -Recurse -Include *.exe, *.msi |
+            Where-Object { $_.FullName -match '\\bundle\\(nsis|msi)\\' -or $_.Name -eq 'vessel-assistant.exe' }
+          foreach ($f in $files) {
+            & $signtool.FullName verify /pa /v $f.FullName
+            if ($LASTEXITCODE -ne 0) { throw "unsigned: $($f.FullName)" }
+          }
 
       - name: Keep the bundles of a manual run
-        if: ${{ env.IS_TAG != 'true' }}
+        if: ${{ env.IS_RELEASE != 'true' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: bundles-${{ matrix.platform }}-${{ strategy.job-index }}
@@ -149,13 +236,18 @@ jobs:
             src-tauri/target/**/release/bundle/msi/*.msi
 
   publish:
-    name: SHA256SUMS, tester notes, publish
+    name: SHA256SUMS, latest.json, tester notes, publish
     needs: [create-release, build]
-    if: startsWith(github.ref, 'refs/tags/')
+    if: startsWith(github.ref, 'refs/tags/') || inputs.dry-run-release == true
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
 
       - name: SHA256SUMS of every asset
         env:
@@ -175,22 +267,56 @@ jobs:
           gh api -X POST -H "Content-Type: text/plain" --input SHA256SUMS \
             "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?name=SHA256SUMS" --jq .name
 
-      - name: Release notes — the CHANGELOG section and the tester instructions; publish
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_ID: ${{ needs.create-release.outputs.release-id }}
+      - name: Release notes — the CHANGELOG section and the tester instructions
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version=$(jq -r .version package.json)
+          awk -v v="$version" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## \[/ { exit }
+            on { print }
+          ' CHANGELOG.md > changelog-section.md
           {
-            awk -v v="$version" '
-              $0 ~ "^## \\[" v "\\]" { on = 1; next }
-              on && /^## \[/ { exit }
-              on { print }
-            ' CHANGELOG.md
+            cat changelog-section.md
             echo
             echo "Built from ${GITHUB_SHA}."
             echo
             cat docs/release-notes-tester.md
           } > notes.md
+
+      - name: latest.json — every update package checked against the updater public key
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release-id }}
+          TAG: ${{ needs.create-release.outputs.tag }}
+        run: |
+          node scripts/updater-manifest.mjs --dir assets --version "$(jq -r .version package.json)" \
+            --base-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG" \
+            --notes-file changelog-section.md --out latest.json
+          cat latest.json
+          gh api -X POST -H "Content-Type: application/json" --input latest.json \
+            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?name=latest.json" --jq .name
+
+      - name: Publish
+        if: env.IS_TAG == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release-id }}
+        run: |
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
             -F body=@notes.md -F draft=false -f make_latest=true --jq .html_url
+
+  dry-run-cleanup:
+    name: Delete the dry-run draft
+    needs: [create-release, build, publish]
+    if: always() && inputs.dry-run-release == true && needs.create-release.outputs.release-id != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete the draft and any tag it left
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release-id }}
+          TAG: ${{ needs.create-release.outputs.tag }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets" --jq '.[] | "\(.name) \(.size)"' || true
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" 2>/dev/null || echo "no tag $TAG (a draft creates none)"
