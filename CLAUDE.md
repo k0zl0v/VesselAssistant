@@ -2,7 +2,7 @@
 
 Offline-first desktop-приложение для расчётов погрузки/разгрузки судов и оформления судовой документации (Load/Stowage Plan, OGV, Crane Correction, SOF). Работает автономно на судовом ПК без backend и постоянного интернета.
 
-**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 21 пользовательский сценарий `Requirements/scenarios.md` (S-1..S-21, трассировка — `docs/testing/scenario-traceability.md`). 1214 Vitest, 16 e2e (Playwright, ×3 повтора стабильно), 30 Rust — всё зелёное, 0 skipped. Mutation score (PROJ-0021/14): `src/calc` 94.85 %, `src/services` 94.92 %, `src-tauri/src` 100 % — пороги 90/90/95. По трассировке 19 сценариев покрыты, 2 — частично: у каждого причина — расхождение продукта со сценарием, список в том же файле. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001; пробный импорт рабочего файла `Kavkaz IV_ Load St Plan+SOF.xlsx` — все четыре листа, ни одной отклонённой строки (PROJ-0021/10).
+**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 21 пользовательский сценарий `Requirements/scenarios.md` (S-1..S-21, трассировка — `docs/testing/scenario-traceability.md`). 1214 Vitest, 16 e2e (Playwright, ×3 повтора стабильно), 31 Rust — всё зелёное, 0 skipped. Mutation score (PROJ-0021/14): `src/calc` 94.85 %, `src/services` 94.92 %, `src-tauri/src` 100 % — пороги 90/90/95. По трассировке 19 сценариев покрыты, 2 — частично: у каждого причина — расхождение продукта со сценарием, список в том же файле. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001; пробный импорт рабочего файла `Kavkaz IV_ Load St Plan+SOF.xlsx` — все четыре листа, ни одной отклонённой строки (PROJ-0021/10).
 
 ## Source of truth
 
