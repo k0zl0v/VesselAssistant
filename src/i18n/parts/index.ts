@@ -11,6 +11,7 @@ import * as docExport from './docExport';
 import * as documents from './documents';
 import * as input from './input';
 import * as layers from './layers';
+import * as lifecycle from './lifecycle';
 import * as pins from './pins';
 import * as loadPlan from './loadPlan';
 import * as reference from './reference';
@@ -36,6 +37,7 @@ export const partsEn = {
   ...input.en,
   ...voyageData.en,
   ...pins.en,
+  ...lifecycle.en,
 } as const;
 
 export const partsRu: { [K in keyof typeof partsEn]: string } = {
@@ -55,4 +57,5 @@ export const partsRu: { [K in keyof typeof partsEn]: string } = {
   ...input.ru,
   ...voyageData.ru,
   ...pins.ru,
+  ...lifecycle.ru,
 };

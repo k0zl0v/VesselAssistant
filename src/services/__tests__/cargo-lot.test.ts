@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CargoLotService, OVERLOAD_ERROR_PREFIX } from '../CargoLotService';
+import { CargoLotService } from '../CargoLotService';
 import { AppError } from '../errors';
 import { PROTEIN_ALLOWED } from '../types';
 import { VoyageService } from '../VoyageService';
@@ -187,7 +187,7 @@ describe('CargoLotService — integration', () => {
       expect(lot.loaded_tons).toBe(784);
     });
 
-    it('overshoot → throws OVERLOAD with the right overshoot tons', async () => {
+    it('overshoot → throws AppError lot.add_overload with the right overshoot tons', async () => {
       // Pre-load 500 t. Capacity = 784. Adding 285 → projected 785 → overshoot 1 t.
       await lots.add({
         voyage_id: smallVoyageId, source_vessel: 'A', cargo_id: smallCargoId,
@@ -203,12 +203,11 @@ describe('CargoLotService — integration', () => {
       } catch (e) {
         caught = e;
       }
-      expect(caught).toBeInstanceOf(Error);
-      const msg = (caught as Error).message;
-      expect(msg.startsWith(OVERLOAD_ERROR_PREFIX)).toBe(true);
-      const payload = JSON.parse(msg.slice(OVERLOAD_ERROR_PREFIX.length));
-      expect(payload.overloads).toBe(true);
+      expect(caught).toBeInstanceOf(AppError);
+      expect((caught as AppError).code).toBe('lot.add_overload');
+      const payload = (caught as AppError).params;
       expect(payload.hold_id).toBe(smallHoldIds[0]!);
+      expect(payload.hold_no).toBe(1);
       expect(payload.overshoot_tons).toBeCloseTo(1, 3);
       expect(payload.capacity_tons).toBeCloseTo(784, 3);
 
@@ -257,7 +256,7 @@ describe('CargoLotService — integration', () => {
           voyage_id: smallVoyageId, source_vessel: 'B', cargo_id: smallCargoId,
           hold_id: smallHoldIds[0]!, sf: 2.0, planned_tons: 1, loaded_tons: 1,
         }),
-      ).rejects.toThrow(/^OVERLOAD:/);
+      ).rejects.toMatchObject({ code: 'lot.add_overload' });
 
       // And conversely with sf=0.5 (capacity 1960 t) the same 1 t fits even
       // though hold_cargo_parameters.sf is 1.25.

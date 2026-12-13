@@ -5,7 +5,7 @@ import type { Layer } from '../calc/types';
 import type { BatchStatement, Db } from './db';
 import { AppError } from './errors';
 import type { CargoLayerRow } from './types';
-import { withVoyageGuard, type MutationOptions } from './voyageGuard';
+import { requireReason, withReason, withVoyageGuard, type MutationOptions } from './voyageGuard';
 
 export type OperationType = 'loading' | 'discharge' | 'shifting';
 
@@ -169,6 +169,72 @@ export class OperationService {
       });
       await db.executeBatch(batch);
       return { operation_id, allocations: result };
+    });
+  }
+
+  /**
+   * Storno of a shifting entered by mistake, with a reason — the same rule as the storno of a
+   * discharge (ADR-0007): only the last shifting or discharge that touched either of its two holds,
+   * in the order they were recorded (`shift.not_last`). One `executeBatch`: every source layer it
+   * wrote off gets its tons back, the target layers it created leave the stack, then its
+   * allocations and the operation. The target layers must still be whole (`batch.stale` otherwise).
+   * The SF the shifting gave the target stays: it belongs to the hold (as after a lot storno).
+   */
+  async reverse(operation_id: string, opts: { reason: string }): Promise<void> {
+    const reason = requireReason(opts.reason);
+    const [op] = await this.db.select<{ voyage_id: string; source_hold: string; target_hold: string; seq: number }>(
+      `SELECT voyage_id, source_hold, target_hold, rowid AS seq FROM operations WHERE id = ? AND type = 'shifting'`,
+      [operation_id],
+    );
+    if (!op) throw new AppError('operation.not_found', { operation_id });
+
+    await withVoyageGuard(this.db, op.voyage_id, { closed_voyage_reason: reason }, async (db) => {
+      const [later] = await this.db.select<{ hold_no: number }>(
+        `SELECT h.hold_no FROM operations o JOIN holds h ON h.id IN (o.source_hold, o.target_hold)
+          WHERE o.voyage_id = ? AND o.type IN ('discharge', 'shifting') AND o.rowid > ?
+            AND h.id IN (?, ?)
+          ORDER BY o.rowid LIMIT 1`,
+        [op.voyage_id, op.seq, op.source_hold, op.target_hold],
+      );
+      if (later) throw new AppError('shift.not_last', { hold_no: later.hold_no });
+
+      const parts = await this.db.select<{
+        from_layer_id: string; from_remaining: number; from_loaded: number;
+        to_layer_id: string; to_remaining: number; to_loaded: number; tons: number;
+      }>(
+        `SELECT sa.from_layer_id, f.remaining_tons AS from_remaining, f.loaded_tons AS from_loaded,
+                sa.to_layer_id, t.remaining_tons AS to_remaining, t.loaded_tons AS to_loaded, sa.tons
+           FROM shift_allocations sa
+           JOIN cargo_layers f ON f.id = sa.from_layer_id
+           JOIN cargo_layers t ON t.id = sa.to_layer_id
+          WHERE sa.operation_id = ?
+          ORDER BY sa.rowid`,
+        [operation_id],
+      );
+      // Several parts of one source layer are summed so the conditioned update reads one value.
+      const back = new Map<string, { remaining: number; loaded: number; tons: number }>();
+      for (const p of parts) {
+        const cur = back.get(p.from_layer_id) ?? { remaining: p.from_remaining, loaded: p.from_loaded, tons: 0 };
+        cur.tons += p.tons;
+        back.set(p.from_layer_id, cur);
+      }
+      await db.executeBatch(
+        withReason(reason, [
+          ...[...back].map(([id, l]) => ({
+            sql: UPDATE_LAYER_IF_UNCHANGED,
+            params: [Math.min(l.loaded, l.remaining + l.tons), 'active', id, l.remaining],
+            expectRowsAffected: 1,
+          })),
+          { sql: `DELETE FROM shift_allocations WHERE operation_id = ?`, params: [operation_id] },
+          ...parts.map((p) => ({
+            // Conditioned on the layer being whole as read: anything taken off it aborts the storno.
+            sql: `DELETE FROM cargo_layers WHERE id = ? AND remaining_tons = ? AND loaded_tons = ? AND remaining_tons = loaded_tons`,
+            params: [p.to_layer_id, p.to_remaining, p.to_loaded],
+            expectRowsAffected: 1,
+          })),
+          { sql: `DELETE FROM operations WHERE id = ?`, params: [operation_id], expectRowsAffected: 1 },
+        ]),
+      );
     });
   }
 

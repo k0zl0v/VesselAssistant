@@ -103,6 +103,12 @@ pub fn migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/0016_role_pins.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 17,
+            description: "reference_active",
+            sql: include_str!("../migrations/0017_reference_active.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 

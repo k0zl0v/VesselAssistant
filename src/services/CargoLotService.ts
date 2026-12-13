@@ -37,14 +37,6 @@ function assertUntouched(lot: LotState): void {
   if (lot.shifts > 0) throw new AppError('lot.shifted', { hold_no: lot.hold_no });
 }
 
-/**
- * Marker prefix for overload-guard errors (AT-05 / TZ §8 rule 2).
- * The full message is `OVERLOAD:<json>` where `<json>` carries the
- * OverloadCheckResult plus `hold_id` so the UI can show a localized
- * confirm dialog via `t('lot.confirm.overload', ...)`.
- */
-export const OVERLOAD_ERROR_PREFIX = 'OVERLOAD:';
-
 export class CargoLotService {
   constructor(private readonly db: Db) {}
 
@@ -83,8 +75,8 @@ export class CargoLotService {
       // SF the operator is recording on THIS lot — even if a different SF was
       // saved earlier in `hold_cargo_parameters`, what matters for the check
       // is the cargo physics being declared right now.
-      const holdRows = await this.db.select<{ volume_m3: number }>(
-        `SELECT volume_m3 FROM holds WHERE id = ?`,
+      const holdRows = await this.db.select<{ volume_m3: number; hold_no: number }>(
+        `SELECT volume_m3, hold_no FROM holds WHERE id = ?`,
         [input.hold_id],
       );
       const hold_volume_m3 = holdRows[0]?.volume_m3;
@@ -106,12 +98,14 @@ export class CargoLotService {
         added_tons: input.loaded_tons,
       });
       if (overload.overloads && !input.acknowledge_overload) {
-        throw new Error(
-          `${OVERLOAD_ERROR_PREFIX}${JSON.stringify({
-            ...overload,
-            hold_id: input.hold_id,
-          })}`,
-        );
+        // `AddLotForm` fills its overload panel from these params; the text is `error.lot.add_overload`.
+        throw new AppError('lot.add_overload', {
+          hold_id: input.hold_id,
+          hold_no: holdRows[0]!.hold_no,
+          capacity_tons: overload.capacity_tons,
+          projected_remain_tons: overload.projected_remain_tons,
+          overshoot_tons: overload.overshoot_tons,
+        });
       }
 
       // Layers shifted in from another hold sit in the stack too: the new lot goes above them.

@@ -29,8 +29,11 @@ async function voyageEntityIds(db: NodeDb, voyageId: string): Promise<Set<string
      UNION SELECT id FROM operations WHERE voyage_id = ?
      UNION SELECT id FROM sof_events WHERE voyage_id = ?
      UNION SELECT da.id FROM discharge_allocations da
-             JOIN operations o ON o.id = da.operation_id WHERE o.voyage_id = ?`,
-    Array(7).fill(voyageId),
+             JOIN operations o ON o.id = da.operation_id WHERE o.voyage_id = ?
+     UNION SELECT vessel_id FROM voyages WHERE id = ?
+     UNION SELECT h.id FROM holds h JOIN voyages v ON v.vessel_id = h.vessel_id WHERE v.id = ?
+     UNION SELECT cargo_id FROM cargo_lots WHERE voyage_id = ?`,
+    Array(10).fill(voyageId),
   );
   return new Set(rows.map((r) => r.id));
 }
@@ -110,7 +113,11 @@ describe('FR-10 — voyage audit log export', () => {
     expect(rows).toHaveLength(n);
     expect(new Set(rows.map((r) => r.entity_id))).toEqual(ids);
     expect(new Set(rows.map((r) => r.entity_type))).toEqual(
-      new Set(['voyages', 'cargo_lots', 'cargo_layers', 'hold_cargo_parameters', 'operations', 'discharge_allocations', 'sof_events']),
+      new Set([
+        'voyages', 'cargo_lots', 'cargo_layers', 'hold_cargo_parameters', 'operations', 'discharge_allocations', 'sof_events',
+        // The reference rows the voyage uses (PROJ-0021/13); the crane of the measurement is not one of them.
+        'vessels', 'holds', 'cargoes',
+      ]),
     );
     expect(allocationsA.length).toBeGreaterThan(0);
     for (const id of allocationsA) {
@@ -120,7 +127,9 @@ describe('FR-10 — voyage audit log export', () => {
 
   it('leaks neither another voyage nor shared crane reference data', async () => {
     const rows = await audit.listForVoyage(voyageA);
-    const idsB = await voyageEntityIds(db, voyageB);
+    const idsA = await voyageEntityIds(db, voyageA);
+    // The vessel, its hold and the cargo are shared by both voyages: they belong to each export.
+    const idsB = new Set([...(await voyageEntityIds(db, voyageB))].filter((id) => !idsA.has(id)));
 
     expect(rows.some((r) => r.entity_type === 'crane_measurements')).toBe(false);
     expect(rows.some((r) => r.entity_id === craneCoefficientId)).toBe(false);

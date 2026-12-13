@@ -41,6 +41,7 @@ interface Ids {
   shiftRecord: string;
   lot: string;
   operation: string;
+  shifting: string;
 }
 
 /** Every mutating entry point of the service layer, with arguments that are valid for an operator. */
@@ -90,6 +91,9 @@ const MUTATIONS: readonly [string, (db: NodeDb, ids: Ids) => Promise<unknown>][]
   ['ReferenceService.updateHold', (db, i) => new ReferenceService(db).updateHold(i.hold, { notes: 'RO' }, { reason: 'RO' })],
   ['ReferenceService.updateCargo', (db, i) => new ReferenceService(db).updateCargo(i.cargo, { name: 'SFM' }, { reason: 'RO' })],
   ['ReferenceService.updateCrane', (db, i) => new ReferenceService(db).updateCrane(i.crane, { notes: 'RO' }, { reason: 'RO' })],
+  ['ReferenceService.setActive', (db, i) => new ReferenceService(db).setActive('cranes', i.crane, false, { reason: 'RO' })],
+  ['ReferenceService.remove', (db, i) => new ReferenceService(db).remove('cranes', i.crane, { reason: 'RO' })],
+  ['OperationService.reverse', (db, i) => new OperationService(db).reverse(i.shifting, { reason: 'RO' })],
   [
     'HoldParametersService.set',
     (db, i) => new HoldParametersService(db).set({ voyage_id: i.voyage, hold_id: i.hold, cargo_id: i.cargo, sf: 1.44 }, { reason: 'RO' }),
@@ -182,7 +186,14 @@ describe('read-only role (NFR-10): a viewer changes nothing through the service 
       shiftRecord: await one(`SELECT id FROM crane_shift_records WHERE operation_id IS NULL LIMIT 1`),
       lot: await one(`SELECT id FROM cargo_lots WHERE voyage_id = ? ORDER BY load_sequence DESC LIMIT 1`, [voyage_id]),
       operation: await one(`SELECT id FROM operations WHERE voyage_id = ? AND type = 'discharge' ORDER BY rowid DESC LIMIT 1`, [voyage_id]),
+      shifting: '',
     };
+    const [h2] = await db.select<{ id: string }>(`SELECT id FROM holds WHERE vessel_id = ? AND hold_no = 2`, [vessel_id]);
+    ids.shifting = (
+      await new OperationService(db).shift({
+        voyage_id, source_hold_id: ids.hold, target_hold_id: h2!.id, tons: 1, event_date: '2026-05-02', acknowledge_overload: true,
+      })
+    ).operation_id;
   });
 
   afterEach(() => {

@@ -53,7 +53,7 @@ describe('PortService — integration', () => {
   it('FR-02: a port is edited with a reason — name, code and zone — and the audit log keeps the reason', async () => {
     const p = await svc.create({ name: 'Kavkaz', time_zone: 'UTC' });
     const edited = await svc.update(p.id, { name: 'Port Kavkaz', code: 'rukzk', time_zone: 'Europe/Moscow' }, { reason: 'master’s list' });
-    expect(edited).toEqual({ id: p.id, name: 'Port Kavkaz', code: 'RUKZK', time_zone: 'Europe/Moscow' });
+    expect(edited).toEqual({ id: p.id, name: 'Port Kavkaz', code: 'RUKZK', time_zone: 'Europe/Moscow', active: 1 });
     const [audit] = await db.select<{ reason: string; old_name: string }>(
       `SELECT reason, json_extract(old_value, '$.name') AS old_name FROM audit_log WHERE entity_type = 'ports' AND action = 'update'`,
     );
@@ -70,7 +70,7 @@ describe('PortService — integration', () => {
       const e = await svc.update(p.id, patch, { reason }).catch((x: unknown) => x);
       expect(isAppError(e) && e.code).toBe(code);
     }
-    expect(await svc.list()).toEqual([{ id: p.id, name: 'Kavkaz', code: null, time_zone: 'UTC' }]);
+    expect(await svc.list()).toEqual([{ id: p.id, name: 'Kavkaz', code: null, time_zone: 'UTC', active: 1 }]);
   });
 
   it('a port of a closed voyage is edited only by a supervisor or an administrator', async () => {

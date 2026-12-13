@@ -86,7 +86,13 @@ export type AppErrorCode =
   | 'pin.admin_required'
   | 'pin.last_admin'
   | 'pin.name_required'
-  | 'pin.role_invalid';
+  | 'pin.role_invalid'
+  // Tails of tasks 03, 04 and 10 (PROJ-0021/13)
+  | 'lot.add_overload'
+  | 'shift.not_last'
+  | 'reference.in_use'
+  | 'backup.schema_unsupported'
+  | 'backup.invalid';
 
 /** Service-layer error with a stable code; the UI renders it via i18n, never via `message`. */
 export class AppError extends Error {

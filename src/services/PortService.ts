@@ -32,7 +32,7 @@ export class PortService {
   }
 
   async get(id: string): Promise<Port | null> {
-    const [row] = await this.db.select<Port>(`SELECT id, name, code, time_zone FROM ports WHERE id = ?`, [id]);
+    const [row] = await this.db.select<Port>(`SELECT id, name, code, time_zone, active FROM ports WHERE id = ?`, [id]);
     return row ?? null;
   }
 

@@ -184,14 +184,16 @@ async fn a_v0_1_0_database_upgrades_with_its_data_and_audit_log_intact() {
     for table in KEPT.iter().chain(["documents"].iter()) {
         after.push(rows(&mut conn, table).await);
     }
-    // Columns added after v0.1.0 (0013: ports.time_zone, 0015: operations.cargo_lot_id) come up NULL;
-    // every column v0.1.0 had keeps its value.
+    // Columns added after v0.1.0 (0013: ports.time_zone, 0015: operations.cargo_lot_id) come up NULL,
+    // 0017's `active` of vessels/holds/cranes/ports comes up 1 (NOT NULL DEFAULT 1); every column v0.1.0
+    // had keeps its value.
     for (table_after, table_before) in after.iter_mut().zip(before.iter()) {
         for (row_after, row_before) in table_after.iter_mut().zip(table_before.iter()) {
             let (Some(a), Some(b)) = (row_after.as_object_mut(), row_before.as_object()) else { continue };
             let added: Vec<String> = a.keys().filter(|k| !b.contains_key(*k)).cloned().collect();
             for k in added {
-                assert_eq!(a.remove(&k), Some(serde_json::Value::Null), "new column {k} is NULL on old rows");
+                let expected = if k == "active" { json!(1) } else { serde_json::Value::Null };
+                assert_eq!(a.remove(&k), Some(expected), "new column {k} on old rows");
             }
         }
     }

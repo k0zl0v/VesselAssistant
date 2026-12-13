@@ -23,10 +23,8 @@ const read = (rel: string): string => readFileSync(join(SRC, rel), 'utf8');
  * from the code must remove it here too.
  */
 const ALLOWED_BARE_ERRORS: Record<string, { count: number; why: string }> = {
-  'CargoLotService.ts': { count: 1, why: '`OVERLOAD:<json>` — a programmatic marker AddLotForm turns into the overload panel' },
   'db-tauri.ts': { count: 3, why: 'wraps a plugin-sql failure; a database error is not user input and stays error.unexpected + log' },
   'DocumentEngine.ts': { count: 1, why: 'the no-formula invariant of the export (FR-22): a programming error, never user input' },
-  'BackupService.ts': { count: 2, why: 'task 02 owns the file (being changed in parallel); a foreign schema_version and a broken envelope' },
 };
 
 function bareErrors(file: string): number {

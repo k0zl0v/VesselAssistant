@@ -241,7 +241,7 @@ describe('BackupService — round-trip and modes', () => {
       });
       await expect(
         new BackupService(dbB, NOOP_AUTO_BACKUP).importFromJson(bad),
-      ).rejects.toThrow(/schema_version mismatch/);
+      ).rejects.toMatchObject({ code: 'backup.schema_unsupported', params: { got: '99' } });
     } finally {
       dbB.close();
     }
@@ -642,8 +642,8 @@ describe('BackupService — S-10 / S-11 on the scenario state (end of S-5 plus t
   it.each<[string, (backup: string) => string, RegExp]>([
     ['text that is not JSON', () => 'Load Plan NORD STAR NS-S5', /JSON/],
     ['a backup file cut in the middle', (backup) => backup.slice(0, Math.floor(backup.length / 2)), /JSON/],
-    ['JSON without tables', () => JSON.stringify({ schema_version: 3, exported_at: '2026-05-10T00:00:00.000Z' }), /missing `tables`/],
-    ['JSON that is not a backup', () => JSON.stringify({ hello: 1 }), /schema_version/],
+    ['JSON without tables', () => JSON.stringify({ schema_version: 3, exported_at: '2026-05-10T00:00:00.000Z' }), /backup\.invalid/],
+    ['JSON that is not a backup', () => JSON.stringify({ hello: 1 }), /backup\.schema_unsupported/],
   ])('S-11: %s is rejected — no auto-copy is taken and B stays unchanged by dump', async (_name, corrupt, message) => {
     await seedOwnDataOnB();
     const input = corrupt(await new BackupService(dbA, NOOP_AUTO_BACKUP).exportToJson());

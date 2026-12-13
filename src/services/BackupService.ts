@@ -34,6 +34,7 @@ const TABLES: readonly TableSpec[] = [
       'default_fill_percent',
       'created_at',
       'updated_at',
+      'active',
     ],
   },
   {
@@ -42,11 +43,11 @@ const TABLES: readonly TableSpec[] = [
   },
   {
     name: 'ports',
-    columns: ['id', 'name', 'code', 'time_zone'],
+    columns: ['id', 'name', 'code', 'time_zone', 'active'],
   },
   {
     name: 'cranes',
-    columns: ['id', 'name', 'notes'],
+    columns: ['id', 'name', 'notes', 'active'],
   },
   {
     name: 'sof_event_types',
@@ -54,7 +55,7 @@ const TABLES: readonly TableSpec[] = [
   },
   {
     name: 'holds',
-    columns: ['id', 'vessel_id', 'hold_no', 'volume_m3', 'notes'],
+    columns: ['id', 'vessel_id', 'hold_no', 'volume_m3', 'notes', 'active'],
   },
   {
     name: 'voyages',
@@ -318,7 +319,7 @@ const TABLES: readonly TableSpec[] = [
 /** The tables and columns a backup carries; `backup.test.ts` checks them against the migrated schema. */
 export const BACKUP_TABLES: readonly TableSpec[] = TABLES;
 
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 /**
  * v1 predates `audit_log.user_role`/`reason`, v2 the crane/OGV/time-sheet tables and the
@@ -326,9 +327,20 @@ export const SCHEMA_VERSION = 7;
  * `cargoes.is_wheat` (0012, filled by `withCargoWheatFlag`), v5 the port time zone, the typical
  * SOF events and shifting (0013–0015); other missing tables and columns import as empty/NULL,
  * except `sof_event_types`: a snapshot without it keeps the seeded types (`withDefaults`); v6
- * predates `role_pins` (0016): a snapshot without them leaves the local PINs (`restorePinInserts`).
+ * predates `role_pins` (0016): a snapshot without them leaves the local PINs (`restorePinInserts`);
+ * v7 predates the `active` flag of vessels, holds, ports and cranes (0017): their rows import active.
  */
-const ACCEPTED_SCHEMA_VERSIONS: ReadonlySet<number> = new Set([1, 2, 3, 4, 5, 6, SCHEMA_VERSION]);
+const ACCEPTED_SCHEMA_VERSIONS: ReadonlySet<number> = new Set([1, 2, 3, 4, 5, 6, 7, SCHEMA_VERSION]);
+
+/**
+ * The value a row of a snapshot or a voyage file gives a column; a column the file predates is NULL,
+ * except a NOT NULL column with a default the file cannot have known: `active` (0017) → active.
+ */
+function cell(row: Row, column: string): SqlValue {
+  const v = row[column];
+  if (v !== undefined) return v as SqlValue;
+  return column === 'active' ? 1 : null;
+}
 
 /**
  * The role PINs travel with a backup as hashes (ADR-0012): a database restored on a new computer
@@ -554,12 +566,13 @@ export class BackupService {
   ): Promise<void> {
     const envelope = JSON.parse(json) as BackupEnvelope;
     if (!ACCEPTED_SCHEMA_VERSIONS.has(envelope.schema_version)) {
-      throw new Error(
-        `backup schema_version mismatch: expected one of ${[...ACCEPTED_SCHEMA_VERSIONS].join(', ')}, got ${envelope.schema_version}`,
-      );
+      throw new AppError('backup.schema_unsupported', {
+        got: String(envelope.schema_version ?? '—'),
+        expected: [...ACCEPTED_SCHEMA_VERSIONS].join(', '),
+      });
     }
     if (!envelope.tables || typeof envelope.tables !== 'object') {
-      throw new Error('backup envelope is missing `tables` object');
+      throw new AppError('backup.invalid');
     }
     if ((envelope as Partial<VoyageEnvelope>).kind !== undefined) {
       // A voyage file holds one voyage: restoring it would wipe every other one (FR-15 imports it instead).
@@ -610,10 +623,7 @@ export class BackupService {
 
       const ordered = spec.name === 'audit_log' ? [...rows].sort((a, b) => Number(a.id) - Number(b.id)) : rows;
       for (const row of ordered) {
-        const params: SqlValue[] = columns.map((c) => {
-          const v = row[c];
-          return v === undefined ? null : (v as SqlValue);
-        });
+        const params: SqlValue[] = columns.map((c) => cell(row, c));
         batch.push({ sql, params });
       }
     }
@@ -705,7 +715,7 @@ export class BackupService {
       const cols = columnsOf(table);
       batch.push({
         sql: `INSERT INTO ${table} (${quoted(cols)}) VALUES (${cols.map(() => '?').join(', ')})`,
-        params: cols.map((c) => (row[c] === undefined ? null : (row[c] as SqlValue))),
+        params: cols.map((c) => cell(row, c)),
       });
     };
     const local = async (table: string, id: string, byName: string | null, name: SqlValue | undefined) => {

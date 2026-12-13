@@ -187,7 +187,7 @@ export class DocumentEngine {
   ): void {
     const t = (k: Parameters<typeof docT>[1], p?: Record<string, string | number>) => docT(lang, k, p);
     const sheet = wb.addWorksheet(safeSheetName(header.vessel.name));
-    sheet.columns = [8, 18, 11, 10, 12, 12, 12, 13, 13, 13].map((width) => ({ width }));
+    sheet.columns = [8, 18, 11, 10, 12, 12, 12, 13, 13, 13, 12].map((width) => ({ width }));
 
     // ── Header block ────────────────────────────────────────────────
     sheet.getCell('A1').value = t('doc.mv', { vessel: header.vessel.name });
@@ -203,7 +203,7 @@ export class DocumentEngine {
 
     // ── Hold table ──────────────────────────────────────────────────
     const HEADER_ROW = 6;
-    headerRow(sheet, HEADER_ROW, loadPlanColumns(lang), [2, 3, 4, 5, 6, 7, 8, 9]);
+    headerRow(sheet, HEADER_ROW, loadPlanColumns(lang), [2, 3, 4, 5, 6, 7, 8, 9, 10]);
 
     let rowNum = HEADER_ROW + 1;
     for (const h of calc.holds) {
@@ -213,6 +213,7 @@ export class DocumentEngine {
       const values = [h.sf, h.volume_m3, h.loaded_tons, h.discharged_tons, h.remain_tons, h.capacity_tons_98, h.empty_space_98];
       values.forEach((v, i) => num(r, 3 + i, v));
       num(r, 10, h.empty_volume_percent, '0.0');
+      num(r, 11, shiftedNet(h));
       rowNum++;
     }
 
@@ -224,7 +225,8 @@ export class DocumentEngine {
     num(totalsRow, 6, calc.totals.total_discharged);
     num(totalsRow, 7, calc.totals.on_board);
     num(totalsRow, 9, calc.totals.total_empty_98);
-    for (const c of [5, 6, 7, 8, 9]) {
+    num(totalsRow, 11, calc.holds.reduce((sum, h) => sum + shiftedNet(h), 0));
+    for (const c of [5, 6, 7, 8, 9, 11]) {
       totalsRow.getCell(c).font = { bold: true };
       totalsRow.getCell(c).fill = TOTAL_FILL;
       totalsRow.getCell(c).border = { top: { style: 'thin' } };
@@ -563,6 +565,7 @@ export class DocumentEngine {
           (v) => (v === null ? '' : fixed3(v)),
         ),
         h.empty_volume_percent === null ? '' : fixed1(h.empty_volume_percent),
+        fixed3(shiftedNet(h)),
       ],
     }));
     rows.push({
@@ -577,10 +580,11 @@ export class DocumentEngine {
         '',
         fixed3(calc.totals.total_empty_98),
         '',
+        fixed3(calc.holds.reduce((sum, h) => sum + shiftedNet(h), 0)),
       ],
       bold: true,
     });
-    pdf.table(pdfColumns(loadPlanColumns(lang), [0.8, 2.6, 1, 1.2, 1.3, 1.3, 1.3, 1.4, 1.3, 1.2], [2, 3, 4, 5, 6, 7, 8, 9]), rows);
+    pdf.table(pdfColumns(loadPlanColumns(lang), [0.8, 2.4, 1, 1.2, 1.3, 1.3, 1.3, 1.4, 1.3, 1.1, 1.2], [2, 3, 4, 5, 6, 7, 8, 9, 10]), rows);
     pdf.fields(loadPlanAggregates(lang, calc).map(([label, v]) => [label, fixed3(v)]), 2);
     pdf.heading(t('doc.lots.title'));
     pdf.table(
@@ -696,6 +700,12 @@ export class DocumentEngine {
 type Key = Parameters<typeof docT>[1];
 const labels = (lang: DocLang, keys: readonly Key[]): string[] => keys.map((k) => docT(lang, k));
 
+/**
+ * Shifted in minus shifted out (FR-04): a shifting is not a discharge, so without it
+ * `Loaded − Discharged ≠ Remain` for the two holds; with it `Loaded − Discharged + Shifted = Remain`.
+ */
+const shiftedNet = (h: { shifted_in_tons: number; shifted_out_tons: number }): number => h.shifted_in_tons - h.shifted_out_tons;
+
 const loadPlanColumns = (lang: DocLang): string[] =>
   labels(lang, [
     'doc.load_plan.col.hold',
@@ -708,6 +718,8 @@ const loadPlanColumns = (lang: DocLang): string[] =>
     'doc.load_plan.col.capacity_98',
     'doc.load_plan.col.empty_98',
     'doc.load_plan.col.empty_vol_pct',
+    // Last, so the columns operators already read keep their places (PROJ-0021/13).
+    'doc.load_plan.col.shifted',
   ]);
 
 const lotColumns = (lang: DocLang): string[] =>

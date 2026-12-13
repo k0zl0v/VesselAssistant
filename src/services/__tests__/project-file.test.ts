@@ -117,10 +117,17 @@ describe('FR-15, S-10: the project file of one voyage', () => {
       `SELECT source_vessel, remaining_tons FROM cargo_layers WHERE voyage_id = ? ORDER BY hold_id = ?, load_sequence`, [a.voyageId, a.holdIds[1]!],
     );
     expect(layers.map((l) => [l.source_vessel, l.remaining_tons])).toEqual([['DIANA MARIA', 1200], ['VELES', 0], ['DIANA MARIA', 200]]);
-    const withoutId = (rows: { id: number }[]) => rows.map(({ id: _id, ...rest }) => rest);
-    expect(withoutId(await new AuditLogService(dbB).listForVoyage(a.voyageId))).toEqual(
-      withoutId(await new AuditLogService(dbA).listForVoyage(a.voyageId)),
-    );
+    const withoutId = <T extends { id: number }>(rows: T[]) => rows.map(({ id: _id, ...rest }) => rest);
+    // PC B's trail is PC A's, in order; besides it only PC B's own inserts of the reference rows the
+    // file brought (the voyage export carries reference edits since PROJ-0021/13).
+    const fromA = withoutId(await new AuditLogService(dbA).listForVoyage(a.voyageId));
+    const onB = withoutId(await new AuditLogService(dbB).listForVoyage(a.voyageId));
+    const key = (r: object) => JSON.stringify(r);
+    const known = new Set(fromA.map(key));
+    const added = onB.filter((r) => !known.has(key(r)));
+    expect(onB.filter((r) => known.has(key(r)))).toEqual(fromA);
+    expect(added.length).toBeGreaterThan(0);
+    expect(added.every((r) => ['vessels', 'holds', 'cargoes', 'ports', 'cranes'].includes(r.entity_type) && r.action === 'insert')).toBe(true);
     expect(await new CalculationService(dbB).calculate(a.voyageId)).toEqual(await new CalculationService(dbA).calculate(a.voyageId));
     // The reference rows the voyage needs came along: vessel, holds, cargo, ports with their zones, the own SOF type.
     expect(await dbB.select(`SELECT name, time_zone FROM ports ORDER BY name`)).toEqual([

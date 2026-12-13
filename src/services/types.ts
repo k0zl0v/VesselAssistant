@@ -56,7 +56,7 @@ export interface AddLotInput {
   /**
    * If true, the operator has confirmed they want to load past the
    * hold's FillPercent capacity (AT-05 / TZ §8 rule 2). Defaults to
-   * false; the service throws an `OVERLOAD:` error when the lot would
+   * false; the service throws `AppError('lot.add_overload')` when the lot would
    * overshoot capacity and this flag is unset.
    */
   acknowledge_overload?: boolean;
