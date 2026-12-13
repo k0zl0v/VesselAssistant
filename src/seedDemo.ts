@@ -33,7 +33,7 @@ interface SeedResult {
   created: boolean;
 }
 
-async function findOrInsert(db: Db, table: 'vessels' | 'cargoes' | 'ports' | 'cranes', name: string, extra: Record<string, string | null> = {}): Promise<string> {
+async function findOrInsert(db: Db, table: 'vessels' | 'cargoes' | 'ports' | 'cranes', name: string, extra: Record<string, string | number | null> = {}): Promise<string> {
   const [row] = await db.select<{ id: string }>(`SELECT id FROM ${table} WHERE name = ? LIMIT 1`, [name]);
   if (row) return row.id;
   const id = crypto.randomUUID();
@@ -73,7 +73,8 @@ export async function seedKavkazDemo(db: Db): Promise<SeedResult> {
     owner: DEMO_VESSEL.owner,
   });
   const cargoIds: Record<string, string> = {};
-  for (const name of CARGOES) cargoIds[name] = await findOrInsert(db, 'cargoes', name);
+  // FR-19: WHEAT is flagged in the reference data, so its lots ask for protein (0012).
+  for (const name of CARGOES) cargoIds[name] = await findOrInsert(db, 'cargoes', name, { is_wheat: name === 'WHEAT' ? 1 : 0 });
   const loadingPortId = await findOrInsert(db, 'ports', DEMO_LOADING_PORT);
 
   const holdIdsByNo: Record<number, string> = {};

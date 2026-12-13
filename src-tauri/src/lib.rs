@@ -73,6 +73,12 @@ pub fn migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/0011_reference_audit.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 12,
+            description: "cargo_wheat_flag",
+            sql: include_str!("../migrations/0012_cargo_wheat_flag.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 

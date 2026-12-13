@@ -9,7 +9,7 @@ export interface ReferenceEditOptions {
 
 export type VesselPatch = Partial<Pick<Vessel, 'name' | 'flag' | 'owner' | 'imo'>>;
 export type HoldPatch = Partial<Pick<Hold, 'hold_no' | 'volume_m3' | 'notes'>>;
-export type CargoPatch = Partial<Pick<Cargo, 'name' | 'default_protein'>>;
+export type CargoPatch = Partial<Pick<Cargo, 'name' | 'default_protein'>> & { is_wheat?: boolean };
 export type CranePatch = Partial<Pick<Crane, 'name' | 'notes'>>;
 
 /** «… FROM voyages v WHERE v.status = 'closed' AND <cond>» — the first closed voyage that uses the row. */
@@ -42,6 +42,8 @@ export interface Cargo {
   unit: string;
   density: number | null;
   active: number;
+  /** 1 → wheat: every lot of it carries a protein grade (FR-19). Set in the reference data, never guessed from the name (0012). */
+  is_wheat: number;
 }
 
 export interface Hold {
@@ -128,6 +130,7 @@ export class ReferenceService {
     const columns: Record<string, SqlValue> = {};
     if (patch.name !== undefined) columns.name = patch.name.trim();
     if (patch.default_protein !== undefined) columns.default_protein = patch.default_protein;
+    if (patch.is_wheat !== undefined) columns.is_wheat = patch.is_wheat ? 1 : 0;
     return this.edit<Cargo>('cargoes', id, opts.reason, columns);
   }
 
@@ -167,12 +170,12 @@ export class ReferenceService {
     );
   }
 
-  async createCargo(input: { name: string; default_protein?: number | null }): Promise<Cargo> {
+  async createCargo(input: { name: string; default_protein?: number | null; is_wheat?: boolean }): Promise<Cargo> {
     await assertCanWrite(this.db);
     const id = crypto.randomUUID();
     await this.db.execute(
-      `INSERT INTO cargoes (id, name, default_protein) VALUES (?, ?, ?)`,
-      [id, input.name, input.default_protein ?? null],
+      `INSERT INTO cargoes (id, name, default_protein, is_wheat) VALUES (?, ?, ?, ?)`,
+      [id, input.name, input.default_protein ?? null, input.is_wheat ? 1 : 0],
     );
     const rows = await this.db.select<Cargo>(`SELECT * FROM cargoes WHERE id = ?`, [id]);
     return rows[0]!;

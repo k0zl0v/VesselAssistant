@@ -25,7 +25,7 @@ async function insertVoyage(
   for (const name of ['SFM', 'WHEAT']) {
     const id = crypto.randomUUID();
     cargoIdByName.set(name, id);
-    await db.execute(`INSERT INTO cargoes (id, name) VALUES (?, ?)`, [id, name]);
+    await db.execute(`INSERT INTO cargoes (id, name, is_wheat) VALUES (?, ?, ?)`, [id, name, name === 'WHEAT' ? 1 : 0]);
   }
   const holdIdByNo = new Map<number, string>();
   for (const h of opts.holds) {

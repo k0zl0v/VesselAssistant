@@ -107,3 +107,30 @@ describe('ReferenceService — S-3: a new vessel and its holds', () => {
     expect(calc.totals.total_empty_98).toBeCloseTo(13880.924, 3);
   });
 });
+
+describe('ReferenceService — the wheat flag of a cargo (FR-19, PROJ-0021/04)', () => {
+  let db: NodeDb;
+  let ref: ReferenceService;
+
+  beforeEach(async () => {
+    db = await openTestDb();
+    ref = new ReferenceService(db);
+  });
+
+  afterEach(() => db.close());
+
+  it('is set when the cargo is created and changed with a reason; the name alone decides nothing', async () => {
+    const wheat = await ref.createCargo({ name: 'ПШЕНИЦА', is_wheat: true });
+    const sfm = await ref.createCargo({ name: 'WHEAT BRAN PELLETS' });
+    expect([wheat.is_wheat, sfm.is_wheat]).toEqual([1, 0]);
+
+    const edited = await ref.updateCargo(sfm.id, { is_wheat: true }, { reason: 'это пшеница' });
+    expect(edited.is_wheat).toBe(1);
+    const [row] = await db.select<{ reason: string; new_value: string }>(
+      `SELECT reason, new_value FROM audit_log WHERE entity_type = 'cargoes' AND entity_id = ? AND action = 'update'`,
+      [sfm.id],
+    );
+    expect(row!.reason).toBe('это пшеница');
+    expect(JSON.parse(row!.new_value).is_wheat).toBe(1);
+  });
+});

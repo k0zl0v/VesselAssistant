@@ -84,7 +84,8 @@ function withValue(text: string, value: ReactNode): ReactNode {
   );
 }
 
-const isWheat = (c: Cargo | undefined): boolean => !!c && c.name.toLowerCase().includes('wheat');
+/** FR-19: the reference flag decides (0012), not the name — «ПШЕНИЦА» is wheat too. */
+const isWheat = (c: Cargo | undefined): boolean => c?.is_wheat === 1;
 
 interface Props {
   voyage_id: string;

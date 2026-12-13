@@ -61,6 +61,17 @@ function TextField({
   );
 }
 
+/** FR-19: the cargo is wheat — each of its lots carries a protein grade (0012, not guessed from the name). */
+export function WheatFlag({ checked, onChange, testId }: { checked: boolean; onChange: (v: boolean) => void; testId: string }) {
+  const t = useT();
+  return (
+    <label className="checkbox-row refs-field-gap">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} data-testid={testId} />
+      <span>{t('refs.cargo.is_wheat')}</span>
+    </label>
+  );
+}
+
 interface EditProps<T> {
   item: T;
   onClose: () => void;
@@ -244,6 +255,7 @@ export function EditCargoDialog({ item, onClose, onSaved }: EditProps<Cargo>) {
   const id = useId();
   const [name, setName] = useState(item.name);
   const [protein, setProtein] = useState<number | null>(item.default_protein);
+  const [wheat, setWheat] = useState(item.is_wheat === 1);
   const [reason, setReason] = useState('');
   return (
     <FormDialog
@@ -254,7 +266,7 @@ export function EditCargoDialog({ item, onClose, onSaved }: EditProps<Cargo>) {
         !name.trim() ? t('refs.cargoes.error.name') : !reason.trim() ? t('error.correction.reason_required') : null
       }
       submit={async () => {
-        await new ReferenceService(await getDb()).updateCargo(item.id, { name, default_protein: protein }, { reason });
+        await new ReferenceService(await getDb()).updateCargo(item.id, { name, default_protein: protein, is_wheat: wheat }, { reason });
         await onSaved();
       }}
     >
@@ -278,6 +290,7 @@ export function EditCargoDialog({ item, onClose, onSaved }: EditProps<Cargo>) {
             ))}
           </div>
         </div>
+        <WheatFlag checked={wheat} onChange={setWheat} testId="refs-ec-wheat" />
         <ReasonField value={reason} onChange={setReason} testId="refs-ec-reason" />
       </div>
     </FormDialog>

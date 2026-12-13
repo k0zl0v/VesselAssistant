@@ -23,8 +23,9 @@ vi.mock('../../shell/VoyageContext', () => ({ useVoyage: () => env.ctx }));
 async function seedS2(db: NodeDb) {
   const vesselId = crypto.randomUUID();
   await db.execute(`INSERT INTO vessels (id, name) VALUES (?, 'TIGHT BARGE')`, [vesselId]);
-  for (const name of ['SFM', 'WHEAT']) {
-    await db.execute(`INSERT INTO cargoes (id, name) VALUES (?, ?)`, [crypto.randomUUID(), name]);
+  // The wheat flag lives in the reference data (0012): ПШЕНИЦА is wheat, «SFM WHEATLESS» is not.
+  for (const [name, wheat] of [['SFM', 0], ['WHEAT', 1], ['ПШЕНИЦА', 1], ['SFM WHEATLESS', 0]] as const) {
+    await db.execute(`INSERT INTO cargoes (id, name, is_wheat) VALUES (?, ?, ?)`, [crypto.randomUUID(), name, wheat]);
   }
   const holdIds: string[] = [];
   for (const holdNo of [1, 2]) {
@@ -216,6 +217,15 @@ describe('AddLotDialog', () => {
     expect(await db.select(`SELECT protein_percent FROM cargo_lots WHERE source_vessel = 'D'`)).toEqual([
       { protein_percent: 12.5 },
     ]);
+  });
+
+  it('H-34: protein is asked by the cargo flag, not by the name — ПШЕНИЦА gets it, «SFM WHEATLESS» does not', async () => {
+    await mount(seed.holdIds[1]);
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId('lot-cargo-ПШЕНИЦА'));
+    expect(within(screen.getByTestId('lot-protein')).getAllByRole('button')).toHaveLength(4);
+    await user.click(screen.getByTestId('lot-cargo-SFM WHEATLESS'));
+    expect(screen.queryByTestId('lot-protein')).toBeNull();
   });
 
   it('SF ≤ 0 → message under the SF field, no capacity figure, the service is not called', async () => {

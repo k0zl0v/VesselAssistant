@@ -12,7 +12,7 @@ import { formatK, MODE_META, today } from '../cranes/modes';
 import { cargoColor } from '../ui/cargo';
 import type { IconName } from '../ui/Icon';
 import { EmptyState } from '../ui/states';
-import { EditButton, EditCargoDialog, EditCraneDialog } from './EditDialogs';
+import { EditButton, EditCargoDialog, EditCraneDialog, WheatFlag } from './EditDialogs';
 import { FormDialog } from './FormDialog';
 
 /** Card with a title, a «+ Add» button and either the table or the empty state. */
@@ -120,6 +120,7 @@ function NewCargoDialog({ onClose, onCreated }: { onClose: () => void; onCreated
   const t = useT();
   const [name, setName] = useState('');
   const [protein, setProtein] = useState<number | null>(null);
+  const [wheat, setWheat] = useState(false);
   return (
     <FormDialog
       title={t('refs.cargoes.dialog.title')}
@@ -127,7 +128,7 @@ function NewCargoDialog({ onClose, onCreated }: { onClose: () => void; onCreated
       testId="refs-cargo-dialog"
       validate={() => (name.trim() ? null : t('refs.cargoes.error.name'))}
       submit={async () => {
-        await new ReferenceService(await getDb()).createCargo({ name: name.trim(), default_protein: protein });
+        await new ReferenceService(await getDb()).createCargo({ name: name.trim(), default_protein: protein, is_wheat: wheat });
         await onCreated();
       }}
     >
@@ -151,6 +152,7 @@ function NewCargoDialog({ onClose, onCreated }: { onClose: () => void; onCreated
           ))}
         </div>
       </div>
+      <WheatFlag checked={wheat} onChange={setWheat} testId="refs-nc-wheat" />
     </FormDialog>
   );
 }
