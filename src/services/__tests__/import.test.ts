@@ -4,9 +4,11 @@ import ExcelJS from 'exceljs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CalculationService } from '../CalculationService';
 import { isAppError } from '../errors';
-import { ImportService } from '../ImportService';
+import { IMPORT_SOURCE_UNKNOWN, ImportService } from '../ImportService';
 import {
   KAVKAZ_IV_HOLDS,
+  KAVKAZ_IV_LOTS,
+  KAVKAZ_IV_ON_BOARD_BY_SOURCE,
   KAVKAZ_IV_TOTALS,
   KAVKAZ_IV_VESSEL_NAME,
 } from '../../fixtures/kavkaz-iv';
@@ -301,5 +303,145 @@ describe('ImportService — Appendix C load plan xlsx', () => {
         expect(await db.select(`SELECT id FROM ${table}`), table).toEqual([]);
       }
     });
+  });
+});
+
+describe('ImportService — lots by source vessel, one atomic write (P1-6)', () => {
+  let db: NodeDb;
+  afterEach(() => db.close());
+
+  /** The committed fixture after `edit` on its load-plan sheet. */
+  async function fixtureEdited(edit: (ws: ExcelJS.Worksheet) => void): Promise<Uint8Array> {
+    const wb = new ExcelJS.Workbook();
+    const src = readFixture();
+    await wb.xlsx.load(src.buffer.slice(src.byteOffset, src.byteOffset + src.byteLength) as ArrayBuffer);
+    edit(wb.getWorksheet(KAVKAZ_IV_VESSEL_NAME)!);
+    return new Uint8Array((await wb.xlsx.writeBuffer()) as ArrayBuffer);
+  }
+
+  const count = async (table: string) => (await db.select<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`))[0]!.n;
+
+  it('parseLoadPlan reads the lots of rows 22–23: source vessel, tons and cell, bottom layer first', async () => {
+    db = await openTestDb();
+    const parsed = await new ImportService(db, NOOP_AUTO_BACKUP).parseLoadPlan(readFixture());
+    for (const h of parsed.holds) {
+      expect(h.lots.map(({ source_vessel, tons }) => ({ source_vessel, tons })), `hold ${h.hold_no}`).toEqual(KAVKAZ_IV_LOTS[h.hold_no]);
+    }
+    expect(parsed.holds.find((h) => h.hold_no === 1)!.lots.map((l) => l.cell)).toEqual(['K22', 'K23']);
+  });
+
+  it('S-12: the lots keep their source vessels; LIFO leaves ALISA V 6185.540, VLADIMIR 10860.415, YEKATERINA 6638.000 on board', async () => {
+    db = await openTestDb();
+    const importer = new ImportService(db, NOOP_AUTO_BACKUP);
+    const { voyage_id } = await importer.applyImport(await importer.parseLoadPlan(readFixture()));
+
+    expect(await db.select(`SELECT DISTINCT source_vessel FROM cargo_lots ORDER BY 1`)).toEqual([
+      { source_vessel: 'ALISA V' }, { source_vessel: 'VLADIMIR' }, { source_vessel: 'YEKATERINA' },
+    ]);
+    const onBoard = await db.select<{ source_vessel: string; tons: number }>(
+      `SELECT source_vessel, SUM(remaining_tons) AS tons FROM cargo_layers WHERE voyage_id = ? GROUP BY source_vessel ORDER BY 1`,
+      [voyage_id],
+    );
+    expect(Object.fromEntries(onBoard.map((r) => [r.source_vessel, Math.round(r.tons * 1000) / 1000]))).toEqual(KAVKAZ_IV_ON_BOARD_BY_SOURCE);
+    expect(
+      await db.select(
+        `SELECT h.hold_no, a.source_vessel, a.discharged_tons FROM discharge_allocations a JOIN holds h ON h.id = a.hold_id ORDER BY h.hold_no`,
+      ),
+    ).toEqual([
+      { hold_no: 3, source_vessel: 'VLADIMIR', discharged_tons: 1177 },
+      { hold_no: 5, source_vessel: 'VLADIMIR', discharged_tons: 824 },
+    ]);
+    const { totals } = await new CalculationService(db).calculate(voyage_id);
+    expect(totals.on_board).toBeCloseTo(KAVKAZ_IV_TOTALS.on_board, 3);
+    expect(totals.total_empty_98).toBeCloseTo(KAVKAZ_IV_TOTALS.total_empty_98, 3);
+  });
+
+  it('the whole import — reference rows, voyage, lots, layers, discharges — is one executeBatch', async () => {
+    db = await openTestDb();
+    const importer = new ImportService(db, NOOP_AUTO_BACKUP);
+    const parsed = await importer.parseLoadPlan(readFixture());
+    const batch = vi.spyOn(db, 'executeBatch');
+    await importer.applyImport(parsed);
+    expect(batch).toHaveBeenCalledOnce();
+  });
+
+  it('a hold loaded over 98 % is imported as the file states and reported, not cut off in the middle', async () => {
+    db = await openTestDb();
+    const importer = new ImportService(db, NOOP_AUTO_BACKUP);
+    // Hold 1: 4082 t of SFM (SF 1.44) into 5000 m³ → 98 % capacity 3402.778 t, overshoot 679.222 t.
+    const parsed = await importer.parseLoadPlan(await fixtureEdited((ws) => { ws.getCell('Q4').value = 5000; }));
+
+    const result = await importer.applyImport(parsed);
+
+    expect(result.rejected).toEqual([]);
+    expect(result.warnings).toHaveLength(1);
+    const [w] = result.warnings;
+    expect([w!.sheet, w!.cell, w!.hold_no]).toEqual([KAVKAZ_IV_VESSEL_NAME, 'K25', 1]);
+    expect(isAppError(w!.error) && [w!.error.code, w!.error.params]).toEqual(['import.overloaded', { hold_no: 1, overshoot_tons: 679.222 }]);
+    expect(await count('cargo_lots')).toBe(10);
+    const { totals } = await new CalculationService(db).calculate(result.voyage_id);
+    expect(totals.on_board).toBeCloseTo(KAVKAZ_IV_TOTALS.on_board, 3);
+  });
+
+  it('a hold that discharged more than it loaded is rejected whole; the rest imports', async () => {
+    db = await openTestDb();
+    const importer = new ImportService(db, NOOP_AUTO_BACKUP);
+    const parsed = await importer.parseLoadPlan(await fixtureEdited((ws) => { ws.getCell('G26').value = 4500; }));
+
+    const result = await importer.applyImport(parsed);
+
+    expect(result.rejected.map((r) => [r.cell, r.hold_no, isAppError(r.error) && r.error.code])).toEqual([['G26', 3, 'ogv.insufficient_cargo']]);
+    expect(isAppError(result.rejected[0]!.error) && result.rejected[0]!.error.params).toEqual({ hold_no: 3, short_tons: 498 });
+    expect(await db.select(`SELECT DISTINCT h.hold_no FROM cargo_lots l JOIN holds h ON h.id = l.hold_id ORDER BY 1`)).toEqual([
+      { hold_no: 1 }, { hold_no: 2 }, { hold_no: 4 }, { hold_no: 5 },
+    ]);
+  });
+
+  it('lot rows that do not add up to Loaded reject the hold and name the cell', async () => {
+    db = await openTestDb();
+    const importer = new ImportService(db, NOOP_AUTO_BACKUP);
+    const parsed = await importer.parseLoadPlan(await fixtureEdited((ws) => { ws.getCell('I23').value = 3800; }));
+
+    const result = await importer.applyImport(parsed);
+
+    expect(result.rejected).toHaveLength(1);
+    const [r] = result.rejected;
+    expect([r!.cell, r!.hold_no]).toEqual(['I25', 2]);
+    expect(isAppError(r!.error) && [r!.error.code, r!.error.params]).toEqual([
+      'import.lots_mismatch', { hold_no: 2, lots_tons: 7069, loaded_tons: 7073 },
+    ]);
+  });
+
+  it('a hold without lot rows imports as one lot of unknown origin and says so', async () => {
+    db = await openTestDb();
+    const importer = new ImportService(db, NOOP_AUTO_BACKUP);
+    const parsed = await importer.parseLoadPlan(await fixtureEdited((ws) => {
+      for (const a of ['J22', 'K22', 'J23', 'K23']) ws.getCell(a).value = null;
+    }));
+
+    const result = await importer.applyImport(parsed);
+
+    expect(result.rejected).toEqual([]);
+    expect(result.warnings.map((w) => [w.cell, w.hold_no, isAppError(w.error) && w.error.code])).toEqual([['K25', 1, 'import.source_unknown']]);
+    const hold1 = await db.select(
+      `SELECT l.source_vessel, l.loaded_tons FROM cargo_lots l JOIN holds h ON h.id = l.hold_id WHERE h.hold_no = 1`,
+    );
+    expect(hold1).toEqual([{ source_vessel: IMPORT_SOURCE_UNKNOWN, loaded_tons: 4082 }]);
+  });
+
+  it('a failing statement anywhere in the batch leaves no voyage, lot, layer, operation or reference row', async () => {
+    db = await openTestDb();
+    const importer = new ImportService(db, NOOP_AUTO_BACKUP);
+    const parsed = await importer.parseLoadPlan(readFixture());
+    const realExecuteBatch = db.executeBatch.bind(db);
+    vi.spyOn(db, 'executeBatch').mockImplementationOnce(async (b) =>
+      realExecuteBatch(b.map((stmt, i) => (i === b.length - 1 ? { ...stmt, expectRowsAffected: 999 } : stmt))),
+    );
+
+    await expect(importer.applyImport(parsed)).rejects.toMatchObject({ code: 'batch.stale' });
+
+    for (const table of ['vessels', 'holds', 'cargoes', 'ports', 'voyages', 'cargo_lots', 'cargo_layers', 'operations', 'discharge_allocations']) {
+      expect(await count(table), table).toBe(0);
+    }
   });
 });

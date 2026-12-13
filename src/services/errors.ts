@@ -12,7 +12,10 @@ export type AppErrorCode =
   | 'ogv.not_found'
   | 'ogv.hold_not_found'
   | 'ogv.already_exists'
-  | 'export.too_many_rows';
+  | 'export.too_many_rows'
+  | 'import.lots_mismatch'
+  | 'import.overloaded'
+  | 'import.source_unknown';
 
 /** Service-layer error with a stable code; the UI renders it via i18n, never via `message`. */
 export class AppError extends Error {

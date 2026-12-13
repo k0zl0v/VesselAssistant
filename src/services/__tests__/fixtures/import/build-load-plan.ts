@@ -1,13 +1,17 @@
 import ExcelJS from 'exceljs';
-import { KAVKAZ_IV_HOLDS, KAVKAZ_IV_VESSEL_NAME } from '../../../../fixtures/kavkaz-iv';
+import { KAVKAZ_IV_HOLDS, KAVKAZ_IV_LOTS, KAVKAZ_IV_VESSEL_NAME } from '../../../../fixtures/kavkaz-iv';
 
 /** Bottom-table columns per hold, as in the original sheet (holds 5..1 left to right). */
 const BOTTOM_COLUMN_BY_HOLD: Readonly<Record<number, string>> = { 1: 'K', 2: 'I', 3: 'G', 4: 'E', 5: 'C' };
+/** The source vessel of a lot stands left of its tonnage: B|C … J|K. */
+const NAME_COLUMN_BY_HOLD: Readonly<Record<number, string>> = { 1: 'J', 2: 'H', 3: 'F', 4: 'D', 5: 'B' };
+/** First lot row; the original keeps its lots in rows 22–23 under empty rows 14–21. */
+const FIRST_LOT_ROW = 22;
 
 /**
  * Rebuilds the Load St Plan workbook layout that ImportService.parseLoadPlan reads
  * (see the layout comment in src/services/ImportService.ts) from the Appendix C
- * values in src/fixtures/kavkaz-iv.ts. Plain values only — no formula cells.
+ * values in src/fixtures/kavkaz-iv.ts, the lots of rows 22–23 included. Plain values only — no formula cells.
  * `appendix-c-load-plan.xlsx` is this workbook written by scripts/generate-import-fixture.ts.
  *
  * `formulas: true` builds the variant the operators' file really has: the hold volume (Q),
@@ -41,7 +45,11 @@ export function buildLoadPlanWorkbook(opts: { formulas?: boolean } = {}): ExcelJ
     const col = BOTTOM_COLUMN_BY_HOLD[h.hold_no];
     if (!col) throw new Error(`no bottom-table column for hold ${h.hold_no}`);
     ws.getCell(`R${row}`).value = computed(`${col}27`, h.expected.remain_tons);
-    ws.getCell(`${col}25`).value = computed(`SUM(${col}12:${col}24)`, h.loaded_tons);
+    (KAVKAZ_IV_LOTS[h.hold_no] ?? []).forEach((lot, j) => {
+      ws.getCell(`${NAME_COLUMN_BY_HOLD[h.hold_no]}${FIRST_LOT_ROW + j}`).value = lot.source_vessel;
+      ws.getCell(`${col}${FIRST_LOT_ROW + j}`).value = lot.tons;
+    });
+    ws.getCell(`${col}25`).value = computed(`SUM(${col}14:${col}23)`, h.loaded_tons);
     ws.getCell(`${col}26`).value = computed(`SUM(OGV!F2:F99)`, h.discharged_tons);
     ws.getCell(`${col}27`).value = computed(`${col}25-${col}26`, h.expected.remain_tons);
   });

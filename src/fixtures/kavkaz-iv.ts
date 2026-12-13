@@ -119,3 +119,23 @@ export const KAVKAZ_IV_TOTALS = {
   total_empty_100: 16689.390454957404,
   total_empty_98: 15881.923545858255,
 } as const;
+
+/**
+ * The lots per hold from rows 22–23 of the same sheet (docs/ui/excel-reference.md §4):
+ * row 22 the lower layer, row 23 the upper one; the source vessel name stands in the column
+ * left of the hold's tonnage column. Their sum per hold is `loaded_tons` of KAVKAZ_IV_HOLDS.
+ */
+export const KAVKAZ_IV_LOTS: Readonly<Record<number, readonly { source_vessel: string; tons: number }[]>> = {
+  1: [{ source_vessel: 'ALISA V', tons: 2160 }, { source_vessel: 'VLADIMIR', tons: 1922 }],
+  2: [{ source_vessel: 'VLADIMIR', tons: 3269 }, { source_vessel: 'YEKATERINA', tons: 3804 }],
+  3: [{ source_vessel: 'ALISA V', tons: 2290 }, { source_vessel: 'VLADIMIR', tons: 1712 }],
+  4: [{ source_vessel: 'VLADIMIR', tons: 3531 }, { source_vessel: 'YEKATERINA', tons: 2834 }],
+  5: [{ source_vessel: 'ALISA V', tons: 1735.54 }, { source_vessel: 'VLADIMIR', tons: 2427.415 }],
+};
+
+/** On board by source vessel after the LIFO discharges of 1177 t (hold 3) and 824 t (hold 5). */
+export const KAVKAZ_IV_ON_BOARD_BY_SOURCE: Readonly<Record<string, number>> = {
+  'ALISA V': 6185.54,
+  VLADIMIR: 10860.415,
+  YEKATERINA: 6638,
+};

@@ -43,6 +43,9 @@ export const ru: Dict = {
   'error.ogv.hold_not_found': 'Трюм океанского судна не найден.',
   'error.ogv.already_exists': 'У рейса уже есть океанское судно.',
   'error.export.too_many_rows': 'В журнале аудита {rows} строк, а лист Excel вмещает не больше {max}. Экспорт не выполнен.',
+  'error.import.lots_mismatch': 'Партии трюма {hold_no} в сумме дают {lots_tons} т, а в строке Loaded {loaded_tons} т.',
+  'error.import.overloaded': 'Трюм {hold_no} загружен на {overshoot_tons} т сверх 98 % вместимости; импортирован как в файле.',
+  'error.import.source_unknown': 'В файле нет партий трюма {hold_no}; импортирован одной партией без судна-источника.',
   'error.unexpected': 'Непредвиденная ошибка. Подробности записаны в журнал.',
 
   // Voyage page
@@ -151,6 +154,7 @@ export const ru: Dict = {
   'import.preview.apply': 'Применить',
   'import.preview.cancel': 'Отмена',
   'import.rejected_row': 'Лист {sheet}, ячейка {cell} (трюм {hold_no}) не импортирована: {reason}',
+  'import.warning_row': 'Лист {sheet}, ячейка {cell} (трюм {hold_no}): {reason}',
 
   // Audit log
   'audit.entity_all': 'Все',

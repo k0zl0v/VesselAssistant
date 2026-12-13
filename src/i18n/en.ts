@@ -40,6 +40,9 @@ export const en = {
   'error.ogv.hold_not_found': 'Hold of the ocean-going vessel not found.',
   'error.ogv.already_exists': 'This voyage already has an ocean-going vessel.',
   'error.export.too_many_rows': 'The audit log has {rows} rows; one Excel sheet holds at most {max}. Nothing was exported.',
+  'error.import.lots_mismatch': 'The lots of hold {hold_no} add up to {lots_tons} t, but Loaded is {loaded_tons} t.',
+  'error.import.overloaded': 'Hold {hold_no} is loaded {overshoot_tons} t over 98 % of its capacity; imported as the file states.',
+  'error.import.source_unknown': 'The file lists no lots for hold {hold_no}; imported as one lot of unknown origin.',
   'error.unexpected': 'Unexpected error. Details have been written to the log.',
 
   // Voyage page
@@ -148,6 +151,7 @@ export const en = {
   'import.preview.apply': 'Apply',
   'import.preview.cancel': 'Cancel',
   'import.rejected_row': 'Sheet {sheet}, cell {cell} (hold {hold_no}) was not imported: {reason}',
+  'import.warning_row': 'Sheet {sheet}, cell {cell} (hold {hold_no}): {reason}',
 
   // Audit log
   'audit.entity_all': 'All',

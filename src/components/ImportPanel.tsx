@@ -27,6 +27,7 @@ interface Applied {
   voyage_id: string;
   voyage_no: string;
   rejected: ImportRowError[];
+  warnings: ImportRowError[];
 }
 
 /** Mirrors the FR-19 filter in `ImportService.applyImport`, so the preview warns before Apply. */
@@ -99,8 +100,8 @@ export function ImportPanel() {
     setBusy('apply');
     setFailure(null);
     try {
-      const { voyage_id, rejected } = await (await importer()).applyImport(parsed);
-      setApplied({ voyage_id, voyage_no: parsed.voyage_no ?? '', rejected });
+      const { voyage_id, rejected, warnings } = await (await importer()).applyImport(parsed);
+      setApplied({ voyage_id, voyage_no: parsed.voyage_no ?? '', rejected, warnings });
       reset();
       await reload(voyage_id);
     } catch (e) {
@@ -110,8 +111,7 @@ export function ImportPanel() {
         hint: t('tools.import.error.apply_hint'),
         details: technical(e),
       });
-      // Phase 2 failures leave an open voyage behind; the rail must list it.
-      await reload();
+      // applyImport is one batch: a failure writes nothing, the rail stays as it was.
     } finally {
       setBusy(null);
     }
@@ -170,6 +170,19 @@ export function ImportPanel() {
                     cell: r.cell,
                     hold_no: r.hold_no,
                     reason: describeError(r.error),
+                  })}
+                </span>
+              </div>
+            ))}
+            {applied.warnings.map((w) => (
+              <div className="banner banner-warning tools-banner" key={`w-${w.sheet}-${w.cell}-${w.hold_no}-${w.error.code}`} data-testid="import-warning">
+                <Icon name="warning" size={14} />
+                <span>
+                  {t('import.warning_row', {
+                    sheet: w.sheet,
+                    cell: w.cell,
+                    hold_no: w.hold_no,
+                    reason: describeError(w.error),
                   })}
                 </span>
               </div>

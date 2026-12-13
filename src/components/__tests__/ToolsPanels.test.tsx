@@ -196,8 +196,8 @@ describe('ImportPanel', () => {
     loading_port: 'NOVO',
     discharging_port: null,
     holds: [
-      { hold_no: 1, volume_m3: 10340.5, sf: 1.44, cargo_name: 'SFM', loaded_tons: 4082, discharged_tons: 0, protein_percent: null, protein_cell: 'N4' },
-      { hold_no: 2, volume_m3: 11187.3, sf: 1.226, cargo_name: 'WHEAT', loaded_tons: 7073, discharged_tons: 0, protein_percent: 12.0, protein_cell: 'N5' },
+      { hold_no: 1, volume_m3: 10340.5, sf: 1.44, cargo_name: 'SFM', loaded_tons: 4082, discharged_tons: 0, protein_percent: null, protein_cell: 'N4', lots: [] },
+      { hold_no: 2, volume_m3: 11187.3, sf: 1.226, cargo_name: 'WHEAT', loaded_tons: 7073, discharged_tons: 0, protein_percent: 12.0, protein_cell: 'N5', lots: [] },
     ],
   };
 
@@ -208,6 +208,7 @@ describe('ImportPanel', () => {
     h.apply.mockResolvedValue({
       voyage_id: 'v-1',
       rejected: [{ sheet: 'PLAN', cell: 'N5', hold_no: 2, error: new AppError('protein.invalid', { value: 12 }) }],
+      warnings: [{ sheet: 'PLAN', cell: 'K25', hold_no: 1, error: new AppError('import.source_unknown', { hold_no: 1 }) }],
     });
     const user = userEvent.setup();
     render(<ImportPanel />);
@@ -230,6 +231,14 @@ describe('ImportPanel', () => {
         .replace('{cell}', 'N5')
         .replace('{hold_no}', '2')
         .replace('{reason}', ru['error.protein.invalid'].replace('{value}', '12')),
+    );
+    // P1-6: a hold imported without lot rows says so instead of passing silently.
+    expect(screen.getByTestId('import-warning')).toHaveTextContent(
+      ru['import.warning_row']
+        .replace('{sheet}', 'PLAN')
+        .replace('{cell}', 'K25')
+        .replace('{hold_no}', '1')
+        .replace('{reason}', ru['error.import.source_unknown'].replace('{hold_no}', '1')),
     );
     await user.click(screen.getByTestId('import-open-voyage'));
     expect(h.navigate).toHaveBeenCalledWith('load-plan');
