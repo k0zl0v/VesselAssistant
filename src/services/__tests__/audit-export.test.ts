@@ -7,11 +7,10 @@ import { DocumentEngine } from '../DocumentEngine';
 import { AppError } from '../errors';
 import { OgvService } from '../OgvService';
 import { ReferenceService } from '../ReferenceService';
-import { SessionService } from '../SessionService';
 import { SofService } from '../SofService';
 import { VoyageService } from '../VoyageService';
 import { seedKavkazDemo } from '../../seedDemo';
-import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData, TEST_SESSION } from './helpers';
+import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData, signInVerified, TEST_SESSION } from './helpers';
 import type { NodeDb } from '../db-node';
 
 async function loadXlsx(bytes: Uint8Array): Promise<ExcelJS.Workbook> {
@@ -89,7 +88,7 @@ describe('FR-10 — voyage audit log export', () => {
 
     await sof.create({ voyage_id: voyageA, event_date: '2026-05-01', category: 'nor_tendered', description: 'NOR tendered' });
     await voyages.close(voyageA);
-    await new SessionService(db).start({ operator_name: 'chief-mate', operator_role: 'supervisor' });
+    await signInVerified(db, { operator_name: 'chief-mate', operator_role: 'supervisor' });
     await sof.create(
       { voyage_id: voyageA, event_date: '2026-05-02', category: 'berthed', description: 'Berthed late' },
       { closed_voyage_reason: 'late NOR correction' },

@@ -14,9 +14,8 @@ import { CargoLotService } from '../CargoLotService';
 import { isAppError } from '../errors';
 import { OgvService } from '../OgvService';
 import { ReferenceService } from '../ReferenceService';
-import { SessionService } from '../SessionService';
 import { VoyageService } from '../VoyageService';
-import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData } from './helpers';
+import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData, signInVerified } from './helpers';
 import type { NodeDb } from '../db-node';
 
 /** excel-reference §2: the 01.05 shift of the real working file. */
@@ -134,7 +133,7 @@ describe('CraneShiftService', () => {
     const err = await svc.recordShift({ voyage_id: voyageId, shift_date: '2026-05-01', entries }).catch((e: unknown) => e);
     expect(isAppError(err) && err.code).toBe('voyage.closed');
 
-    await new SessionService(db).start({ operator_name: 'chief-mate', operator_role: 'supervisor' });
+    await signInVerified(db, { operator_name: 'chief-mate', operator_role: 'supervisor' });
     await svc.recordShift({ voyage_id: voyageId, shift_date: '2026-05-01', entries }, { closed_voyage_reason: 'late scale ticket' });
     const [audit] = await db.select<{ reason: string }>(
       `SELECT reason FROM audit_log WHERE entity_type = 'crane_shift_records' AND action = 'insert'`,

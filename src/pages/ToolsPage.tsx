@@ -1,6 +1,7 @@
 import { BackupPanel } from '../components/BackupPanel';
 import { ImportPanel } from '../components/ImportPanel';
 import { ProjectFilePanel } from '../components/ProjectFilePanel';
+import { RolePinsPanel } from '../components/RolePinsPanel';
 import { useT } from '../i18n';
 import { PageHeader } from '../shell/PageHeader';
 import '../styles/tools.css';
@@ -15,6 +16,7 @@ export function ToolsPage() {
           <BackupPanel />
           <ProjectFilePanel />
           <ImportPanel />
+          <RolePinsPanel />
         </div>
       </div>
     </>

@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AppError } from '../errors';
-import { SessionService } from '../SessionService';
 import { SofService } from '../SofService';
 import { VoyageService } from '../VoyageService';
-import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData } from './helpers';
+import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData, signInVerified } from './helpers';
 import type { NodeDb } from '../db-node';
 
 describe('SofService — integration', () => {
@@ -168,7 +167,7 @@ describe('SofService — integration', () => {
     });
 
     it('supervisor with a reason changes time_to; audit keeps old/new/user/role/reason', async () => {
-      await new SessionService(db).start({ operator_name: 'Olga Supervisor', operator_role: 'supervisor' });
+      await signInVerified(db, { operator_name: 'Olga Supervisor', operator_role: 'supervisor' });
 
       await sof.update(lateEventId, { time_to: '03:30' }, { closed_voyage_reason: 'clock drift on the log' });
 
@@ -192,7 +191,7 @@ describe('SofService — integration', () => {
     });
 
     it('supervisor without a reason → voyage.closed_reason_required, event keeps 04:00', async () => {
-      await new SessionService(db).start({ operator_name: 'Olga Supervisor', operator_role: 'supervisor' });
+      await signInVerified(db, { operator_name: 'Olga Supervisor', operator_role: 'supervisor' });
 
       await expect(sof.update(lateEventId, { time_to: '03:30' })).rejects.toMatchObject({
         code: 'voyage.closed_reason_required',

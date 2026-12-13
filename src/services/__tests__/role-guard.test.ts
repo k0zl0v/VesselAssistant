@@ -15,13 +15,13 @@ import { OgvVesselService } from '../OgvVesselService';
 import { OperationService } from '../OperationService';
 import { PortService } from '../PortService';
 import { ReferenceService } from '../ReferenceService';
-import { SessionService, type OperatorRole } from '../SessionService';
+import type { OperatorRole } from '../SessionService';
 import { SofEventTypeService } from '../SofEventTypeService';
 import { SofService } from '../SofService';
 import { SofTimeSheetService } from '../SofTimeSheetService';
 import { VoyageService } from '../VoyageService';
 import type { NodeDb } from '../db-node';
-import { NOOP_AUTO_BACKUP, openTestDb } from './helpers';
+import { NOOP_AUTO_BACKUP, openTestDb, signInVerified } from './helpers';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const IMPORT_FIXTURE = resolve(here, 'fixtures/import/appendix-c-load-plan.xlsx');
@@ -163,7 +163,7 @@ describe('read-only role (NFR-10): a viewer changes nothing through the service 
   const one = async (sql: string, params: string[] = []): Promise<string> =>
     (await db.select<{ id: string }>(sql, params))[0]!.id;
 
-  const signIn = (role: OperatorRole) => new SessionService(db).start({ operator_name: 'Гость', operator_role: role });
+  const signIn = (role: OperatorRole) => signInVerified(db, { operator_name: 'Гость', operator_role: role });
 
   beforeEach(async () => {
     db = await openTestDb();

@@ -22,14 +22,14 @@ describe('SessionService', () => {
   });
 
   it('start() → current() round-trips operator name and role', async () => {
-    const started = await sessions.start({ operator_name: 'Ivan Petrov', operator_role: 'supervisor' });
-    expect(started).toMatchObject({ operator_name: 'Ivan Petrov', operator_role: 'supervisor' });
+    const started = await sessions.start({ operator_name: 'Ivan Petrov', operator_role: 'operator' });
+    expect(started).toMatchObject({ operator_name: 'Ivan Petrov', operator_role: 'operator' });
     expect(started.started_at).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
     expect(await sessions.current()).toEqual(started);
   });
 
   it('a repeated start() replaces the single row and clears override_reason', async () => {
-    await sessions.start({ operator_name: 'Ivan Petrov', operator_role: 'supervisor' });
+    await sessions.start({ operator_name: 'Ivan Petrov', operator_role: 'viewer' });
     await db.execute(`UPDATE app_session SET override_reason = 'late SOF fix' WHERE id = 1`);
 
     await sessions.start({ operator_name: 'Anna Sidorova', operator_role: 'operator' });

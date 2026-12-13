@@ -51,18 +51,71 @@ describe('SessionGate (FR-10: name and role at every launch)', () => {
     expect(onStarted).not.toHaveBeenCalled();
   });
 
-  it('name + role → app_session row written, children rendered, onStarted called once', async () => {
+  it('name + role → app_session row written, children rendered, onStarted called once; operator and viewer have no PIN field', async () => {
     const user = userEvent.setup();
     const { onStarted } = mount();
     await user.type(await screen.findByLabelText(en['session.name']), 'Ivan Petrov');
-    await user.selectOptions(screen.getByLabelText(en['session.role']), en['session.role.supervisor']);
+    await user.selectOptions(screen.getByLabelText(en['session.role']), en['session.role.viewer']);
+    expect(screen.queryByLabelText(en['session.pin'])).toBeNull();
     await user.click(screen.getByRole('button', { name: en['session.start'] }));
 
     expect(await screen.findByText('APP CONTENT')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: en['session.title'] })).toBeNull();
-    expect(await sessionRows()).toEqual([{ operator_name: 'Ivan Petrov', operator_role: 'supervisor' }]);
+    expect(await sessionRows()).toEqual([{ operator_name: 'Ivan Petrov', operator_role: 'viewer' }]);
     expect(onStarted).toHaveBeenCalledOnce();
-    expect(onStarted.mock.calls[0]![0]).toMatchObject({ operator_name: 'Ivan Petrov', operator_role: 'supervisor' });
+    expect(onStarted.mock.calls[0]![0]).toMatchObject({ operator_name: 'Ivan Petrov', operator_role: 'viewer' });
+  });
+
+  it('ADR-0012: a supervisor without a PIN set by the administrator is not let in', async () => {
+    const user = userEvent.setup();
+    const { onStarted } = mount();
+    await user.type(await screen.findByLabelText(en['session.name']), 'Ivan Petrov');
+    await user.selectOptions(screen.getByLabelText(en['session.role']), en['session.role.supervisor']);
+    expect(screen.getByTestId('session-pin-hint')).toHaveTextContent(en['session.pin_hint']);
+    await user.type(screen.getByLabelText(en['session.pin']), '1234');
+    await user.click(screen.getByRole('button', { name: en['session.start'] }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No PIN is set for Ivan Petrov in this role.');
+    expect(screen.queryByText('APP CONTENT')).toBeNull();
+    expect(await sessionRows()).toEqual([]);
+    expect(onStarted).not.toHaveBeenCalled();
+  });
+
+  it('ADR-0012: the first administrator sets the PIN twice; afterwards only the right PIN lets the administrator in', async () => {
+    const user = userEvent.setup();
+    const first = mount();
+    await user.type(await screen.findByLabelText(en['session.name']), 'Капитан');
+    await user.selectOptions(screen.getByLabelText(en['session.role']), en['session.role.admin']);
+    expect(screen.getByTestId('session-pin-hint')).toHaveTextContent(en['session.pin_first_admin']);
+    await user.type(screen.getByLabelText(en['session.pin']), '4826');
+    await user.type(screen.getByLabelText(en['session.pin_confirm']), '4827');
+    await user.click(screen.getByRole('button', { name: en['session.start'] }));
+    expect(screen.getByRole('alert')).toHaveTextContent(en['session.pin_mismatch']);
+    expect(await db.select(`SELECT * FROM role_pins`)).toEqual([]);
+
+    await user.clear(screen.getByLabelText(en['session.pin_confirm']));
+    await user.type(screen.getByLabelText(en['session.pin_confirm']), '4826');
+    await user.click(screen.getByRole('button', { name: en['session.start'] }));
+    await screen.findByText('APP CONTENT');
+    expect(await sessionRows()).toEqual([{ operator_name: 'Капитан', operator_role: 'admin' }]);
+    first.unmount();
+
+    const { onStarted } = mount();
+    await user.type(await screen.findByLabelText(en['session.name']), 'Капитан');
+    await user.selectOptions(screen.getByLabelText(en['session.role']), en['session.role.admin']);
+    expect(screen.queryByLabelText(en['session.pin_confirm'])).toBeNull();
+    const pin = screen.getByLabelText<HTMLInputElement>(en['session.pin']);
+    expect(pin.type).toBe('password');
+    await user.type(pin, '0000');
+    await user.click(screen.getByRole('button', { name: en['session.start'] }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Wrong PIN. Attempts left before a lockout: 4.');
+    expect(pin.value).toBe('');
+    expect(onStarted).not.toHaveBeenCalled();
+
+    await user.type(pin, '4826');
+    await user.click(screen.getByRole('button', { name: en['session.start'] }));
+    expect(await screen.findByText('APP CONTENT')).toBeInTheDocument();
+    expect(onStarted).toHaveBeenCalledOnce();
   });
 
   it('H-31: a remount asks again with an empty name and the operator role; the last sign-in is shown, not pre-filled', async () => {
@@ -70,6 +123,8 @@ describe('SessionGate (FR-10: name and role at every launch)', () => {
     const first = mount();
     await user.type(await screen.findByLabelText(en['session.name']), 'Ivan Petrov');
     await user.selectOptions(screen.getByLabelText(en['session.role']), en['session.role.admin']);
+    await user.type(screen.getByLabelText(en['session.pin']), '4826');
+    await user.type(screen.getByLabelText(en['session.pin_confirm']), '4826');
     await user.click(screen.getByRole('button', { name: en['session.start'] }));
     await screen.findByText('APP CONTENT');
     first.unmount();

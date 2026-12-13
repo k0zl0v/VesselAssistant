@@ -2,10 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AuditLogService } from '../AuditLogService';
 import { CargoLotService } from '../CargoLotService';
 import { OgvService } from '../OgvService';
-import { SessionService } from '../SessionService';
 import { SofService } from '../SofService';
 import { VoyageService } from '../VoyageService';
-import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData, TEST_SESSION } from './helpers';
+import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData, signInVerified, TEST_SESSION } from './helpers';
 import type { NodeDb } from '../db-node';
 
 interface RawAuditRow {
@@ -260,7 +259,7 @@ describe('audit_log triggers — FR-10', () => {
   it('list() returns the override reason of a closed-voyage correction', async () => {
     const voyage = await voyages.create({ vessel_id: vesselId, voyage_no: 'VY-WHY' });
     await voyages.close(voyage.id);
-    await new SessionService(db).start({ operator_name: 'Olga Supervisor', operator_role: 'supervisor' });
+    await signInVerified(db, { operator_name: 'Olga Supervisor', operator_role: 'supervisor' });
 
     const ev = await new SofService(db).create(
       { voyage_id: voyage.id, event_date: '2026-05-03', description: 'late entry' },

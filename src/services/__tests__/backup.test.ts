@@ -5,6 +5,8 @@ import { MemoryBackupStore } from '../BackupStore';
 import { isAppError } from '../errors';
 import { CargoLotService } from '../CargoLotService';
 import { OgvService } from '../OgvService';
+import { RolePinService } from '../RolePinService';
+import { SessionService, type OperatorRole } from '../SessionService';
 import { SofService } from '../SofService';
 import { VoyageService } from '../VoyageService';
 import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData } from './helpers';
@@ -811,6 +813,95 @@ describe('BackupService — the wheat flag of a cargo (0012, PROJ-0021/04)', () 
     } finally {
       dbA.close();
       dbB.close();
+    }
+  });
+});
+
+describe('BackupService — role PINs travel as hashes (0016, PROJ-0021/11, ADR-0012)', () => {
+  const FAST = { iterations: 1_000 };
+  const signIn = (db: NodeDb, name: string, role: OperatorRole, pin?: string) =>
+    new SessionService(db, FAST).start({ operator_name: name, operator_role: role, pin });
+
+  async function pinsOf(db: NodeDb) {
+    return db.select<{ person_name: string; role: string }>(`SELECT person_name, role FROM role_pins ORDER BY role, person_name`);
+  }
+
+  /** A snapshot of a database whose administrator «Капитан» has PIN 4826 and supervisor «Петров» 1357. */
+  async function snapshotWithPins(): Promise<string> {
+    const source = await openTestDb({ session: null });
+    try {
+      await signIn(source, 'Капитан', 'admin', '4826');
+      await new RolePinService(source, FAST).set('Петров', 'supervisor', '1357');
+      return await new BackupService(source, NOOP_AUTO_BACKUP).exportToJson();
+    } finally {
+      source.close();
+    }
+  }
+
+  it('the backup carries salt and hash, never the PIN, and no lockout state', async () => {
+    const json = await snapshotWithPins();
+    const pins = (JSON.parse(json) as BackupEnvelope).tables.role_pins!;
+    expect(pins).toHaveLength(2);
+    expect(Object.keys(pins[0]!).sort()).toEqual(['hash', 'id', 'iterations', 'person_name', 'role', 'salt', 'updated_at']);
+    expect(json).not.toContain('4826');
+    expect(json).not.toContain('1357');
+  });
+
+  it('restored on a new computer, the database keeps its administrator and supervisor PINs', async () => {
+    const json = await snapshotWithPins();
+    const fresh = await openTestDb();
+    try {
+      await new BackupService(fresh, NOOP_AUTO_BACKUP).importFromJson(json);
+      expect(await pinsOf(fresh)).toEqual([
+        { person_name: 'Капитан', role: 'admin' },
+        { person_name: 'Петров', role: 'supervisor' },
+      ]);
+      expect(await signIn(fresh, 'Капитан', 'admin', '4826')).toMatchObject({ operator_role: 'admin' });
+      expect(await signIn(fresh, 'Петров', 'supervisor', '1357')).toMatchObject({ operator_role: 'supervisor' });
+      // No first-administrator set-up any more: an unknown name cannot make itself administrator.
+      await expect(signIn(fresh, 'Чужой', 'admin', '0000')).rejects.toMatchObject({ code: 'pin.not_set' });
+    } finally {
+      fresh.close();
+    }
+  });
+
+  it('an operator restore keeps the local PINs; a verified administrator restore takes the snapshot PINs', async () => {
+    const json = await snapshotWithPins();
+    const target = await openTestDb({ session: null });
+    try {
+      await signIn(target, 'Боцман', 'admin', '1111');
+      await signIn(target, 'Анна', 'operator');
+      await new BackupService(target, NOOP_AUTO_BACKUP).importFromJson(json);
+      expect(await pinsOf(target)).toEqual([{ person_name: 'Боцман', role: 'admin' }]);
+
+      await signIn(target, 'Боцман', 'admin', '1111');
+      await new BackupService(target, NOOP_AUTO_BACKUP).importFromJson(json);
+      expect(await pinsOf(target)).toEqual([
+        { person_name: 'Капитан', role: 'admin' },
+        { person_name: 'Петров', role: 'supervisor' },
+      ]);
+      const audit = await target.select<{ action: string; user_id: string; new_value: string | null; old_value: string | null }>(
+        `SELECT action, user_id, old_value, new_value FROM audit_log WHERE entity_type = 'role_pins' AND action = 'delete'`,
+      );
+      expect(audit.map((a) => [a.action, a.user_id, JSON.parse(a.old_value!).person_name])).toContainEqual(['delete', 'Боцман', 'Боцман']);
+    } finally {
+      target.close();
+    }
+  });
+
+  it('a snapshot without an administrator PIN (older than v7, or none set) leaves the local PINs alone', async () => {
+    const target = await openTestDb({ session: null });
+    const source = await openTestDb();
+    try {
+      await signIn(target, 'Боцман', 'admin', '1111');
+      const old = JSON.parse(await new BackupService(source, NOOP_AUTO_BACKUP).exportToJson()) as BackupEnvelope;
+      old.schema_version = 6;
+      delete old.tables.role_pins;
+      await new BackupService(target, NOOP_AUTO_BACKUP).importFromJson(JSON.stringify(old));
+      expect(await pinsOf(target)).toEqual([{ person_name: 'Боцман', role: 'admin' }]);
+    } finally {
+      target.close();
+      source.close();
     }
   });
 });

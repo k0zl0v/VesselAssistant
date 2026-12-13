@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { NodeDb } from '../db-node';
 import { AppError } from '../errors';
-import { SessionService } from '../SessionService';
 import { SofTimeSheetService, type SofTimeSheetInput } from '../SofTimeSheetService';
 import { VoyageService } from '../VoyageService';
-import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData } from './helpers';
+import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData, signInVerified } from './helpers';
 
 const HEADER: SofTimeSheetInput = {
   shipping_company: '  AL MADHIK Shipping Co. ',
@@ -74,7 +73,7 @@ describe('SofTimeSheetService', () => {
   });
 
   it('a supervisor edits a closed voyage with a reason, and the reason lands in the audit log', async () => {
-    await new SessionService(db).start({ operator_name: 'Anna', operator_role: 'supervisor' });
+    await signInVerified(db, { operator_name: 'Anna', operator_role: 'supervisor' });
     await voyages.close(voyageId);
     await service.upsert(voyageId, HEADER, { closed_voyage_reason: 'C/P received late' });
     const [row] = await db.select<{ reason: string | null }>(

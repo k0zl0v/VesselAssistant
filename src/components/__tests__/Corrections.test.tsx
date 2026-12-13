@@ -10,10 +10,9 @@ import { CargoLotService } from '../../services/CargoLotService';
 import { listDischargeHistory, listLayers } from '../../services/DischargeHistory';
 import { OgvService } from '../../services/OgvService';
 import { ReferenceService } from '../../services/ReferenceService';
-import { SessionService } from '../../services/SessionService';
 import { SofService } from '../../services/SofService';
 import { VoyageService } from '../../services/VoyageService';
-import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData } from '../../services/__tests__/helpers';
+import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData, signInVerified } from '../../services/__tests__/helpers';
 import type { NodeDb } from '../../services/db-node';
 import type { VoyageData } from '../../shell/VoyageContext';
 import { AddSofEventForm } from '../AddSofEventForm';
@@ -301,7 +300,7 @@ describe('S-14 on the UI: a supervisor corrects a SOF event of a closed voyage w
     const sof = new SofService(db);
     const event = await sof.create({ voyage_id: voyage.id, event_date: '2026-05-02', time_from: '00:00', time_to: '04:00', category: 'loading_commenced' });
     await voyages.close(voyage.id);
-    await new SessionService(db).start({ operator_name: 'Супервайзер', operator_role: 'supervisor' });
+    await signInVerified(db, { operator_name: 'Супервайзер', operator_role: 'supervisor' });
 
     // The same panel the closed voyage shows: edit, no delete.
     render(<SofPanel events={[event]} overlapping={new Set()} voyageOpen allowDelete={false} onEdit={() => {}} onDelete={async () => {}} />);

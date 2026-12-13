@@ -36,6 +36,13 @@
   gap: var(--space-1);
 }
 
+/* Sign-in: the PIN of supervisor and administrator (ADR-0012). */
+.session-gate-pin-hint {
+  margin: 0;
+  font-size: var(--text-caption);
+  color: var(--ink-muted);
+}
+
 /* Watch handover summary: a card over the workspace corner, not a modal. */
 .shift-handover {
   position: fixed;

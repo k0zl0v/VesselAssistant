@@ -4,6 +4,8 @@ import type { BatchStatement, Db, SqlValue } from './db';
 import { AppError } from './errors';
 import { SOF_EVENT_TYPE_SEED } from './sofCategories';
 import { PROTEIN_ALLOWED } from './types';
+import { SessionService } from './SessionService';
+import { isVerified } from './sessionTrust';
 import { assertCanWrite } from './voyageGuard';
 import { nameSaysWheat } from './wheat';
 
@@ -316,16 +318,24 @@ const TABLES: readonly TableSpec[] = [
 /** The tables and columns a backup carries; `backup.test.ts` checks them against the migrated schema. */
 export const BACKUP_TABLES: readonly TableSpec[] = TABLES;
 
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 /**
  * v1 predates `audit_log.user_role`/`reason`, v2 the crane/OGV/time-sheet tables and the
  * extra `documents` columns (0006–0009), v3 the drop of `crane_coefficients` (0010), v4
  * `cargoes.is_wheat` (0012, filled by `withCargoWheatFlag`), v5 the port time zone, the typical
  * SOF events and shifting (0013–0015); other missing tables and columns import as empty/NULL,
- * except `sof_event_types`: a snapshot without it keeps the seeded types (`withDefaults`).
+ * except `sof_event_types`: a snapshot without it keeps the seeded types (`withDefaults`); v6
+ * predates `role_pins` (0016): a snapshot without them leaves the local PINs (`restorePinInserts`).
  */
-const ACCEPTED_SCHEMA_VERSIONS: ReadonlySet<number> = new Set([1, 2, 3, 4, 5, SCHEMA_VERSION]);
+const ACCEPTED_SCHEMA_VERSIONS: ReadonlySet<number> = new Set([1, 2, 3, 4, 5, 6, SCHEMA_VERSION]);
+
+/**
+ * The role PINs travel with a backup as hashes (ADR-0012): a database restored on a new computer
+ * keeps its administrators. The wrong-attempt counter and the lockout stay behind; `role_pins` is
+ * therefore outside `TABLES` and its wipe-and-insert (`restorePinInserts`).
+ */
+const ROLE_PIN_COLUMNS: readonly string[] = ['id', 'person_name', 'role', 'salt', 'hash', 'iterations', 'updated_at'];
 
 type Row = Record<string, SqlValue>;
 
@@ -414,6 +424,9 @@ export async function dumpAllTables(db: Db, exportedAt: Date = new Date()): Prom
       `SELECT ${cols} FROM ${spec.name} ORDER BY "id"`,
     );
   }
+
+  const pinCols = ROLE_PIN_COLUMNS.map((c) => `"${c}"`).join(', ');
+  tables.role_pins = await db.select<Record<string, SqlValue>>(`SELECT ${pinCols} FROM role_pins ORDER BY "id"`);
 
   const envelope: BackupEnvelope = {
     schema_version: SCHEMA_VERSION,
@@ -578,6 +591,9 @@ export class BackupService {
         batch.push({ sql: `DELETE FROM ${name}`, params: [] });
       }
     }
+    const pinInserts = await this.restorePinInserts(envelope);
+    // The local PINs go while the audit triggers are still there, so their removal is audited.
+    if (pinInserts.length > 0) batch.push({ sql: `DELETE FROM role_pins`, params: [] });
     for (const tr of auditTriggers) batch.push({ sql: `DROP TRIGGER "${tr.name}"`, params: [] });
     if (wipeFirst) for (const name of REPLACED_UNAUDITED) batch.push({ sql: `DELETE FROM ${name}`, params: [] });
 
@@ -601,6 +617,7 @@ export class BackupService {
         batch.push({ sql, params });
       }
     }
+    batch.push(...pinInserts);
     for (const tr of auditTriggers) batch.push({ sql: tr.sql, params: [] });
     if (batch.length > 0) await this.db.executeBatch(batch);
   }
@@ -766,6 +783,29 @@ export class BackupService {
     for (const tr of auditTriggers) batch.push({ sql: tr.sql, params: [] });
     await this.db.executeBatch(batch);
     return { voyage_id: String(voyage.id) };
+  }
+
+  /**
+   * The PINs of the snapshot replace the local ones only when the snapshot has an administrator
+   * PIN and either this computer has no PIN yet (a new computer) or a PIN-verified administrator
+   * restores. Otherwise the local PINs stay: an operator cannot bring in PINs of their own making,
+   * and a snapshot without an administrator cannot leave the database without one. Like every
+   * snapshot row, the inserts write no audit rows of their own.
+   */
+  private async restorePinInserts(envelope: BackupEnvelope): Promise<BatchStatement[]> {
+    const rows = envelope.tables.role_pins ?? [];
+    if (!rows.some((r) => r.role === 'admin')) return [];
+    const [local] = await this.db.select<{ n: number }>(`SELECT COUNT(*) AS n FROM role_pins`);
+    if ((local?.n ?? 0) > 0) {
+      const session = await new SessionService(this.db).current();
+      if (!session || session.operator_role !== 'admin' || !isVerified(this.db, session)) return [];
+    }
+    const colList = ROLE_PIN_COLUMNS.map((c) => `"${c}"`).join(', ');
+    const placeholders = ROLE_PIN_COLUMNS.map(() => '?').join(', ');
+    return rows.map((row) => ({
+      sql: `INSERT INTO role_pins (${colList}) VALUES (${placeholders})`,
+      params: ROLE_PIN_COLUMNS.map((c) => (row[c] === undefined ? null : (row[c] as SqlValue))),
+    }));
   }
 
   /** True when the log has no row and no audited table has a row whose wipe would write one. */

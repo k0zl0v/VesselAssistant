@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { isAppError } from '../errors';
 import { PortService } from '../PortService';
-import { SessionService } from '../SessionService';
 import { VoyageService } from '../VoyageService';
 import type { NodeDb } from '../db-node';
-import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData } from './helpers';
+import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData, signInVerified } from './helpers';
 
 describe('PortService — integration', () => {
   let db: NodeDb;
@@ -82,7 +81,7 @@ describe('PortService — integration', () => {
     await voyages.close(v.id);
     const e = await svc.update(p.id, { time_zone: 'Europe/Moscow' }, { reason: 'r' }).catch((x: unknown) => x);
     expect(isAppError(e) && [e.code, e.params]).toEqual(['reference.used_by_closed', { voyage_no: 'NS-1' }]);
-    await new SessionService(db).start({ operator_name: 'Chief', operator_role: 'supervisor' });
+    await signInVerified(db, { operator_name: 'Chief', operator_role: 'supervisor' });
     expect((await svc.update(p.id, { time_zone: 'Europe/Moscow' }, { reason: 'r' })).time_zone).toBe('Europe/Moscow');
   });
 });

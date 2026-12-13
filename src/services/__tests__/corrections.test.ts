@@ -6,10 +6,10 @@ import { listDischargeHistory, listLayers } from '../DischargeHistory';
 import { HoldParametersService } from '../HoldParametersService';
 import { OgvService } from '../OgvService';
 import { ReferenceService } from '../ReferenceService';
-import { SessionService, type OperatorRole } from '../SessionService';
+import type { OperatorRole } from '../SessionService';
 import { VoyageService } from '../VoyageService';
 import type { NodeDb } from '../db-node';
-import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData } from './helpers';
+import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData, signInVerified } from './helpers';
 
 /**
  * Task PROJ-0021/03: an input error is corrected by a reversal (storno) or an edit with a reason.
@@ -26,7 +26,7 @@ describe('storno and corrections with a reason (PROJ-0021/03)', () => {
   let lots: CargoLotService;
   let ogv: OgvService;
 
-  const signIn = (role: OperatorRole) => new SessionService(db).start({ operator_name: 'Петров', operator_role: role });
+  const signIn = (role: OperatorRole) => signInVerified(db, { operator_name: 'Петров', operator_role: role });
   const remaining = async (lot_id: string): Promise<number> =>
     (await db.select<{ r: number }>(`SELECT remaining_tons AS r FROM cargo_layers WHERE cargo_lot_id = ?`, [lot_id]))[0]!.r;
   const audit = async (entity_type: string, entity_id?: string): Promise<AuditEntry[]> =>

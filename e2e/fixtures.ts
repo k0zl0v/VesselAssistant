@@ -7,12 +7,16 @@ import { TauriBridgeHost } from './tauri-bridge/node-side';
 
 export { expect };
 
-/** Opens the app on `page` and passes `SessionGate` through its own form. */
-export async function loginOn(page: Page, name: string, role: OperatorRole = 'operator'): Promise<void> {
+/**
+ * Opens the app on `page` and passes `SessionGate` through its own form. A supervisor or an
+ * administrator needs `pin` — seed it first with `seedRolePin` (ADR-0012).
+ */
+export async function loginOn(page: Page, name: string, role: OperatorRole = 'operator', pin?: string): Promise<void> {
   await page.goto('/');
   const nameInput = page.getByLabel(ru['session.name']);
   await nameInput.fill(name);
   await page.getByLabel(ru['session.role']).selectOption({ label: ru[`session.role.${role}`] });
+  if (pin !== undefined) await page.getByTestId('session-pin').fill(pin);
   await page.getByRole('button', { name: ru['session.start'] }).click();
   await expect(page.getByRole('heading', { name: ru['session.title'] })).toHaveCount(0);
 }
@@ -50,7 +54,7 @@ interface Fixtures {
   host: TauriBridgeHost;
   db: NodeDb;
   pageErrors: Error[];
-  login: (name: string, role?: OperatorRole) => Promise<void>;
+  login: (name: string, role?: OperatorRole, pin?: string) => Promise<void>;
 }
 
 export const test = base.extend<Fixtures>({
@@ -72,6 +76,6 @@ export const test = base.extend<Fixtures>({
     { auto: true },
   ],
   login: async ({ page }, use) => {
-    await use((name, role) => loginOn(page, name, role));
+    await use((name, role, pin) => loginOn(page, name, role, pin));
   },
 });

@@ -5,7 +5,9 @@ import { Icon } from './ui/Icon';
 import { describeError } from '../i18n/errors';
 import { reportError } from '../errorReporting';
 import type { Db } from '../services/db';
+import { RolePinService } from '../services/RolePinService';
 import { SessionService, type OperatorRole, type OperatorSession } from '../services/SessionService';
+import { ROLES_WITH_PIN } from '../services/sessionTrust';
 import { ShiftHandoverService, type HandoverSummary } from '../services/ShiftHandoverService';
 import { formatSessionStamp, ShiftHandover } from './ShiftHandover';
 import '../styles/input.css';
@@ -24,6 +26,7 @@ interface Props {
  * that. The name is never pre-filled (H-31: the relief pressed «Start» and signed as the previous
  * officer): the last sign-in is shown and the recent names are one click away. After sign-in the
  * handover summary lists what the other operators changed since this one last worked.
+ * Supervisor and administrator enter a PIN (ADR-0012); the very first administrator sets it here.
  */
 export function SessionGate({ children, onStarted, openDb = getDb }: Props) {
   const t = useT();
@@ -36,17 +39,25 @@ export function SessionGate({ children, onStarted, openDb = getDb }: Props) {
   const [last, setLast] = useState<OperatorSession | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
   const [handover, setHandover] = useState<HandoverSummary | null>(null);
+  const [pin, setPin] = useState('');
+  const [pinConfirm, setPinConfirm] = useState('');
+  const [hasAdminPin, setHasAdminPin] = useState(true);
+  const needsPin = ROLES_WITH_PIN.has(role);
+  const firstAdmin = role === 'admin' && !hasAdminPin;
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
-        const handoverService = new ShiftHandoverService(await openDb());
+        const db = await openDb();
+        const handoverService = new ShiftHandoverService(db);
         const previous = await handoverService.lastSession();
         const names = await handoverService.recentOperators(previous);
+        const adminPin = await new RolePinService(db).hasAdminPin();
         if (cancelled) return;
         setLast(previous);
         setRecent(names);
+        setHasAdminPin(adminPin);
       } catch (e) {
         if (!cancelled) setError(describeError(e));
       } finally {
@@ -94,11 +105,19 @@ export function SessionGate({ children, onStarted, openDb = getDb }: Props) {
             setError(t('session.name_required'));
             return;
           }
+          if (firstAdmin && pin !== pinConfirm) {
+            setError(t('session.pin_mismatch'));
+            return;
+          }
           setBusy(true);
           setError(null);
           try {
             const db = await openDb();
-            const started = await new SessionService(db).start({ operator_name, operator_role: role });
+            const started = await new SessionService(db).start({
+              operator_name,
+              operator_role: role,
+              pin: needsPin ? pin : undefined,
+            });
             try {
               setHandover(await new ShiftHandoverService(db).summaryFor(operator_name, last));
             } catch (handoverError) {
@@ -109,6 +128,8 @@ export function SessionGate({ children, onStarted, openDb = getDb }: Props) {
             onStarted?.(started);
           } catch (err) {
             setError(describeError(err));
+            setPin('');
+            setPinConfirm('');
           } finally {
             setBusy(false);
           }
@@ -145,7 +166,11 @@ export function SessionGate({ children, onStarted, openDb = getDb }: Props) {
           <select
             className="input"
             value={role}
-            onChange={(e) => setRole(e.target.value as OperatorRole)}
+            onChange={(e) => {
+              setRole(e.target.value as OperatorRole);
+              setPin('');
+              setPinConfirm('');
+            }}
             disabled={busy}
           >
             {ROLES.map((r) => (
@@ -155,6 +180,43 @@ export function SessionGate({ children, onStarted, openDb = getDb }: Props) {
             ))}
           </select>
         </label>
+        {needsPin && (
+          <>
+            <p className="session-gate-pin-hint" data-testid="session-pin-hint">
+              {firstAdmin ? t('session.pin_first_admin') : t('session.pin_hint')}
+            </p>
+            <label className="field">
+              <span className="field-label">{t('session.pin')}</span>
+              <input
+                className="input"
+                type="password"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={8}
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+                disabled={busy}
+                data-testid="session-pin"
+              />
+            </label>
+            {firstAdmin && (
+              <label className="field">
+                <span className="field-label">{t('session.pin_confirm')}</span>
+                <input
+                  className="input"
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={8}
+                  value={pinConfirm}
+                  onChange={(e) => setPinConfirm(e.target.value)}
+                  disabled={busy}
+                  data-testid="session-pin-confirm"
+                />
+              </label>
+            )}
+          </>
+        )}
         <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>
           {t('session.start')}
         </button>

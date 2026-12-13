@@ -4,6 +4,8 @@ import { OgvService } from '../src/services/OgvService';
 import { VoyageService } from '../src/services/VoyageService';
 import { NOOP_AUTO_BACKUP } from '../src/services/__tests__/helpers';
 import type { NodeDb } from '../src/services/db-node';
+import { hashPin } from '../src/services/pinHash';
+import type { OperatorRole } from '../src/services/SessionService';
 
 /** Seeds run before `login()`, so their own audit rows carry no operator. */
 
@@ -94,4 +96,16 @@ export async function seedNordStarDischarged(db: NodeDb): Promise<SeededVoyage> 
     });
   }
   return seeded;
+}
+
+/**
+ * A role PIN as an administrator would have set it (ADR-0012): only the salted hash goes in.
+ * Low iterations keep the run fast; the webview verifies with the stored count.
+ */
+export async function seedRolePin(db: NodeDb, name: string, role: OperatorRole, pin: string): Promise<void> {
+  const h = await hashPin(pin, 1_000);
+  await db.execute(
+    `INSERT INTO role_pins (id, person_name, role, salt, hash, iterations) VALUES (?, ?, ?, ?, ?, ?)`,
+    [crypto.randomUUID(), name, role, h.salt, h.hash, h.iterations],
+  );
 }

@@ -36,6 +36,7 @@ const ENTITY_LABELS: Record<string, StringKey> = {
   ports: 'audit.entity.ports',
   sof_event_types: 'audit.entity.sof_event_types',
   shift_allocations: 'audit.entity.shift_allocations',
+  role_pins: 'audit.entity.role_pins',
 };
 
 const ACTION_CHIP: Record<AuditEntry['action'], string> = {

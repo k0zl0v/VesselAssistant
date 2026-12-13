@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { AutoBackupHook } from '../AutoBackupService';
 import { NodeDb } from '../db-node';
 import type { OperatorSession } from '../SessionService';
+import { clearVerified, markVerified, ROLES_WITH_PIN } from '../sessionTrust';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS_DIR = resolve(here, '../../../src-tauri/migrations');
@@ -16,6 +17,21 @@ const migrations: readonly { version: number; sql: string }[] = readdirSync(MIGR
 type SessionSeed = Pick<OperatorSession, 'operator_name' | 'operator_role'>;
 
 export const TEST_SESSION: SessionSeed = { operator_name: 'test-operator', operator_role: 'operator' };
+
+/**
+ * Tests only: signs `name` in as `role` the way `SessionService.start()` leaves it after a passed
+ * PIN check, without hashing a PIN and without a `role_pins` row (no audit row of its own).
+ * The PIN check itself is tested in `role-pins.test.ts`.
+ */
+export async function signInVerified(db: NodeDb, session: SessionSeed): Promise<void> {
+  await db.execute(
+    `INSERT OR REPLACE INTO app_session (id, operator_name, operator_role, override_reason, started_at)
+     VALUES (1, ?, ?, NULL, datetime('now'))`,
+    [session.operator_name, session.operator_role],
+  );
+  if (ROLES_WITH_PIN.has(session.operator_role)) markVerified(db, session.operator_name, session.operator_role);
+  else clearVerified(db);
+}
 
 /** Tests only: prod code always gets a real `AutoBackupService` (`src/autoBackup.ts`). */
 export const NOOP_AUTO_BACKUP: AutoBackupHook = { snapshot: async () => undefined };

@@ -4,11 +4,11 @@ import { CargoLotService } from '../CargoLotService';
 import type { NodeDb } from '../db-node';
 import { AppError } from '../errors';
 import { OgvService } from '../OgvService';
-import { SessionService, type OperatorRole } from '../SessionService';
+import type { OperatorRole } from '../SessionService';
 import { SofService } from '../SofService';
 import { VoyageService } from '../VoyageService';
 import { withVoyageGuard } from '../voyageGuard';
-import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData } from './helpers';
+import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData, signInVerified } from './helpers';
 
 async function overrideReason(db: NodeDb): Promise<string | null> {
   const rows = await db.select<{ override_reason: string | null }>(
@@ -36,7 +36,7 @@ describe('withVoyageGuard', () => {
   async function setUp(session: { operator_role: OperatorRole } | null): Promise<void> {
     db = await openTestDb({ session: null });
     if (session) {
-      await new SessionService(db).start({ operator_name: 'Ivan Petrov', operator_role: session.operator_role });
+      await signInVerified(db, { operator_name: 'Ivan Petrov', operator_role: session.operator_role });
     }
     const seed = await seedReferenceData(db, { vesselName: 'NORD STAR', holdNos: [1] });
     voyages = new VoyageService(db, NOOP_AUTO_BACKUP);
@@ -79,7 +79,7 @@ describe('withVoyageGuard', () => {
       // Seeded and closed before the session starts: a viewer can neither create nor close a voyage (role.read_only).
       await setUp(null);
       await voyages.close(voyageId);
-      await new SessionService(db).start({ operator_name: 'Ivan Petrov', operator_role: role });
+      await signInVerified(db, { operator_name: 'Ivan Petrov', operator_role: role });
       const fn = vi.fn(async () => undefined);
       const e = await rejection(withVoyageGuard(db, voyageId, { closed_voyage_reason: 'fix' }, fn));
       expect(e.code).toBe('voyage.closed');
@@ -234,7 +234,7 @@ describe('S-13 step 5: every mutating entry point rejects a closed voyage', () =
     const reopen = () => db.execute(`UPDATE voyages SET status = 'open' WHERE id = ?`, [voyageId]);
 
     await expect(reopen()).rejects.toThrow('closed voyage cannot be reopened');
-    await new SessionService(db).start({ operator_name: 'chief-mate', operator_role: 'supervisor' });
+    await signInVerified(db, { operator_name: 'chief-mate', operator_role: 'supervisor' });
     await expect(reopen()).rejects.toThrow('closed voyage cannot be reopened');
 
     expect((await voyages.get(voyageId))!.status).toBe('closed');

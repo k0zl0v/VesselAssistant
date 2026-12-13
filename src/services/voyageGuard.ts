@@ -1,6 +1,7 @@
 import type { BatchStatement, Db } from './db';
 import { AppError } from './errors';
-import { ROLES_CAN_EDIT_CLOSED, ROLES_READ_ONLY, SessionService } from './SessionService';
+import { ROLES_CAN_EDIT_CLOSED, ROLES_READ_ONLY, SessionService, type OperatorSession } from './SessionService';
+import { isVerified, ROLES_WITH_PIN } from './sessionTrust';
 import type { VoyageStatus } from './types';
 
 export interface MutationOptions {
@@ -9,12 +10,25 @@ export interface MutationOptions {
 }
 
 /**
- * Rejects a mutation when the session role is read-only. Every mutating service method runs it,
- * directly or through `withVoyageGuard`; no session at all (seeds, migrations) is not a role.
+ * A supervisor or administrator row that did not pass the PIN check in this app run proves
+ * nothing (ADR-0012): anybody can write `app_session`, and the row outlives the run.
+ */
+function assertVerifiedIfPinRole(db: Db, session: OperatorSession): void {
+  if (ROLES_WITH_PIN.has(session.operator_role) && !isVerified(db, session)) {
+    throw new AppError('pin.session_unverified', { role: session.operator_role });
+  }
+}
+
+/**
+ * Rejects a mutation when the session role is read-only, or a PIN role not verified in this run.
+ * Every mutating service method runs it, directly or through `withVoyageGuard`; no session at
+ * all (seeds, migrations) is not a role.
  */
 export async function assertCanWrite(db: Db): Promise<void> {
   const session = await new SessionService(db).current();
-  if (session && ROLES_READ_ONLY.has(session.operator_role)) throw new AppError('role.read_only');
+  if (!session) return;
+  if (ROLES_READ_ONLY.has(session.operator_role)) throw new AppError('role.read_only');
+  assertVerifiedIfPinRole(db, session);
 }
 
 /**
@@ -44,6 +58,7 @@ export async function withVoyageGuard<T>(
   if (!session || !ROLES_CAN_EDIT_CLOSED.has(session.operator_role)) {
     throw new AppError('voyage.closed', { voyage_no: voyage.voyage_no });
   }
+  assertVerifiedIfPinRole(db, session);
   const reason = opts?.closed_voyage_reason?.trim();
   if (!reason) throw new AppError('voyage.closed_reason_required');
   return await fn(withReasonDb(db, reason));
@@ -96,4 +111,5 @@ export async function assertCanEditShared(db: Db, closedVoyageNo: string | null)
   if (!session || !ROLES_CAN_EDIT_CLOSED.has(session.operator_role)) {
     throw new AppError('reference.used_by_closed', { voyage_no: closedVoyageNo });
   }
+  assertVerifiedIfPinRole(db, session);
 }

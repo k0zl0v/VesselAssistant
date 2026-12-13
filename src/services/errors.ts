@@ -75,7 +75,18 @@ export type AppErrorCode =
   | 'import.crane_row_invalid'
   | 'import.discharge_mismatch'
   | 'import.crane_date_missing'
-  | 'import.ogv_unnamed';
+  | 'import.ogv_unnamed'
+  // Local PIN of the supervisor and administrator roles (PROJ-0021/11, ADR-0012)
+  | 'pin.required'
+  | 'pin.format'
+  | 'pin.not_set'
+  | 'pin.wrong'
+  | 'pin.locked'
+  | 'pin.session_unverified'
+  | 'pin.admin_required'
+  | 'pin.last_admin'
+  | 'pin.name_required'
+  | 'pin.role_invalid';
 
 /** Service-layer error with a stable code; the UI renders it via i18n, never via `message`. */
 export class AppError extends Error {
