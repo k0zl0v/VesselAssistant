@@ -65,7 +65,7 @@ describe('SessionGate (FR-10: name and role at every launch)', () => {
     expect(onStarted.mock.calls[0]![0]).toMatchObject({ operator_name: 'Ivan Petrov', operator_role: 'supervisor' });
   });
 
-  it('a remount asks again, with the last name and role pre-filled', async () => {
+  it('H-31: a remount asks again with an empty name and the operator role; the last sign-in is shown, not pre-filled', async () => {
     const user = userEvent.setup();
     const first = mount();
     await user.type(await screen.findByLabelText(en['session.name']), 'Ivan Petrov');
@@ -76,8 +76,55 @@ describe('SessionGate (FR-10: name and role at every launch)', () => {
 
     mount();
     const name = await screen.findByLabelText<HTMLInputElement>(en['session.name']);
-    await vi.waitFor(() => expect(name.value).toBe('Ivan Petrov'));
-    expect(screen.getByLabelText<HTMLSelectElement>(en['session.role']).value).toBe('admin');
+    expect(await screen.findByTestId('session-last-login')).toHaveTextContent(/Ivan Petrov \(Administrator\)/);
+    expect(name.value).toBe('');
+    expect(screen.getByLabelText<HTMLSelectElement>(en['session.role']).value).toBe('operator');
     expect(screen.queryByText('APP CONTENT')).toBeNull();
+
+    // The recent operators are one click away, the role still has to be chosen.
+    await user.click(screen.getByTestId('session-recent-Ivan Petrov'));
+    expect(name.value).toBe('Ivan Petrov');
+    expect(screen.getByLabelText<HTMLSelectElement>(en['session.role']).value).toBe('operator');
+  });
+
+  it('shift handover: the next operator sees what the previous watch changed, grouped by operator and table', async () => {
+    const user = userEvent.setup();
+    const first = mount();
+    await user.type(await screen.findByLabelText(en['session.name']), 'Ivan Petrov');
+    await user.click(screen.getByRole('button', { name: en['session.start'] }));
+    await screen.findByText('APP CONTENT');
+    first.unmount();
+    // Ivan's watch: one vessel and one cargo written under his session.
+    await db.execute(`INSERT INTO vessels (id, name) VALUES ('v-h', 'NORD STAR')`);
+    await db.execute(`INSERT INTO cargoes (id, name) VALUES ('c-h', 'SFM')`);
+    await db.execute(`UPDATE cargoes SET name = 'SFM 2' WHERE id = 'c-h'`);
+
+    mount();
+    await user.type(await screen.findByLabelText(en['session.name']), 'Olga Sidorova');
+    await user.click(screen.getByRole('button', { name: en['session.start'] }));
+    await screen.findByText('APP CONTENT');
+    const panel = await screen.findByTestId('shift-handover');
+    expect(panel).toHaveTextContent('Ivan Petrov: 3 changes');
+    expect(panel).toHaveTextContent(`${en['audit.entity.cargoes']} · ${en['session.handover.action.insert']}: 1`);
+    expect(panel).toHaveTextContent(`${en['audit.entity.cargoes']} · ${en['session.handover.action.update']}: 1`);
+    expect(panel).toHaveTextContent(`${en['audit.entity.vessels']} · ${en['session.handover.action.insert']}: 1`);
+    await user.click(screen.getByTestId('shift-handover-dismiss'));
+    expect(screen.queryByTestId('shift-handover')).toBeNull();
+  });
+
+  it('shift handover: nothing is shown when the same operator signs in again or nobody else changed anything', async () => {
+    const user = userEvent.setup();
+    const first = mount();
+    await user.type(await screen.findByLabelText(en['session.name']), 'Ivan Petrov');
+    await user.click(screen.getByRole('button', { name: en['session.start'] }));
+    await screen.findByText('APP CONTENT');
+    first.unmount();
+    await db.execute(`INSERT INTO vessels (id, name) VALUES ('v-s', 'NORD STAR')`);
+
+    mount();
+    await user.type(await screen.findByLabelText(en['session.name']), 'Ivan Petrov');
+    await user.click(screen.getByRole('button', { name: en['session.start'] }));
+    await screen.findByText('APP CONTENT');
+    expect(screen.queryByTestId('shift-handover')).toBeNull();
   });
 });

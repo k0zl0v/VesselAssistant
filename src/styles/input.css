@@ -23,3 +23,59 @@
 .discharge-hold-sf {
   flex: none;
 }
+
+/* Sign-in: the last session and the recent operators (H-31). */
+.session-gate-last {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-caption);
+}
+
+.session-gate-recent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* Watch handover summary: a card over the workspace corner, not a modal. */
+.shift-handover {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 50;
+  width: 340px;
+  max-height: calc(60vh / var(--ui-scale, 1));
+  overflow: auto;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-shell);
+  background: var(--surface);
+  box-shadow: var(--shadow-dialog);
+  font-size: var(--text-caption);
+}
+
+.shift-handover-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.shift-handover-title {
+  flex: 1 1 auto;
+  font-weight: 600;
+}
+
+.shift-handover-name {
+  font-weight: 600;
+}
+
+.shift-handover ul {
+  margin: var(--space-1) 0 var(--space-2);
+  padding-left: var(--space-4);
+}
+
+@media print {
+  .shift-handover {
+    display: none;
+  }
+}

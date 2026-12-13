@@ -18,15 +18,12 @@ export const en = {
 
   'session.last_login': 'Last sign-in: {name} ({role}), {time}',
   'session.recent': 'Recent operators',
-  'session.handover.title': 'Since {name} took over at {time}',
-  'session.handover.title_first': 'Changes by other operators',
-  'session.handover.empty': 'No changes by other operators since your last entry.',
+  'session.handover.title': 'Changes by other operators since {time}',
   'session.handover.by': '{name}: {count} changes',
   'session.handover.row': '{entity} · {action}: {count}',
   'session.handover.action.insert': 'added',
   'session.handover.action.update': 'changed',
   'session.handover.action.delete': 'removed',
-  'session.handover.open_audit': 'Open the audit log',
   'session.handover.dismiss': 'Close',
 
   'export.notice.saved': 'Saved: {file}',
@@ -77,15 +74,12 @@ export const ru: { [K in keyof typeof en]: string } = {
 
   'session.last_login': 'Последний вход: {name} ({role}), {time}',
   'session.recent': 'Недавние операторы',
-  'session.handover.title': 'С момента, как {name} заступил(а) в {time}',
-  'session.handover.title_first': 'Изменения других операторов',
-  'session.handover.empty': 'С вашей последней записи другие операторы ничего не меняли.',
+  'session.handover.title': 'Изменения других операторов с {time}',
   'session.handover.by': '{name}: изменений — {count}',
   'session.handover.row': '{entity} · {action}: {count}',
   'session.handover.action.insert': 'добавлено',
   'session.handover.action.update': 'изменено',
   'session.handover.action.delete': 'удалено',
-  'session.handover.open_audit': 'Открыть журнал аудита',
   'session.handover.dismiss': 'Закрыть',
 
   'export.notice.saved': 'Файл сохранён: {file}',
