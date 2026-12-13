@@ -2,7 +2,7 @@
 
 Offline-first desktop-приложение для расчётов погрузки/разгрузки судов и оформления судовой документации (Load/Stowage Plan, OGV, Crane Correction, SOF). Работает автономно на судовом ПК без backend и постоянного интернета.
 
-**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 19 пользовательских сценариев `Requirements/scenarios.md` (S-1..S-19, трассировка — `docs/testing/scenario-traceability.md`). 872 Vitest, 12 e2e (Playwright, ×3 повтора стабильно), 21 Rust — всё зелёное, 0 skipped. По трассировке 17 сценариев покрыты, 2 — частично: у каждого причина — расхождение продукта со сценарием, список в том же файле. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001; пробный импорт рабочего файла `Kavkaz IV_ Load St Plan+SOF.xlsx` — все четыре листа, ни одной отклонённой строки (PROJ-0021/10).
+**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 19 пользовательских сценариев `Requirements/scenarios.md` (S-1..S-19, трассировка — `docs/testing/scenario-traceability.md`). 898 Vitest, 14 e2e (Playwright, ×3 повтора стабильно), 21 Rust — всё зелёное, 0 skipped. По трассировке 17 сценариев покрыты, 2 — частично: у каждого причина — расхождение продукта со сценарием, список в том же файле. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001; пробный импорт рабочего файла `Kavkaz IV_ Load St Plan+SOF.xlsx` — все четыре листа, ни одной отклонённой строки (PROJ-0021/10).
 
 ## Source of truth
 
@@ -60,7 +60,7 @@ Services (src/services/) — TS, бизнес-логика
    - SofService, SofTimeSheetService, CraneShiftService, OgvVesselService, DocumentRevisionService
    - ReferenceService (vessels/holds/cargoes/cranes, правка с причиной), PortService (порты с часовым поясом), SofEventTypeService (типовые события SOF), HoldParametersService (SF и груз трюма на рейс)
    - OperationService (перештивка трюм → трюм, журнал операций)
-   - SessionService (кто у пульта), ShiftHandoverService (сводка вахты из audit_log)
+   - SessionService (кто у пульта), RolePinService (PIN супервайзера и администратора), ShiftHandoverService (сводка вахты из audit_log)
    - BackupService (JSON envelope; файл одного рейса), ImportService (XLSX → DB, все четыре листа)
    - DocumentEngine (DB → XLSX/PDF, модель чтения — services/documents/), AuditLogService
    ↓
@@ -100,7 +100,7 @@ src/
     OgvVesselService.ts DocumentRevisionService.ts ShipProfileView.ts
     ReferenceService.ts PortService.ts SofEventTypeService.ts HoldParametersService.ts AuditLogService.ts
     OperationService.ts importSheets.ts xlsxLimits.ts
-    SessionService.ts ShiftHandoverService.ts wheat.ts
+    SessionService.ts RolePinService.ts pinHash.ts sessionTrust.ts ShiftHandoverService.ts wheat.ts
     BackupService.ts ImportService.ts DocumentEngine.ts
     HoldLotsView.ts
     types.ts sofCategories.ts
@@ -111,7 +111,7 @@ src/
                            # BackupPanel, CraneCorrectionPanel, DischargeForm,
                            # ErrorBoundary, ExportButton, HoldTable,
                            # ImportPanel, LanguageSwitcher, NewVoyageForm,
-                           # SessionGate, ShiftHandover, SofPanel, VoyageTotals
+                           # RolePinsPanel, SessionGate, ShiftHandover, SofPanel, VoyageTotals
                            # ui/ — Dialog (защита ввода), NumericInput, TimeInput, ConfirmPanel
                            # corrections/ — ReasonField, StornoDialog, LotCorrectionDialog, HoldLotsPanel
   pages/                   # LoadPlan, CargoLayers, Ogv, Sof, Documents, Reference, Tools, Audit
@@ -126,7 +126,7 @@ src/
 e2e/                       # Playwright over `vite preview` + hand-written IPC bridge
   fixtures.ts seeds.ts tsconfig.json
   tauri-bridge/            # init-script.ts, node-side.ts, install.ts + contract test
-  specs/                   # app-boot, s-01/s-04/s-07/s-13, ogv-crane-discharge (S-15), viewer-read-only (NFR-10), storno-correction
+  specs/                   # app-boot, s-01/s-04/s-07/s-13, ogv-crane-discharge (S-15), viewer-read-only (NFR-10), storno-correction, role-pin (ADR-0012)
 
 e2e-smoke/                 # Windows-only: WebdriverIO + tauri-driver, реальный Tauri-хост
   wdio.conf.ts tauri-ipc.ts specs/smoke.spec.ts
@@ -158,6 +158,7 @@ src-tauri/
     0013_port_time_zone.sql       # ports.time_zone (IANA) + аудит портов
     0014_sof_event_types.sql      # справочник типовых событий SOF
     0015_operations_loading_shifting.sql  # operations.cargo_lot_id, shift_allocations
+    0016_role_pins.sql            # role_pins — хеш PIN супервайзера/администратора (ADR-0012), аудит без хеша
   tests/                   # common/mod.rs (fresh_db, migrator), batch.rs, migrations.rs, upgrade.rs (апгрейд с v0.1.0, базы старого стека), fixtures/ (байты баз от sqlx 0.8.6, контрольные суммы) — 21 тест
   capabilities/default.json
   Cargo.toml tauri.conf.json
@@ -177,7 +178,7 @@ scripts/
 ## Commands
 
 - `npm install` — зависимости.
-- `npm test` / `npm run test:watch` — Vitest (872 теста). Отдельные уровни и остальные раннеры — «Пирамида тестов» ниже.
+- `npm test` / `npm run test:watch` — Vitest (898 тестов). Отдельные уровни и остальные раннеры — «Пирамида тестов» ниже.
 - `npm run typecheck` — три прогона `tsc --noEmit`: корень, `e2e/`, `e2e-smoke/`.
 - `npm run build` — production UI (`tsc && vite build`). Initial bundle ~450 KB / 126 KB gzip (после редизайна UI; рост — код экранов и строки) + шрифты IBM Plex (локально, `@fontsource`) + ленивые ExcelJS/DocumentEngine/ImportService чанки; PDF — ещё два ленивых чанка: `pdf-*.js` (pdf-lib + fontkit, ~1.15 MB) и `fonts-*.js` (~236 KB).
 - `npm run dev` — только Vite (без Tauri runtime; `TauriDb` упадёт).
@@ -245,6 +246,7 @@ git push origin main --tags
 - **Транзакционность мутаций.** Операция, затрагивающая >1 таблицы, собирается как один `Db.executeBatch(BatchStatement[])` (`OgvService.discharge`, `VoyageService.copy`, `CargoLotService.add`, `OperationService.shift`, `ImportService.applyImport` (весь импорт: справочники, рейс, партии, выгрузки, OGV, SOF, кран), `BackupService.importFromJson`/`importVoyageFromJson`); чтения и проверки — до пакета, в пакет идут только записи: все statement'ы идут на одно соединение из пула `tauri-plugin-sql`, `BEGIN IMMEDIATE`→`COMMIT`/`ROLLBACK` считает Rust (`src-tauri/src/batch.rs`), а не JS. `db.transaction` в сервисах не используется: на `TauriDb` его `BEGIN`/запросы/`COMMIT` — отдельные IPC-вызовы, которые пул может раздать разным соединениям (см. `docs/adr/0002-atomic-writes-execute-batch.md`).
 - **Guard закрытого рейса — `withVoyageGuard`** (`src/services/voyageGuard.ts`). Оборачивает `CargoLotService.add/correct/reverse`, `OgvService.discharge/reverse`, `OperationService.shift`, `SofService.create/update/delete`, `HoldParametersService.set`: закрытый рейс отклоняет мутацию, если вызывающий не `supervisor`/`admin` с непустой причиной. Колбэк получает `db`, через который пишет: на закрытом рейсе каждая запись идёт пакетом `withReason`, причина ставится и снимается в той же транзакции (P2-10), в общей строке `app_session` между вызовами её нет. Новый мутирующий метод сервиса — тоже через этот guard, если рейс может быть закрыт.
 - **Роль «только просмотр» — `assertCanWrite`** (там же, `voyageGuard.ts`; NFR-10). Сессия с ролью из `ROLES_READ_ONLY` (`viewer`) получает `AppError('role.read_only')` на любой мутации. `withVoyageGuard` вызывает проверку сам; метод вне guard'а (`VoyageService.create/copy/close`, `ReferenceService.create*` (а `update*` и `PortService.update` — `assertCanEditShared`: запись, которой пользуется закрытый рейс, правит только `supervisor`/`admin`), `PortService.create`, `SofEventTypeService.create/update/remove`, `BackupService.importVoyageFromJson`, замеры и рабочие коэффициенты `CraneShiftService`, `BackupService.importFromJson`, `ImportService.applyImport`) вызывает её первой строкой перед записью. Экспорт и запись ревизии документа (`DocumentRevisionService.record`) открыты всем ролям. Новый мутирующий метод добавляется в список `MUTATIONS` в `role-guard.test.ts`. В UI ввод прячет `canEdit` из `useVoyage()` (рейс открыт и роль пишет), причину показывает `LockNote`; правку с причиной (сторно, правка партии, событие SOF закрытого рейса) показывает `canCorrect` (`canEdit` или `supervisor`/`admin` на закрытом рейсе, S-14).
+- **Супервайзер и администратор входят с PIN** (`docs/adr/0012-role-pin.md`). PIN 4–8 цифр, по одному на имя и роль, в `role_pins` только соль и хеш PBKDF2-SHA-256 (600 000 итераций, `pinHash.ts`); PIN не попадает ни в базу, ни в журнал, ни в копию. `SessionService.start({..., pin})` проверяет PIN (`RolePinService.verify`); первый вход администратора, пока PIN администратора нет, задаёт его. 5 неверных PIN — блокировка имени и роли на 60 с (счётчик в базе). Доверие — в памяти этого запуска (`sessionTrust.ts`): `assertCanWrite`, ветка закрытого рейса `withVoyageGuard` и `assertCanEditShared` отклоняют строку `app_session` с ролью `supervisor`/`admin` без проверки PIN в этом запуске (`pin.session_unverified`). PIN задаёт, сбрасывает и удаляет только проверенный администратор (`RolePinService.set/remove`, панель на «Инструментах»); эти методы проверяют администратора сами и в `MUTATIONS` не входят. Тест, которому нужен супервайзер или администратор, входит через `signInVerified` (`__tests__/helpers.ts`), а не `start()` без PIN. Копия (`schema_version` 7) переносит хеши; при restore они заменяют локальные, только если в копии есть PIN администратора и локальных PIN нет либо восстанавливает проверенный администратор. Файл рейса PIN не переносит.
 - **Исправление ошибки ввода — с причиной, сторно — сверху стека** (`docs/adr/0007-storno-and-corrections.md`). `OgvService.reverse` — только последняя выгрузка трюма; `CargoLotService.correct/reverse` — только партия без списаний; `ReferenceService.update*`, `HoldParametersService.set` (изменение заданного SF). Причина обязательна (`requireReason` → `correction.reason_required`) и ставится в `app_session.override_reason` внутри того же пакета (`withReason`), поэтому триггеры ставят её на каждую строку исправления.
 - **Операции рейса — `loading`, `discharge`, `shifting`** (`docs/adr/0011-operations-shifting-and-voyage-file.md`). Погрузка пишется вместе с партией (`operations.cargo_lot_id`), правка и сторно партии ведут её за собой. Перештивка (`OperationService.shift`) — LIFO с трюма-источника, новые слои тех же партий поверх стека приёмника, части в `shift_allocations`, а не в `discharge_allocations`: итоги рейса не меняются, трюм показывает `shifted_out_tons`/`shifted_in_tons`. Партию, часть которой перештивлена, не правят (`lot.shifted`). Читатель выгрузок фильтрует `operations.type = 'discharge'`.
 - **Файл рейса (FR-15)** — `BackupService.exportVoyageToJson`/`importVoyageFromJson`, конверт `kind: 'vessel-assistant/voyage'`. Импорт добавляет рейс к остальным, справочники сопоставляет по id и имени; рейс того же судна с тем же номером отклоняется целиком (решение владельца по умолчанию). Полное восстановление файл рейса не принимает.
@@ -257,7 +259,7 @@ git push origin main --tags
 - **Все публичные функции CalculationService покрыты тестами**, включая Appendix C baseline (`src/fixtures/kavkaz-iv.ts` → On Board = 23683.955, Total Empty 98% = 15881.924).
 - **Перед миграциями — копия файла базы.** `tauri-plugin-sql` мигрирует при первом `Database.load` из webview; плагин `premigrate` (`src-tauri/src/premigrate.rs`) зарегистрирован раньше и в `Builder::build`, до создания окон, пишет `$APPDATA/backups/pre-migrate-<old>-<new>-<UTC>.sqlite`, если применённая версия ниже последней. Сбой копии останавливает запуск. Апгрейд базы v0.1.0 с данными проверяет `src-tauri/tests/upgrade.rs`, в том числе на файлах, которые записал старый стек (`tests/fixtures/`, ADR 0008). Применённую миграцию нельзя менять ни байтом, включая окончания строк: контрольная сумма — SHA-384 текста, и при расхождении плагин не откроет базу.
 - **Новая SQL миграция?** Два действия: создать `src-tauri/migrations/NNNN_*.sql`, добавить в `migrations()` (`src-tauri/src/lib.rs`). Мирроить в тестах вручную не нужно — `src/services/__tests__/helpers.ts` `openTestDb` читает каталог `src-tauri/migrations/` по маске `\d{4}_.+\.sql` и применяет по имени файла. Страж — `cargo test` (`src-tauri/tests/migrations.rs`): падает, если число файлов ≠ длине `migrations()` или версии не непрерывны с 1.
-- **Аудит — автоматический, актор — `app_session`.** SQL-триггеры (`0002_audit_triggers.sql`, актор-колонки добавлены `0003_operator_context.sql`) пишут в `audit_log` для каждого `INSERT/UPDATE/DELETE` 23 таблиц (список — `AUDITED_TABLES` в `src-tauri/tests/migrations.rs`; справочники — с `0011_reference_audit.sql`, порты, типовые события SOF и `shift_allocations` — с `0013`–`0015`), подставляя `user_id`/`user_role`/`reason` из единственной строки `app_session` (id=1, пишет `SessionService.start()`/`withVoyageGuard`). Сервисы аудит-логирование не вызывают.
+- **Аудит — автоматический, актор — `app_session`.** SQL-триггеры (`0002_audit_triggers.sql`, актор-колонки добавлены `0003_operator_context.sql`) пишут в `audit_log` для каждого `INSERT/UPDATE/DELETE` 24 таблиц (список — `AUDITED_TABLES` в `src-tauri/tests/migrations.rs`; справочники — с `0011_reference_audit.sql`, порты, типовые события SOF и `shift_allocations` — с `0013`–`0015`, `role_pins` — с `0016`, без соли и хеша, неверная попытка строки не пишет), подставляя `user_id`/`user_role`/`reason` из единственной строки `app_session` (id=1, пишет `SessionService.start()`/`withVoyageGuard`). Сервисы аудит-логирование не вызывают.
 - **i18n:** все user-facing строки — через `t('key')`. Новый ключ → добавить в `src/i18n/en.ts` И `src/i18n/ru.ts` (typecheck заставит). Тесты сервисов пишут английские error-messages — это OK, они не пропускаются в UI без `t()`.
 - **ExcelJS — динамический импорт.** Любой компонент/сервис, тянущий `exceljs`, должен загружаться через `await import('../services/...')` в момент клика, иначе initial bundle вырастет на ~940 KB.
 - **Коммиты на английском**, conventional-commits (`feat`, `fix`, `chore`, `docs`, `ci`, `refactor`, `test`).

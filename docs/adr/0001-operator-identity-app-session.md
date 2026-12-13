@@ -1,6 +1,6 @@
 # 0001. Operator identity via `app_session`
 
-- Status: accepted
+- Status: accepted; amended by [0012](./0012-role-pin.md) — supervisor and administrator sign in with a local PIN, alternative 3 below no longer holds for them
 - Date: 2026-09-27
 
 ## Контекст

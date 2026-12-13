@@ -2,7 +2,7 @@
 
 Offline-first desktop-приложение для расчётов погрузки/разгрузки судов и оформления судовой документации.
 
-**Status (13.12.2026):** MVP. Из 22 FR ТЗ v3.0 реализовано 17, частично 5 (FR-03 и FR-20 закрыты сторно и правкой с причиной, FR-18 — экспортом отчёта о происхождении, FR-04, FR-12, FR-15 — операциями погрузки и перештивки, импортом всех листов рабочего файла и файлом рейса); из 13 AT реализованы все 13 (AT-06, AT-10, AT-13 закрыты SOF под подпись, PDF и protein по партиям, ADR-0009). Тесты: 869 Vitest, 21 Rust, 12 Playwright e2e — зелёные; регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001. Трассировка сценариев — `docs/testing/scenario-traceability.md`. Подписанных релизов пока нет; как собрать, раздать и подписать сборку — [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md).
+**Status (13.12.2026):** MVP. Из 22 FR ТЗ v3.0 реализовано 17, частично 5 (FR-03 и FR-20 закрыты сторно и правкой с причиной, FR-18 — экспортом отчёта о происхождении, FR-04, FR-12, FR-15 — операциями погрузки и перештивки, импортом всех листов рабочего файла и файлом рейса); из 13 AT реализованы все 13 (AT-06, AT-10, AT-13 закрыты SOF под подпись, PDF и protein по партиям, ADR-0009). Тесты: 898 Vitest, 21 Rust, 14 Playwright e2e — зелёные; регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001. Трассировка сценариев — `docs/testing/scenario-traceability.md`. Подписанных релизов пока нет; как собрать, раздать и подписать сборку — [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md).
 
 Версия Node закреплена: `.nvmrc` / `mise.toml` / `engines` в `package.json` — Node 26, её же берут CI и release (`node-version-file: .nvmrc`). После смены Node — `npm rebuild better-sqlite3` (нативный модуль собирается под ABI той Node, что выполнила `npm ci`). Install-скрипты зависимостей npm выполняет только по списку `allowScripts` в `package.json`.
 
@@ -30,7 +30,7 @@ Offline-first desktop-приложение для расчётов погруз�
 | FR-07 | SOF | `SofService` (24:00 как конец суток, валидация интервалов), `SofPanel` |
 | FR-08 | Контроль ошибок | CHECK constraints, AT-05 overload, overlap warning, negative remain |
 | FR-09 | Отчёты XLSX и PDF | `DocumentEngine.generateLoadPlan` — 4 листа: vessel / SOF (Standard Time Sheet под подпись) / OGV / CRANE CORR.; `generatePdf` — те же четыре документа в PDF (pdf-lib в webview, встроенный IBM Plex, ADR-0009); язык документа RU/EN; DOCX нет |
-| FR-10 | Аудит изменений | SQL триггеры (`0002_audit_triggers.sql`, справочники — `0011_reference_audit.sql`), причина исправления в `audit_log.reason`, `AuditLogService`, `AuditLogPanel`; сводка вахты после входа — `ShiftHandoverService` |
+| FR-10 | Аудит изменений | SQL триггеры (`0002_audit_triggers.sql`, справочники — `0011_reference_audit.sql`), причина исправления в `audit_log.reason`, `AuditLogService`, `AuditLogPanel`; сводка вахты после входа — `ShiftHandoverService`; супервайзер и администратор входят с локальным PIN (`RolePinService`, `role_pins`, миграция `0016`, ADR-0012) |
 | FR-11 | Многоязычность RU/EN | `src/i18n/`, `LanguageSwitcher`, ~190 ключей с en/ru parity; документы — RU/EN по выбору при экспорте (`docT`, `src/i18n/parts/docExport.ts`) |
 | FR-12 | Импорт Excel | `ImportService.parseLoadPlan/applyImport` — грузовой план, SOF, OGV, CRANE CORR. одним пакетом; даты выгрузок из листа OGV; лимиты размера и строк; `ImportPanel` с числом строк по листам |
 | FR-13 | Офлайн-режим | вся бизнес-логика и БД локально, без backend |

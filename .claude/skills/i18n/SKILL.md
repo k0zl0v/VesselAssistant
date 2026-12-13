@@ -55,6 +55,7 @@ Pattern: `<area>.<context>.<thing>`. Examples currently in use:
 | `tools.*` | ToolsPage |
 | `backup.*`, `import.*`, `audit.*`, `export.*` | Tools-tab panels |
 | `input.*`, `ui.dialog.discard.*`, `session.handover.*`, `export.notice.*` | `src/i18n/parts/input.ts` — numeric/time fields, the discard question, watch handover, export notice (PROJ-0021/04) |
+| `session.pin*`, `pins.*`, `error.pin.*`, `audit.entity.role_pins` | `src/i18n/parts/pins.ts` — PIN at sign-in, the administrator's PIN panel, PIN errors (PROJ-0021/11, ADR-0012) |
 
 ## Parameter interpolation
 
