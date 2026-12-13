@@ -12,6 +12,7 @@ import * as documents from './documents';
 import * as input from './input';
 import * as layers from './layers';
 import * as lifecycle from './lifecycle';
+import * as onboarding from './onboarding';
 import * as pins from './pins';
 import * as loadPlan from './loadPlan';
 import * as reference from './reference';
@@ -38,6 +39,7 @@ export const partsEn = {
   ...voyageData.en,
   ...pins.en,
   ...lifecycle.en,
+  ...onboarding.en,
 } as const;
 
 export const partsRu: { [K in keyof typeof partsEn]: string } = {
@@ -58,4 +60,5 @@ export const partsRu: { [K in keyof typeof partsEn]: string } = {
   ...voyageData.ru,
   ...pins.ru,
   ...lifecycle.ru,
+  ...onboarding.ru,
 };

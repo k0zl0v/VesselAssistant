@@ -12,7 +12,8 @@ export type Screen =
   | 'documents'
   | 'reference'
   | 'tools'
-  | 'audit';
+  | 'audit'
+  | 'about';
 
 export interface ScreenDef {
   key: Screen;
@@ -35,6 +36,7 @@ export const DATA_SCREENS: readonly ScreenDef[] = [
   { key: 'reference', label: 'nav.reference', icon: 'book', voyageScoped: false },
   { key: 'tools', label: 'nav.tools', icon: 'import', voyageScoped: false },
   { key: 'audit', label: 'nav.audit', icon: 'list', voyageScoped: false },
+  { key: 'about', label: 'nav.about', icon: 'info', voyageScoped: false },
 ];
 
 interface NavValue {

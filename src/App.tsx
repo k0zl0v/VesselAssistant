@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import './App.css';
+import { AboutPage } from './pages/AboutPage';
 import { AuditPage } from './pages/AuditPage';
 import { CargoLayersPage } from './pages/CargoLayersPage';
 import { CraneCorrectionPage } from './pages/CraneCorrectionPage';
@@ -9,6 +10,8 @@ import { OgvPage } from './pages/OgvPage';
 import { ReferencePage } from './pages/ReferencePage';
 import { SofPage } from './pages/SofPage';
 import { ToolsPage } from './pages/ToolsPage';
+import { DemoBanner } from './shell/DemoBanner';
+import { FirstRun } from './shell/FirstRunWizard';
 import { NavigationProvider, type Screen } from './shell/navigation';
 import { NewVoyageDialog } from './shell/NewVoyageDialog';
 import { Rail } from './shell/Rail';
@@ -28,6 +31,7 @@ export default function App() {
         <div className="shell">
           <Rail onNewVoyage={openNewVoyage} />
           <main className="workspace">
+            <DemoBanner />
             {screen === 'load-plan' && <VoyageRequired onNewVoyage={openNewVoyage}>{() => <LoadPlanPage />}</VoyageRequired>}
             {screen === 'layers' && <VoyageRequired onNewVoyage={openNewVoyage}>{() => <CargoLayersPage />}</VoyageRequired>}
             {screen === 'ogv' && <VoyageRequired onNewVoyage={openNewVoyage}>{() => <OgvPage />}</VoyageRequired>}
@@ -37,9 +41,11 @@ export default function App() {
             {screen === 'reference' && <ReferencePage />}
             {screen === 'tools' && <ToolsPage />}
             {screen === 'audit' && <AuditPage />}
+            {screen === 'about' && <AboutPage />}
           </main>
         </div>
         {newVoyage && <NewVoyageDialog onClose={() => setNewVoyage(false)} />}
+        <FirstRun />
       </NavigationProvider>
     </VoyageProvider>
   );

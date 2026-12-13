@@ -1,3 +1,4 @@
+import { OnboardingService } from '../OnboardingService';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,6 +54,11 @@ const MUTATIONS: readonly [string, (db: NodeDb, ids: Ids) => Promise<unknown>][]
   ['ReferenceService.createCargo', (db) => new ReferenceService(db).createCargo({ name: 'RO CARGO' })],
   ['ReferenceService.createHold', (db, i) => new ReferenceService(db).createHold({ vessel_id: i.vessel, hold_no: 9, volume_m3: 100 })],
   ['ReferenceService.createCrane', (db) => new ReferenceService(db).createCrane({ name: 'RO CRANE' })],
+  [
+    'OnboardingService.setUp',
+    (db) =>
+      new OnboardingService(db).setUp({ vessel: { name: 'RO VESSEL' }, holds: [100], cargoes: [{ name: 'RO CARGO', is_wheat: false }], voyage_no: 'RO-0' }),
+  ],
   ['PortService.create', (db) => new PortService(db).create({ name: 'RO PORT' })],
   [
     'PortService.update',

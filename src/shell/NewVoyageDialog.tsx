@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { enterDemo, getAppMode, type AppMode } from '../appMode';
 import { getAutoBackup } from '../autoBackup';
 import { Dialog } from '../components/ui/Dialog';
 import { getDb } from '../db';
@@ -10,7 +11,13 @@ import { useNavigation } from './navigation';
 import { useVoyage } from './VoyageContext';
 import { activeOnly } from '../services/ReferenceService';
 
-export function NewVoyageDialog({ onClose }: { onClose: () => void }) {
+interface Props {
+  onClose: () => void;
+  mode?: AppMode;
+  onEnterDemo?: () => void;
+}
+
+export function NewVoyageDialog({ onClose, mode = getAppMode(), onEnterDemo = () => enterDemo() }: Props) {
   const t = useT();
   const voyageCtx = useVoyage();
   // FR-02: a new voyage is offered only the active vessels and ports.
@@ -40,17 +47,24 @@ export function NewVoyageDialog({ onClose }: { onClose: () => void }) {
     }
   }
 
-  const seedButton = (
-    <button
-      type="button"
-      className="btn"
-      disabled={busy}
-      onClick={() => void run(async () => (await seedKavkazDemo(await getDb())).voyage_id)}
-      data-testid="voyage-seed-demo"
-    >
-      {t('voyage.seed_demo')}
-    </button>
-  );
+  // The demo voyage never goes into the working database (PROJ-0021/08): from the working
+  // database the button opens the demo sandbox, inside the sandbox it loads the voyage there.
+  const seedButton =
+    mode === 'demo' ? (
+      <button
+        type="button"
+        className="btn"
+        disabled={busy}
+        onClick={() => void run(async () => (await seedKavkazDemo(await getDb())).voyage_id)}
+        data-testid="voyage-seed-demo"
+      >
+        {t('demo.seed_here')}
+      </button>
+    ) : (
+      <button type="button" className="btn" disabled={busy} onClick={onEnterDemo} title={t('demo.open_hint')} data-testid="voyage-open-demo">
+        {t('demo.open')}
+      </button>
+    );
 
   return (
     <Dialog title={t('voyage.form.title')} onClose={onClose} testId="voyage-new-dialog">

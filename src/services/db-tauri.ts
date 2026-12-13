@@ -2,8 +2,8 @@ import { invoke } from '@tauri-apps/api/core';
 import Database from '@tauri-apps/plugin-sql';
 import type { BatchStatement, Db, SqlValue } from './db';
 import { AppError } from './errors';
+import { WORK_DB_URL } from '../appMode';
 
-const DB_URL = 'sqlite:vessel_assistant.db';
 
 /** Serialized `BatchError` from src-tauri/src/batch.rs (serde's externally tagged enum). */
 type BatchErrorPayload =
@@ -33,11 +33,15 @@ function toBatchError(raw: unknown): Error {
  * Rust side at startup (see src-tauri/src/lib.rs).
  */
 export class TauriDb implements Db {
-  private constructor(private readonly handle: Database) {}
+  private constructor(
+    private readonly handle: Database,
+    /** The `sqlite:` URL this connection was loaded with: the working file or the demo sandbox. */
+    readonly url: string,
+  ) {}
 
-  static async open(): Promise<TauriDb> {
-    const db = await Database.load(DB_URL);
-    return new TauriDb(db);
+  static async open(url: string = WORK_DB_URL): Promise<TauriDb> {
+    const db = await Database.load(url);
+    return new TauriDb(db, url);
   }
 
   async execute(sql: string, params: SqlValue[] = []): Promise<void> {
@@ -68,7 +72,7 @@ export class TauriDb implements Db {
     }));
     try {
       const result = await invoke<{ rows_affected: number[] }>('execute_batch', {
-        db: DB_URL,
+        db: this.url,
         batch: payload,
       });
       return result.rows_affected;

@@ -64,4 +64,11 @@ export function tauriInitScript(config: InitScriptConfig): void {
   };
 
   if (config.lang) localStorage.setItem('vessel-assistant.lang', config.lang);
+  // The specs start on an empty database; the first-run wizard (PROJ-0021/08) has its own spec,
+  // which removes this key with an init script of its own.
+  try {
+    localStorage.setItem('vessel-assistant.onboarding', 'done');
+  } catch {
+    /* the contract test runs this outside a browser */
+  }
 }

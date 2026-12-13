@@ -1,0 +1,57 @@
+/* Demo sandbox banner, first-run wizard, About screen (PROJ-0021/08). */
+.demo-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+  border-bottom: 1px solid var(--warning-soft-line);
+  font-size: 13px;
+}
+
+.demo-banner-text {
+  flex: 1;
+}
+
+.wizard-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wizard-cargoes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.wizard-cargo-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.wizard-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 8px;
+}
+
+.about-report {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.about-summary {
+  width: 100%;
+  resize: vertical;
+  font-size: 12px;
+}
+
+.session-gate-brand .lang-switcher {
+  margin-left: auto;
+}

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { getDb } from '../db';
 import { useT } from '../i18n';
 import { Icon } from './ui/Icon';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import { describeError } from '../i18n/errors';
 import { reportError } from '../errorReporting';
 import type { Db } from '../services/db';
@@ -86,6 +87,8 @@ export function SessionGate({ children, onStarted, openDb = getDb }: Props) {
           <Icon name="ship" />
         </span>
         <span>{t('shell.brand')}</span>
+        {/* The language is chosen before sign-in: the first screen a tester sees (PROJ-0021/08). */}
+        <LanguageSwitcher />
       </div>
       <h2>{t('session.title')}</h2>
       {last && (

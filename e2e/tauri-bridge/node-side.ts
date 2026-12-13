@@ -63,6 +63,18 @@ function isBytes(v: unknown): v is { __bytes: number[] } {
   return typeof v === 'object' && v !== null && Array.isArray((v as { __bytes?: unknown }).__bytes);
 }
 
+/** Reply of `app_info` (`src-tauri/src/diagnostics.rs`): fixed paths of a macOS install. */
+export const APP_INFO = {
+  version: '0.0.0-e2e',
+  identifier: 'io.github.k0zl0v.vesselassistant',
+  os: 'macos',
+  arch: 'aarch64',
+  db_path: '/e2e/Application Support/io.github.k0zl0v.vesselassistant/vessel_assistant.db',
+  demo_db_path: '/e2e/Application Support/io.github.k0zl0v.vesselassistant/vessel_assistant_demo.db',
+  backups_dir: '/e2e/Application Support/io.github.k0zl0v.vesselassistant/backups',
+  logs_dir: '/e2e/Logs/io.github.k0zl0v.vesselassistant',
+} as const;
+
 /** `tauri-plugin-sql` binds numbers as f64, strings as TEXT and any other JSON value as JSON text. */
 function pluginSqlBind(values: unknown[]): SqlValue[] {
   return values.map((v) => (v === null || typeof v === 'string' || typeof v === 'number' ? v : JSON.stringify(v)));
@@ -83,6 +95,9 @@ export class TauriBridgeHost {
   readonly dialogs = new DialogScript();
   /** Paths passed to the opener's reveal-in-folder, in call order. */
   readonly revealed: string[] = [];
+  /** Arguments of every `collect_diagnostics` call; `diagnosticsAnswer` is what the save dialog picked. */
+  readonly diagnostics: Args[] = [];
+  diagnosticsAnswer: string | null = '/e2e/diagnostics.zip';
   readonly logs: LogEntry[] = [];
   readonly calls: string[] = [];
   readonly unhandled: string[] = [];
@@ -127,6 +142,12 @@ export class TauriBridgeHost {
         return true;
       case 'execute_batch':
         return this.executeBatch(args);
+      case 'app_info':
+        return APP_INFO;
+      case 'collect_diagnostics':
+        this.requireLoaded(args.db);
+        this.diagnostics.push(args);
+        return this.diagnosticsAnswer;
 
       case 'plugin:dialog|save':
         return this.dialogs.take('save', args);

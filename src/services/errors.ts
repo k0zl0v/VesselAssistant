@@ -92,7 +92,12 @@ export type AppErrorCode =
   | 'shift.not_last'
   | 'reference.in_use'
   | 'backup.schema_unsupported'
-  | 'backup.invalid';
+  | 'backup.invalid'
+  // First-run wizard (PROJ-0021/08)
+  | 'onboarding.holds_required'
+  | 'onboarding.cargo_required'
+  | 'onboarding.voyage_no_required'
+  | 'onboarding.not_empty';
 
 /** Service-layer error with a stable code; the UI renders it via i18n, never via `message`. */
 export class AppError extends Error {
