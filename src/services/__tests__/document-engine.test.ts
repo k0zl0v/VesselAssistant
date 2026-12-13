@@ -551,3 +551,40 @@ describe('DocumentEngine — protein in the Load Plan hold table (FR-19, D7)', (
     expect(sheet.getCell(7, 2).value).toBe(expected);
   });
 });
+
+describe('DocumentEngine — loading and discharging ports in the Load Plan header (P1-1)', () => {
+  let db: NodeDb;
+  let vesselId: string;
+
+  /** Ports with ids chosen so that the discharging port sorts before the loading port. */
+  beforeEach(async () => {
+    db = await openTestDb();
+    vesselId = (await seedReferenceData(db, { vesselName: 'NORD STAR', holdNos: [1] })).vesselId;
+    await db.execute(`INSERT INTO ports (id, name) VALUES ('f-load', 'NOVOROSSIYSK'), ('a-disch', 'ALEXANDRIA')`);
+  });
+
+  afterEach(() => db.close());
+
+  async function header(loading: string | null, discharging: string | null): Promise<[unknown, unknown]> {
+    const voyage = await new VoyageService(db, NOOP_AUTO_BACKUP).create({
+      vessel_id: vesselId,
+      voyage_no: `P-${crypto.randomUUID().slice(0, 8)}`,
+      loading_port_id: loading,
+      discharging_port_id: discharging,
+    });
+    const sheet = (await loadXlsx(await new DocumentEngine(db).generateLoadPlan(voyage.id))).worksheets[0]!;
+    return [sheet.getCell('F2').value, sheet.getCell('F3').value];
+  }
+
+  it('a discharging port whose id sorts first is still printed as the discharging port', async () => {
+    expect(await header('f-load', 'a-disch')).toEqual(['Loading port: NOVOROSSIYSK', 'Discharging port: ALEXANDRIA']);
+  });
+
+  it('only a discharging port: the loading port stays empty', async () => {
+    expect(await header(null, 'a-disch')).toEqual(['Loading port: —', 'Discharging port: ALEXANDRIA']);
+  });
+
+  it('the same port for loading and discharging is printed on both lines', async () => {
+    expect(await header('f-load', 'f-load')).toEqual(['Loading port: NOVOROSSIYSK', 'Discharging port: NOVOROSSIYSK']);
+  });
+});

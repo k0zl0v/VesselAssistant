@@ -39,8 +39,23 @@ const TOTAL_FILL: ExcelJS.Fill = {
  *  - The workbook mirrors the original template with four sheets
  *    in this order: SOF, (vessel name), OGV, CRANE CORR.
  */
+/** Rows of one Excel sheet (Excel 2007+); the audit export refuses a trail that does not fit. */
+const EXCEL_MAX_ROWS = 1_048_576;
+const AUDIT_HEADER_ROW = 4;
+
+interface PortNames {
+  loading: string | null;
+  discharging: string | null;
+}
+
 export class DocumentEngine {
   constructor(private readonly db: Db) {}
+
+  private async portName(id: string | null): Promise<string | null> {
+    if (!id) return null;
+    const [row] = await this.db.select<{ name: string }>(`SELECT name FROM ports WHERE id = ?`, [id]);
+    return row?.name ?? null;
+  }
 
   async generateLoadPlan(voyage_id: string): Promise<Uint8Array> {
     const [voyage] = await this.db.select<Voyage>(`SELECT * FROM voyages WHERE id = ?`, [voyage_id]);
@@ -53,14 +68,11 @@ export class DocumentEngine {
     const vessel = vesselRows[0];
     if (!vessel) throw new Error(`Vessel ${voyage.vessel_id} missing`);
 
-    const portRows = await this.db.select<{ name: string }>(
-      `SELECT name FROM ports WHERE id IN (?, ?)`,
-      [
-        voyage.loading_port_id ?? '',
-        voyage.discharging_port_id ?? '',
-      ],
-    );
-    const portNames = new Map(portRows.map((p, i) => [i, p.name]));
+    // One lookup per role: `IN (?, ?)` returns rows in key order, not in parameter order.
+    const ports: PortNames = {
+      loading: await this.portName(voyage.loading_port_id),
+      discharging: await this.portName(voyage.discharging_port_id),
+    };
 
     const calc = await new CalculationService(this.db).calculate(voyage_id);
     const cargoByHold = await this.loadCargoByHold(voyage_id);
@@ -73,7 +85,7 @@ export class DocumentEngine {
     // Put the Load Plan first so it's what opens by default in Excel /
     // Numbers — SOF / OGV / Crane Corr can be empty for fresh voyages
     // and an empty first sheet looks like a broken export.
-    this.buildLoadPlanSheet(wb, vessel, voyage, portNames, calc, cargoByHold);
+    this.buildLoadPlanSheet(wb, vessel, voyage, ports, calc, cargoByHold);
 
     // ── Sheet 2: SOF ─────────────────────────────────────────────────
     await this.buildSofSheet(wb, voyage_id);
@@ -98,8 +110,11 @@ export class DocumentEngine {
       [voyage_id],
     );
     if (!voyage) throw new AppError('voyage.not_found', { voyage_id });
-    // Bounded, not paginated: 10_000 is far above any realistic voyage's row count.
-    const entries = await new AuditLogService(this.db).listForVoyage(voyage_id, { limit: 10_000 });
+    // The whole trail, never a silent cut: NFR-11 scale already gives 13 006 rows for one voyage.
+    const entries = await new AuditLogService(this.db).listForVoyage(voyage_id);
+    if (entries.length > EXCEL_MAX_ROWS - AUDIT_HEADER_ROW) {
+      throw new AppError('export.too_many_rows', { rows: entries.length, max: EXCEL_MAX_ROWS - AUDIT_HEADER_ROW });
+    }
 
     const wb = new ExcelJS.Workbook();
     wb.creator = 'VesselAssistant';
@@ -121,7 +136,7 @@ export class DocumentEngine {
     sheet.getCell('A1').font = { bold: true, size: 14 };
     sheet.getCell('A2').value = `Generated: ${new Date().toISOString()}`;
 
-    const HEADER_ROW = 4;
+    const HEADER_ROW = AUDIT_HEADER_ROW;
     const headers = [
       'Time',
       'Entity',
@@ -225,7 +240,7 @@ export class DocumentEngine {
     wb: ExcelJS.Workbook,
     vessel: { name: string; flag: string | null },
     voyage: { voyage_no: string; status: string },
-    portNames: Map<number, string>,
+    ports: PortNames,
     calc: Awaited<ReturnType<CalculationService['calculate']>>,
     cargoByHold: Map<string, string>,
   ): void {
@@ -252,8 +267,8 @@ export class DocumentEngine {
     sheet.getCell('A2').value = `Flag: ${vessel.flag ?? '—'}`;
     sheet.getCell('A3').value = `Voyage No: ${voyage.voyage_no}`;
     sheet.getCell('A4').value = `Status: ${voyage.status}`;
-    sheet.getCell('F2').value = `Loading port: ${portNames.get(0) ?? '—'}`;
-    sheet.getCell('F3').value = `Discharging port: ${portNames.get(1) ?? '—'}`;
+    sheet.getCell('F2').value = `Loading port: ${ports.loading ?? '—'}`;
+    sheet.getCell('F3').value = `Discharging port: ${ports.discharging ?? '—'}`;
     sheet.getCell('F4').value = `Generated: ${new Date().toISOString()}`;
 
     // ── Hold table ──────────────────────────────────────────────────

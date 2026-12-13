@@ -39,6 +39,7 @@ export const en = {
   'error.ogv.not_found': 'This voyage has no ocean-going vessel yet.',
   'error.ogv.hold_not_found': 'Hold of the ocean-going vessel not found.',
   'error.ogv.already_exists': 'This voyage already has an ocean-going vessel.',
+  'error.export.too_many_rows': 'The audit log has {rows} rows; one Excel sheet holds at most {max}. Nothing was exported.',
   'error.unexpected': 'Unexpected error. Details have been written to the log.',
 
   // Voyage page

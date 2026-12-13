@@ -204,6 +204,25 @@ describe('FR-10 — voyage audit log export', () => {
     });
   });
 
+  it('DocumentEngine.generateAuditLog exports a voyage of 10 500 rows whole, the newest entry included (P1-2)', async () => {
+    const before = (await audit.listForVoyage(voyageA)).length;
+    // Supervisor session from beforeEach; voyage A is closed, so the rows go in directly as audited SOF inserts.
+    const batch = Array.from({ length: 10_500 - before }, (_, i) => ({
+      sql: `INSERT INTO sof_events (id, voyage_id, event_date, category, description) VALUES (?, ?, '2026-05-03', 'other', ?)`,
+      params: [crypto.randomUUID(), voyageA, `bulk ${i}`],
+    }));
+    await db.executeBatch(batch);
+    const rows = await audit.listForVoyage(voyageA);
+    expect(rows).toHaveLength(10_500);
+
+    const sheet = (await loadXlsx(await new DocumentEngine(db).generateAuditLog(voyageA))).worksheets[0]!;
+
+    const HEADER = 4;
+    expect(sheet.rowCount).toBe(HEADER + 10_500);
+    expect(sheet.getCell(HEADER + 10_500, 3).value).toBe(rows[rows.length - 1]!.entity_id);
+    expect(JSON.parse(String(sheet.getCell(HEADER + 10_500, 9).value)).description).toBe(`bulk ${batch.length - 1}`);
+  });
+
   it('DocumentEngine.generateAuditLog rejects an unknown voyage', async () => {
     await expect(new DocumentEngine(db).generateAuditLog('nope')).rejects.toBeInstanceOf(AppError);
   });

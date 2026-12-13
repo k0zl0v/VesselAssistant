@@ -11,7 +11,8 @@ export type AppErrorCode =
   | 'crane.no_coefficient'
   | 'ogv.not_found'
   | 'ogv.hold_not_found'
-  | 'ogv.already_exists';
+  | 'ogv.already_exists'
+  | 'export.too_many_rows';
 
 /** Service-layer error with a stable code; the UI renders it via i18n, never via `message`. */
 export class AppError extends Error {

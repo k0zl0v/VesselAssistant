@@ -42,6 +42,7 @@ export const ru: Dict = {
   'error.ogv.not_found': 'У рейса ещё нет океанского судна.',
   'error.ogv.hold_not_found': 'Трюм океанского судна не найден.',
   'error.ogv.already_exists': 'У рейса уже есть океанское судно.',
+  'error.export.too_many_rows': 'В журнале аудита {rows} строк, а лист Excel вмещает не больше {max}. Экспорт не выполнен.',
   'error.unexpected': 'Непредвиденная ошибка. Подробности записаны в журнал.',
 
   // Voyage page
