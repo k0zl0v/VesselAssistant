@@ -1,0 +1,10 @@
+# cargo-mutants (docs/testing/bdd-tdd-mutation.md): `npm run test:mutation:rust`.
+# Excluded: glue that only runs inside a live Tauri application and has no unit seam.
+# Each one is exercised by the windows-smoke job (real Tauri host): the app starts, the
+# pre-migrate plugin and the migrations run, execute_batch commits through plugin-sql's pool.
+exclude_re = [
+  "replace run with \\(\\)",                       # lib.rs: tauri::Builder … .run() — the GUI event loop
+  "replace main with \\(\\)",                      # main.rs: calls run()
+  "replace plugin -> TauriPlugin",                 # premigrate.rs: plugin setup; its logic is snapshot_before_migrations
+  "execute_batch",                                 # commands.rs: Tauri State → run_batch; run_batch is tested
+]

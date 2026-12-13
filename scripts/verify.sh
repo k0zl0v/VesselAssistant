@@ -5,7 +5,10 @@
 #
 #   npm run verify                 all stages: lint, audit, web, rust (npm ci from scratch first)
 #   npm run verify -- --no-install keep node_modules (faster; CI always runs npm ci)
-#   npm run verify -- web rust     only the named stages (lint|audit|web|rust)
+#   npm run verify -- web rust     only the named stages (lint|audit|web|rust|mutation)
+#   npm run verify -- mutation     opt-in, not in the default set: mutation testing of the files changed
+#                                  against origin/main (Stryker + cargo-mutants), as the CI jobs
+#                                  mutation-ts and mutation-rust do for a push
 #
 # When ci.yml changes a command of these jobs, change it here in the same commit.
 # Not covered: the windows-smoke job (Windows host, real WebView2 and native dialogs) — see CLAUDE.md.
@@ -17,8 +20,8 @@ stages=()
 for arg in "$@"; do
   case "$arg" in
     --no-install) install=0 ;;
-    lint|audit|web|rust) stages+=("$arg") ;;
-    *) echo "verify: unknown argument '$arg' (stages: lint audit web rust; flag: --no-install)" >&2; exit 2 ;;
+    lint|audit|web|rust|mutation) stages+=("$arg") ;;
+    *) echo "verify: unknown argument '$arg' (stages: lint audit web rust mutation; flag: --no-install)" >&2; exit 2 ;;
   esac
 done
 [ ${#stages[@]} -eq 0 ] && stages=(lint audit web rust)
@@ -77,6 +80,15 @@ if has rust; then
   cargo test --manifest-path src-tauri/Cargo.toml 2>&1 | tee test-results/rust.log
   step "rust: assert-no-skips (cargo log)"
   node scripts/assert-no-skips.mjs test-results/rust.log
+fi
+
+if has mutation; then
+  # The push's base in CI is the previous main; locally the merge-base with origin/main.
+  base="$(git merge-base HEAD origin/main)"
+  step "mutation: npm run test:mutation:changed -- --base $base"
+  npm run test:mutation:changed -- --base "$base"
+  step "mutation: npm run test:mutation:rust -- --base $base"
+  npm run test:mutation:rust -- --base "$base"
 fi
 
 printf '\n\033[32mverify: green (%s)\033[0m\n' "${stages[*]}"

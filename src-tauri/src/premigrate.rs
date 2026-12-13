@@ -159,4 +159,16 @@ mod tests {
         assert_eq!(utc_stamp(UNIX_EPOCH), "19700101T000000Z");
         assert_eq!(snapshot_name(2, 10, at), "pre-migrate-2-10-20261213T164233Z.sqlite");
     }
+
+    /// Given leap days and century boundaries, when stamped, then the civil date is exact —
+    /// the 4-, 100- and 400-year corrections of `civil_from_days` and the January/February branch.
+    #[test]
+    fn stamp_is_exact_on_leap_days_and_century_boundaries() {
+        let stamp = |secs: u64| utc_stamp(UNIX_EPOCH + Duration::from_secs(secs));
+        assert_eq!(stamp(951_868_799), "20000229T235959Z"); // leap day of a 400-year year
+        assert_eq!(stamp(946_684_799), "19991231T235959Z");
+        assert_eq!(stamp(1_768_457_228), "20260115T060708Z"); // January: mp = 10
+        assert_eq!(stamp(4_107_542_400), "21000301T000000Z"); // 2100 is not a leap year
+        assert_eq!(stamp(13_574_606_400), "24000229T120000Z"); // 2400 is
+    }
 }

@@ -61,3 +61,6 @@ playwright-report/
 
 # --- npm run verify / CI: Vitest json report ---
 reports/
+
+# --- Stryker sandbox ---
+.stryker-tmp*/

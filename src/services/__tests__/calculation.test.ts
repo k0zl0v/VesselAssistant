@@ -285,7 +285,7 @@ describe('CalculationService — Appendix C regression baseline (KAVKAZ IV)', as
     expect(result.totals.total_empty_98).toBeCloseTo(KAVKAZ_IV_TOTALS.total_empty_98, 3);
   });
 
-  it('free volume per hold matches the ship profile (Approx Volume) of the original Excel', () => {
+  it('S-19: given the Appendix C voyage of the working file, when the load plan is calculated, then the free volume of holds 1–5 is 4462.420, 2515.802, 6681.800, 3383.810, 5959.105 m³ as in the working file', () => {
     const expected: Record<number, number> = { 1: 4462.42, 2: 2515.802, 3: 6681.8, 4: 3383.81, 5: 5959.105 };
     for (const h of result.holds) {
       expect(h.free_volume_m3!, `hold ${h.hold_no}`).toBeCloseTo(expected[h.hold_no]!, 3);
@@ -293,7 +293,7 @@ describe('CalculationService — Appendix C regression baseline (KAVKAZ IV)', as
     }
   });
 
-  it('hold №5: filled by volume 44.7 % = 100 − empty volume %', () => {
+  it('S-19: given the Appendix C voyage of the working file, when the load plan is calculated, then hold №5 is filled by volume 44.7 % = 100 − empty volume %', () => {
     const h5 = result.holds.find((h) => h.hold_no === 5)!;
     expect(Math.round(h5.filled_volume_percent! * 10) / 10).toBe(44.7);
     expect(h5.filled_volume_percent! + h5.empty_volume_percent!).toBeCloseTo(100, 9);

@@ -103,6 +103,87 @@ jobs:
         run: cargo test --manifest-path src-tauri/Cargo.toml 2>&1 | tee test-results/rust.log
       - run: node scripts/assert-no-skips.mjs test-results/rust.log
 
+  # Mutation testing (docs/testing/bdd-tdd-mutation.md). A push to main mutates only the files
+  # it changed (incremental, minutes); workflow_dispatch runs everything. Either fails when a
+  # module is under its floor in scripts/mutation-gate.mjs. Not on pull_request: the push is the
+  # delivery path of this repository, a PR run would repeat it.
+  mutation-ts:
+    needs: changes
+    if: (github.event_name == 'push' && needs.changes.outputs.rust == 'true') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Stryker's incremental file: the last run's result per mutant, reused for unchanged code.
+      # Restored from the newest cache of any earlier run, saved under this run's id.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: reports/stryker-incremental.json
+          key: stryker-incremental-${{ github.run_id }}
+          restore-keys: stryker-incremental-
+      - name: Mutation testing — files changed by the push
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: npm run test:mutation:changed -- --base "$BEFORE"
+      - name: Mutation testing — every file
+        if: github.event_name == 'workflow_dispatch'
+        run: npm run test:mutation
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always() && hashFiles('reports/stryker-incremental.json') != ''
+        with:
+          path: reports/stryker-incremental.json
+          key: stryker-incremental-${{ github.run_id }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always() && hashFiles('reports/mutation/mutation.html') != ''
+        with:
+          name: mutation-report-ts
+          path: reports/mutation/
+
+  mutation-rust:
+    needs: changes
+    if: (github.event_name == 'push' && needs.changes.outputs.rust == 'true') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: Install webkit2gtk (Tauri build-time dependency, even for cargo test)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable branch, 2026-12
+        with:
+          toolchain: stable
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: ./src-tauri -> target
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-mutants@27.1.0
+      - name: Mutation testing — lines changed by the push
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: npm run test:mutation:rust -- --base "$BEFORE"
+      - name: Mutation testing — every mutant
+        if: github.event_name == 'workflow_dispatch'
+        run: npm run test:mutation:rust
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always() && hashFiles('reports/rust-mutants/mutants.out/outcomes.json') != ''
+        with:
+          name: mutation-report-rust
+          path: reports/rust-mutants/mutants.out/
+
   windows-smoke:
     needs: changes
     if: needs.changes.outputs.rust == 'true' || github.event_name == 'workflow_dispatch'
