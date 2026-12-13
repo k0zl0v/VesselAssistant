@@ -121,6 +121,92 @@ describe('SOF screen parts (S-7 on the UI)', () => {
     });
   });
 
+  describe('fast SOF entry on watch (PROJ-0021/04, Research/06 I-5)', () => {
+    it('«From» starts where the last event ended; after 24:00 — 00:00 of the next day', async () => {
+      const { unmount } = render(
+        <AddSofEventForm defaultDate="2026-05-01" previous={LOG[1]} onSubmit={vi.fn(async () => {})} onClose={() => {}} />,
+      );
+      expect(screen.getByTestId<HTMLInputElement>('sof-form-date').value).toBe('2026-05-01');
+      expect(screen.getByTestId<HTMLInputElement>('sof-form-from').value).toBe('23:30');
+      expect(screen.getByTestId<HTMLInputElement>('sof-form-to').value).toBe('');
+      unmount();
+      render(<AddSofEventForm defaultDate="2026-05-01" previous={LOG[0]} onSubmit={vi.fn(async () => {})} onClose={() => {}} />);
+      expect(screen.getByTestId<HTMLInputElement>('sof-form-date').value).toBe('2026-05-02');
+      expect(screen.getByTestId<HTMLInputElement>('sof-form-from').value).toBe('00:00');
+    });
+
+    it('takes 0830 and 1215 without a colon, writes them as 08:30 / 12:15 on blur and on submit', async () => {
+      const onSubmit = vi.fn(async () => {});
+      const onClose = vi.fn();
+      const user = userEvent.setup();
+      render(<AddSofEventForm defaultDate="2026-05-01" onSubmit={onSubmit} onClose={onClose} />);
+      await user.type(screen.getByTestId('sof-form-from'), '0830');
+      await user.tab();
+      expect(screen.getByTestId<HTMLInputElement>('sof-form-from').value).toBe('08:30');
+      await user.type(screen.getByTestId('sof-form-to'), '1215{Enter}');
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ time_from: '08:30', time_to: '12:15' }));
+    });
+
+    it('the «now» button writes the local wall-clock time into its field', async () => {
+      const user = userEvent.setup();
+      render(
+        <AddSofEventForm defaultDate="2026-05-01" now={() => new Date(2026, 4, 1, 4, 7)} onSubmit={vi.fn(async () => {})} onClose={() => {}} />,
+      );
+      await user.click(screen.getByTestId('sof-form-to-now'));
+      expect(screen.getByTestId<HTMLInputElement>('sof-form-to').value).toBe('04:07');
+      expect(screen.getByTestId('sof-form-to-now').getAttribute('aria-label')).toBe(
+        ru['input.time.now_aria'].replace('{field}', ru['sof.col.to']),
+      );
+    });
+
+    it('«Сохранить и следующее» and Ctrl+Enter save, keep the dialog and start the next event from the saved «To»', async () => {
+      const onSubmit = vi.fn(async () => {});
+      const onClose = vi.fn();
+      const user = userEvent.setup();
+      render(<AddSofEventForm defaultDate="2026-05-01" onSubmit={onSubmit} onClose={onClose} />);
+      await user.selectOptions(screen.getByTestId('sof-form-category'), 'loading_commenced');
+      await user.type(screen.getByTestId('sof-form-from'), '2200');
+      await user.type(screen.getByTestId('sof-form-to'), '2400');
+      await user.click(screen.getByTestId('sof-form-submit-next'));
+
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+      expect(onSubmit).toHaveBeenLastCalledWith(
+        expect.objectContaining({ event_date: '2026-05-01', time_from: '22:00', time_to: '24:00', category: 'loading_commenced' }),
+      );
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByTestId<HTMLInputElement>('sof-form-date').value).toBe('2026-05-02');
+      expect(screen.getByTestId<HTMLInputElement>('sof-form-from').value).toBe('00:00');
+      expect(screen.getByTestId<HTMLInputElement>('sof-form-to').value).toBe('');
+      expect(screen.getByTestId('sof-form-saved').textContent).toContain('22:00–24:00');
+
+      await user.type(screen.getByTestId('sof-form-to'), '0400');
+      await user.keyboard('{Control>}{Enter}{/Control}');
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
+      expect(onSubmit).toHaveBeenLastCalledWith(
+        expect.objectContaining({ event_date: '2026-05-02', time_from: '00:00', time_to: '04:00' }),
+      );
+      expect(screen.getByTestId<HTMLInputElement>('sof-form-from').value).toBe('04:00');
+
+      // Nothing typed since the last save: Escape closes without asking.
+      await user.keyboard('{Escape}');
+      expect(onClose).toHaveBeenCalledOnce();
+    });
+
+    it('typed data in the SOF form asks before Escape discards it; an edit has no «save and next»', async () => {
+      const onClose = vi.fn();
+      const user = userEvent.setup();
+      const { unmount } = render(<AddSofEventForm defaultDate="2026-05-01" onSubmit={vi.fn(async () => {})} onClose={onClose} />);
+      await user.type(screen.getByTestId('sof-form-from'), '1');
+      await user.keyboard('{Escape}');
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByTestId('dialog-discard')).toBeInTheDocument();
+      unmount();
+      render(<AddSofEventForm event={LOG[0]} defaultDate="2026-05-01" onSubmit={vi.fn(async () => {})} onClose={onClose} />);
+      expect(screen.queryByTestId('sof-form-submit-next')).toBeNull();
+    });
+  });
+
   it('shows a service error through describeError and keeps the dialog open', async () => {
     const onClose = vi.fn();
     const onSubmit = vi.fn(async () => {

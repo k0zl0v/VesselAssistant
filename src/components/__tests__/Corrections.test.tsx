@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { __resetForTests, setLang } from '../../i18n';
 import { ru } from '../../i18n/ru';
@@ -204,6 +204,31 @@ describe('reference forms (FR-02, S-3 step 2)', () => {
     const [hold] = (await new CalculationService(db).calculate(voyage.id)).holds;
     expect(hold).toMatchObject({ hold_no: 1, volume_m3: 11_187.3, sf: 1.226 });
     expect(hold!.capacity_tons_98).toBeCloseTo((11_187.3 / 1.226) * 0.98, 6);
+  });
+
+  it('PROJ-0021/04: typed data in the hold form and in the lot correction is not lost to Escape or a click beside', async () => {
+    const { vessel, wheat, data } = await nordStar();
+    render(<VesselsTab vessels={[vessel]} holdsByVessel={{ [vessel.id]: [] }} cargoes={[wheat]} voyage={data} onChanged={async () => {}} />);
+    await userEvent.click(screen.getByTestId('refs-add-hold'));
+    await userEvent.type(screen.getByTestId('refs-nh-volume'), '11187,3');
+    fireEvent.mouseDown(screen.getByTestId('refs-hold-dialog').parentElement!);
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByTestId('refs-hold-dialog')).toBeInTheDocument();
+    expect(screen.getByTestId('dialog-discard')).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('dialog-discard-cancel'));
+    await userEvent.tab();
+    expect(screen.getByTestId<HTMLInputElement>('refs-nh-volume').value).toBe('11187.300');
+    cleanup();
+
+    const s = await seed(db);
+    const [, dianaLayer] = await listLayers(db, s.voyage.id, s.holdIds[0]);
+    const onClose = vi.fn();
+    render(<LotCorrectionDialog lot={dianaLayer!} onSubmit={async () => {}} onClose={onClose} />);
+    await userEvent.type(screen.getByTestId('lot-correct-reason'), 'опечатка');
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByTestId('dialog-discard-confirm'));
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it('S-3: an SF without a cargo is refused by the form, nothing is written', async () => {

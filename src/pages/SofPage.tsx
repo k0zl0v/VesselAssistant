@@ -208,6 +208,7 @@ export function SofPage() {
           key={editor.mode === 'edit' ? editor.event.id : 'add'}
           event={editor.mode === 'edit' ? editor.event : undefined}
           defaultDate={events[events.length - 1]?.event_date ?? today()}
+          previous={events[events.length - 1]}
           onSubmit={save}
           onClose={() => setEditor(null)}
           requireReason={canCorrectClosed}
