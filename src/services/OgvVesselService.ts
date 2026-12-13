@@ -140,13 +140,13 @@ export class OgvVesselService {
   /** Registers the voyage's OGV with its holds and cargo plan in one batch. */
   async create(input: CreateOgvInput, opts?: MutationOptions): Promise<OgvVessel> {
     const name = input.name.trim();
-    if (!name) throw new Error('OGV name must not be empty');
-    if (input.holds.length === 0) throw new Error('OGV needs at least one hold');
+    if (!name) throw new AppError('ogv.name_required');
+    if (input.holds.length === 0) throw new AppError('ogv.holds_required');
     const nos = new Set(input.holds.map((h) => h.hold_no));
-    if (nos.size !== input.holds.length) throw new Error('OGV hold numbers must be unique');
+    if (nos.size !== input.holds.length) throw new AppError('ogv.hold_no_duplicate');
     for (const h of input.holds) {
-      if (!Number.isInteger(h.hold_no) || h.hold_no <= 0) throw new Error(`invalid OGV hold number ${h.hold_no}`);
-      if (!Number.isFinite(h.planned_tons) || h.planned_tons < 0) throw new Error(`invalid planned tons ${h.planned_tons}`);
+      if (!Number.isInteger(h.hold_no) || h.hold_no <= 0) throw new AppError('ogv.hold_no_invalid', { hold_no: String(h.hold_no) });
+      if (!Number.isFinite(h.planned_tons) || h.planned_tons < 0) throw new AppError('ogv.planned_invalid');
     }
 
     return withVoyageGuard(this.db, input.voyage_id, opts, async () => {
@@ -175,7 +175,7 @@ export class OgvVesselService {
   }
 
   async setHoldPlan(voyage_id: string, ogv_hold_id: string, planned_tons: number, opts?: MutationOptions): Promise<void> {
-    if (!Number.isFinite(planned_tons) || planned_tons < 0) throw new Error(`invalid planned tons ${planned_tons}`);
+    if (!Number.isFinite(planned_tons) || planned_tons < 0) throw new AppError('ogv.planned_invalid');
     return withVoyageGuard(this.db, voyage_id, opts, async () => {
       await this.requireHold(voyage_id, ogv_hold_id);
       await this.db.execute(`UPDATE ogv_holds SET planned_tons = ? WHERE id = ?`, [planned_tons, ogv_hold_id]);
@@ -184,9 +184,9 @@ export class OgvVesselService {
 
   /** Cargo transshipped from a barge straight into an OGV hold, bypassing the main vessel. */
   async addBargeReceipt(input: BargeReceiptInput, opts?: MutationOptions): Promise<string> {
-    if (!(input.tons > 0)) throw new Error(`receipt tons must be positive, got ${input.tons}`);
+    if (!(input.tons > 0)) throw new AppError('ogv.receipt_tons_invalid');
     const source = input.source_name.trim();
-    if (!source) throw new Error('barge name must not be empty');
+    if (!source) throw new AppError('ogv.barge_required');
     return withVoyageGuard(this.db, input.voyage_id, opts, async () => {
       const hold = await this.requireHold(input.voyage_id, input.ogv_hold_id);
       const id = crypto.randomUUID();
@@ -227,7 +227,7 @@ export class OgvVesselService {
 
   /** Appends a step at the end of the sequence plan. */
   async addStep(voyage_id: string, input: SequenceStepInput, opts?: MutationOptions): Promise<string> {
-    if (!(input.planned_tons > 0)) throw new Error(`step tons must be positive, got ${input.planned_tons}`);
+    if (!(input.planned_tons > 0)) throw new AppError('ogv.step_tons_invalid');
     return withVoyageGuard(this.db, voyage_id, opts, async () => {
       const hold = await this.requireHold(voyage_id, input.ogv_hold_id);
       const [last] = await this.db.select<{ n: number | null }>(
@@ -244,7 +244,7 @@ export class OgvVesselService {
   }
 
   async updateStep(voyage_id: string, step_id: string, input: SequenceStepInput, opts?: MutationOptions): Promise<void> {
-    if (!(input.planned_tons > 0)) throw new Error(`step tons must be positive, got ${input.planned_tons}`);
+    if (!(input.planned_tons > 0)) throw new AppError('ogv.step_tons_invalid');
     return withVoyageGuard(this.db, voyage_id, opts, async () => {
       const hold = await this.requireHold(voyage_id, input.ogv_hold_id);
       await this.db.executeBatch([

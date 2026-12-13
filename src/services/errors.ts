@@ -31,7 +31,27 @@ export type AppErrorCode =
   | 'hold.no_taken'
   | 'hold.no_invalid'
   | 'hold.cargo_has_lots'
-  | 'sf.invalid';
+  | 'sf.invalid'
+  // Validation of user input that used to be a bare Error (PROJ-0021/04)
+  | 'sof.event_not_found'
+  | 'sof.date_invalid'
+  | 'sof.time_invalid'
+  | 'sof.time_order'
+  | 'sof.bill_weight_invalid'
+  | 'discharge.tons_invalid'
+  | 'ogv.name_required'
+  | 'ogv.holds_required'
+  | 'ogv.hold_no_duplicate'
+  | 'ogv.hold_no_invalid'
+  | 'ogv.planned_invalid'
+  | 'ogv.receipt_tons_invalid'
+  | 'ogv.barge_required'
+  | 'ogv.step_tons_invalid'
+  | 'port.name_required'
+  | 'crane.date_invalid'
+  | 'crane.coefficient_invalid'
+  | 'crane.shift_empty'
+  | 'crane.scale_invalid';
 
 /** Service-layer error with a stable code; the UI renders it via i18n, never via `message`. */
 export class AppError extends Error {

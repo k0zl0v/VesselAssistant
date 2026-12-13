@@ -1,3 +1,4 @@
+import { isCalendarDate } from '../calc/input';
 import { correctedWeight } from '../calc/capacity';
 import type { BatchStatement, Db } from './db';
 import { AppError } from './errors';
@@ -98,14 +99,13 @@ export interface DischargeOperationRef {
   hold_no: number | null;
 }
 
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
+/** S-17: a real calendar day — `2025-13-45` passed the old format-only check. `label` names the field in the log. */
 function assertDate(label: string, value: string): void {
-  if (!ISO_DATE_RE.test(value)) throw new Error(`${label} must be YYYY-MM-DD, got "${value}"`);
+  if (!isCalendarDate(value)) throw new AppError('crane.date_invalid', { field: label, value });
 }
 
 function assertCoefficient(value: number): void {
-  if (!Number.isFinite(value) || !(value > 0)) throw new Error(`coefficient must be > 0, got ${value}`);
+  if (!Number.isFinite(value) || !(value > 0)) throw new AppError('crane.coefficient_invalid', { value: String(value) });
 }
 
 const emptyTotals = (): ShiftTotals => ({ scale_tons: 0, corrected_tons: 0, delta_tons: 0, count: 0 });
@@ -301,10 +301,10 @@ export class CraneShiftService {
     opts?: MutationOptions,
   ): Promise<CraneShiftRecord[]> {
     assertDate('shift_date', input.shift_date);
-    if (input.entries.length === 0) throw new Error('a shift needs at least one scale weight');
+    if (input.entries.length === 0) throw new AppError('crane.shift_empty');
     for (const e of input.entries) {
       if (!Number.isFinite(e.scale_tons) || !(e.scale_tons > 0)) {
-        throw new Error(`scale_tons must be > 0, got ${e.scale_tons}`);
+        throw new AppError('crane.scale_invalid', { value: String(e.scale_tons) });
       }
     }
     return withVoyageGuard(this.db, input.voyage_id, opts, async () => {

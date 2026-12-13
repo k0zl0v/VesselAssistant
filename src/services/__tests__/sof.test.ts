@@ -74,7 +74,7 @@ describe('SofService — integration', () => {
         time_from: '23:00',
         time_to: '24:30',
       }),
-    ).rejects.toThrow(/24:xx/);
+    ).rejects.toMatchObject({ code: 'sof.time_invalid' });
   });
 
   it('rejects time_to before time_from', async () => {
@@ -85,7 +85,7 @@ describe('SofService — integration', () => {
         time_from: '12:00',
         time_to: '08:00',
       }),
-    ).rejects.toThrow(/time_to/);
+    ).rejects.toMatchObject({ code: 'sof.time_order' });
   });
 
   it('rejects malformed event_date', async () => {
@@ -94,7 +94,7 @@ describe('SofService — integration', () => {
         voyage_id: voyageId,
         event_date: '01.05.2026',
       }),
-    ).rejects.toThrow(/event_date must be YYYY-MM-DD/);
+    ).rejects.toMatchObject({ code: 'sof.date_invalid' });
   });
 
   it('list returns events sorted chronologically', async () => {

@@ -60,8 +60,8 @@ describe('SofTimeSheetService', () => {
   });
 
   it('rejects a negative or non-finite bill weight before touching the table', async () => {
-    await expect(service.upsert(voyageId, { ...HEADER, bill_weight_tons: -1 })).rejects.toThrow(/bill_weight_tons/);
-    await expect(service.upsert(voyageId, { ...HEADER, bill_weight_tons: Number.NaN })).rejects.toThrow(/bill_weight_tons/);
+    await expect(service.upsert(voyageId, { ...HEADER, bill_weight_tons: -1 })).rejects.toMatchObject({ code: 'sof.bill_weight_invalid' });
+    await expect(service.upsert(voyageId, { ...HEADER, bill_weight_tons: Number.NaN })).rejects.toMatchObject({ code: 'sof.bill_weight_invalid' });
     expect(await service.get(voyageId)).toBeNull();
   });
 

@@ -14,6 +14,7 @@ import { loadVoyageOverview } from '../../services/VoyageOverview';
 import { NOOP_AUTO_BACKUP, openTestDb } from '../../services/__tests__/helpers';
 import type { NodeDb } from '../../services/db-node';
 import type { AddLotInput } from '../../services/types';
+import * as history from '../../services/DischargeHistory';
 
 const env = vi.hoisted(() => ({ db: null as unknown, ctx: null as unknown }));
 vi.mock('../../db', () => ({ getDb: async () => env.db }));
@@ -226,6 +227,28 @@ describe('AddLotDialog', () => {
     expect(within(screen.getByTestId('lot-protein')).getAllByRole('button')).toHaveLength(4);
     await user.click(screen.getByTestId('lot-cargo-SFM WHEATLESS'));
     expect(screen.queryByTestId('lot-protein')).toBeNull();
+  });
+
+  it('P2-2: a failed read of the layers is said in the dialog, not shown as an empty hold; the form still works', async () => {
+    vi.spyOn(history, 'listLayers').mockRejectedValue(new AppError('voyage.not_found'));
+    env.db = db;
+    env.ctx = {
+      data: {
+        voyage: seed.voyage,
+        vessel: seed.vessel,
+        calc: await new CalculationService(db).calculate(seed.voyage.id),
+        overview: await loadVoyageOverview(db, seed.voyage.id),
+      },
+      cargoes: seed.cargoes,
+      isOpen: true,
+      refresh,
+    };
+    render(<AddLotDialog initialHoldId={seed.holdIds[1]} onClose={onClose} />);
+    const banner = await screen.findByTestId('lot-layers-error');
+    expect(banner.textContent).toBe(ru['addlot.layers_error'].replace('{message}', ru['error.voyage.not_found']));
+    await enterLot('J', '10');
+    await userEvent.setup().click(screen.getByTestId('lot-submit'));
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
   });
 
   it('SF ≤ 0 → message under the SF field, no capacity figure, the service is not called', async () => {

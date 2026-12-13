@@ -1,6 +1,8 @@
+import { isCalendarDate } from '../calc/input';
 import { normalizeTime, timeToMinutes } from '../calc/time';
 import type { Db } from './db';
 import { withVoyageGuard, type MutationOptions } from './voyageGuard';
+import { AppError } from './errors';
 
 export interface SofEvent {
   id: string;
@@ -35,23 +37,30 @@ export interface UpdateSofEventInput {
   total_qty?: number | null;
 }
 
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+/** `normalizeTime` with the user-facing code instead of the pure helper's English message. */
+function normalizeOrThrow(value: string | null): string | null {
+  try {
+    return normalizeTime(value);
+  } catch {
+    throw new AppError('sof.time_invalid', { value: value ?? '' });
+  }
+}
 
 function validate(input: { event_date: string; time_from?: string | null; time_to?: string | null }): {
   event_date: string;
   time_from: string | null;
   time_to: string | null;
 } {
-  if (!ISO_DATE_RE.test(input.event_date)) {
-    throw new Error(`event_date must be YYYY-MM-DD, got "${input.event_date}"`);
+  if (!isCalendarDate(input.event_date)) {
+    throw new AppError('sof.date_invalid', { value: input.event_date });
   }
-  const time_from = normalizeTime(input.time_from ?? null);
-  const time_to = normalizeTime(input.time_to ?? null);
+  const time_from = normalizeOrThrow(input.time_from ?? null);
+  const time_to = normalizeOrThrow(input.time_to ?? null);
   if (time_from !== null && time_to !== null) {
     const a = timeToMinutes(time_from)!;
     const b = timeToMinutes(time_to)!;
     if (b < a) {
-      throw new Error(`time_to (${time_to}) must be >= time_from (${time_from})`);
+      throw new AppError('sof.time_order', { time_from, time_to });
     }
   }
   return { event_date: input.event_date, time_from, time_to };
@@ -115,7 +124,7 @@ export class SofService {
 
   async update(id: string, patch: UpdateSofEventInput, opts?: MutationOptions): Promise<void> {
     const current = await this.get(id);
-    if (!current) throw new Error(`SOF event ${id} not found`);
+    if (!current) throw new AppError('sof.event_not_found');
     const next = {
       event_date: patch.event_date ?? current.event_date,
       time_from: patch.time_from === undefined ? current.time_from : patch.time_from,

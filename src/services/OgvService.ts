@@ -84,7 +84,7 @@ export class OgvService {
    */
   async discharge(input: OgvDischargeInput, opts?: MutationOptions): Promise<OgvDischargeResult> {
     if (input.tons <= 0) {
-      throw new Error(`discharge tons must be positive, got ${input.tons}`);
+      throw new AppError('discharge.tons_invalid');
     }
 
     return withVoyageGuard(this.db, input.voyage_id, opts, async () => {

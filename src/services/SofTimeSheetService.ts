@@ -1,5 +1,6 @@
 import type { Db } from './db';
 import { withVoyageGuard, type MutationOptions } from './voyageGuard';
+import { AppError } from './errors';
 
 /** Header fields of the Standard Time Sheet that neither the journal nor the reference data supply. */
 export interface SofTimeSheet {
@@ -42,7 +43,7 @@ export class SofTimeSheetService {
   async upsert(voyage_id: string, input: SofTimeSheetInput, opts?: MutationOptions): Promise<SofTimeSheet> {
     const weight = input.bill_weight_tons;
     if (weight !== null && (!Number.isFinite(weight) || weight < 0)) {
-      throw new Error(`bill_weight_tons must be a non-negative number, got ${weight}`);
+      throw new AppError('sof.bill_weight_invalid', { value: String(weight) });
     }
     await withVoyageGuard(this.db, voyage_id, opts, () =>
       this.db.execute(

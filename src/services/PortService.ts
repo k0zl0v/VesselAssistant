@@ -1,6 +1,7 @@
 import type { Db } from './db';
 import { listPorts, type Port } from './VoyageOverview';
 import { assertCanWrite } from './voyageGuard';
+import { AppError } from './errors';
 
 export type { Port };
 
@@ -14,7 +15,7 @@ export class PortService {
 
   async create(input: { name: string; code?: string | null }): Promise<Port> {
     const name = input.name.trim();
-    if (!name) throw new Error('port name must not be empty');
+    if (!name) throw new AppError('port.name_required');
     const code = input.code?.trim() || null;
     await assertCanWrite(this.db);
     const id = crypto.randomUUID();

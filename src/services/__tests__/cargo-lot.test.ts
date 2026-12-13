@@ -269,17 +269,21 @@ describe('CargoLotService — integration', () => {
     });
   });
 
-  it('rejects SF <= 0 (caught by overload-guard division-by-zero check)', async () => {
-    // The overload guard runs `capacityTons` before the INSERT, so SF=0 is
-    // rejected there with the helper's own message. (The SQL CHECK
-    // constraint on cargo_lots.sf is still in place as a defence-in-depth
-    // belt; we just never reach it for the SF=0 case.)
+  it('rejects SF <= 0 and a non-positive tonnage with an AppError before the overload guard (PROJ-0021/04)', async () => {
+    // The guard's `capacityTons` would throw its own English message on SF=0; the input check
+    // comes first so the operator reads a translated text. The SQL CHECK stays as the last belt.
     await expect(
       lots.add({
         voyage_id: voyageId, source_vessel: 'X', cargo_id: cargoId,
         hold_id: holdIds[0]!, sf: 0, planned_tons: 100, loaded_tons: 100,
       }),
-    ).rejects.toThrow(/SF must be > 0/);
+    ).rejects.toMatchObject({ code: 'sf.invalid' });
+    await expect(
+      lots.add({
+        voyage_id: voyageId, source_vessel: 'X', cargo_id: cargoId,
+        hold_id: holdIds[0]!, sf: 1.25, planned_tons: 100, loaded_tons: 0,
+      }),
+    ).rejects.toMatchObject({ code: 'lot.tons_invalid' });
   });
 
   describe('error codes and FR-19 protein (fix 8, fix 9)', () => {

@@ -123,8 +123,8 @@ describe('CraneShiftService', () => {
     await seedWorking();
     await expect(
       svc.recordShift({ voyage_id: voyageId, shift_date: '2026-05-01', entries: [{ crane_id: c1, mode: 'direct', scale_tons: 0 }] }),
-    ).rejects.toThrow(/scale_tons must be > 0/);
-    await expect(svc.recordShift({ voyage_id: voyageId, shift_date: '2026-05-01', entries: [] })).rejects.toThrow(/at least one/);
+    ).rejects.toMatchObject({ code: 'crane.scale_invalid' });
+    await expect(svc.recordShift({ voyage_id: voyageId, shift_date: '2026-05-01', entries: [] })).rejects.toMatchObject({ code: 'crane.shift_empty' });
   });
 
   it('closed voyage: an operator cannot record; a supervisor can, with a reason that lands in the audit log', async () => {
@@ -193,12 +193,23 @@ describe('CraneShiftService', () => {
   });
 
   it('rejects a measurement with a bad date or a non-positive coefficient', async () => {
-    await expect(svc.addMeasurement({ crane_id: c1, mode: 'direct', measured_on: '14.02.2025', coefficient: 1 })).rejects.toThrow(
-      /measured_on must be YYYY-MM-DD/,
-    );
-    await expect(svc.addMeasurement({ crane_id: c1, mode: 'direct', measured_on: '2025-02-14', coefficient: 0 })).rejects.toThrow(
-      /coefficient must be > 0/,
-    );
+    await expect(svc.addMeasurement({ crane_id: c1, mode: 'direct', measured_on: '14.02.2025', coefficient: 1 })).rejects.toMatchObject({ code: 'crane.date_invalid' });
+    await expect(svc.addMeasurement({ crane_id: c1, mode: 'direct', measured_on: '2025-02-14', coefficient: 0 })).rejects.toMatchObject({ code: 'crane.coefficient_invalid' });
+  });
+
+  it('S-17: a measurement date must be a calendar day — 2025-13-45 and 2026-02-30 are refused, nothing stored', async () => {
+    for (const measured_on of ['2025-13-45', '2026-02-30', '2027-02-29']) {
+      await expect(svc.addMeasurement({ crane_id: c1, mode: 'direct', measured_on, coefficient: 1.1 })).rejects.toMatchObject({
+        code: 'crane.date_invalid',
+        params: { field: 'measured_on', value: measured_on },
+      });
+    }
+    await expect(svc.setWorkingCoefficient({ crane_id: c1, mode: 'direct', coefficient: 1.1, valid_from: '2025-13-45' })).rejects.toMatchObject({
+      code: 'crane.date_invalid',
+    });
+    expect(await svc.listMeasurements({ crane_id: c1, mode: 'direct' })).toEqual([]);
+    await svc.addMeasurement({ crane_id: c1, mode: 'direct', measured_on: '2028-02-29', coefficient: 1.1 });
+    expect(await svc.listMeasurements({ crane_id: c1, mode: 'direct' })).toHaveLength(1);
   });
 
   it('working coefficient: history kept, the same day replaced, lookup by date', async () => {
@@ -218,9 +229,7 @@ describe('CraneShiftService', () => {
 
     const err = await svc.workingCoefficient(c1, 'direct', '2024-12-31').catch((e: unknown) => e);
     expect(isAppError(err) && err.code).toBe('crane.no_coefficient');
-    await expect(svc.setWorkingCoefficient({ crane_id: c1, mode: 'direct', coefficient: -1, valid_from: '2026-01-01' })).rejects.toThrow(
-      /coefficient must be > 0/,
-    );
+    await expect(svc.setWorkingCoefficient({ crane_id: c1, mode: 'direct', coefficient: -1, valid_from: '2026-01-01' })).rejects.toMatchObject({ code: 'crane.coefficient_invalid' });
   });
 
   it('dischargedTons sums the LIFO allocations, per voyage or per date', async () => {
@@ -318,7 +327,7 @@ describe('CraneShiftService on the demo voyage (S-8, S-17)', () => {
           { crane_id: c1, mode: 'direct', scale_tons: -2154 },
         ],
       }),
-    ).rejects.toThrow(/scale_tons must be > 0/);
+    ).rejects.toMatchObject({ code: 'crane.scale_invalid' });
     expect(await shiftRowCount()).toBe(before);
   });
 
@@ -368,7 +377,7 @@ describe('CraneShiftService on the demo voyage (S-8, S-17)', () => {
   it('S-17: a measurement with a negative coefficient is rejected and not stored', async () => {
     await expect(
       svc.addMeasurement({ crane_id: c1, mode: 'direct', vessel_name: 'ALISA V', measured_on: '2026-05-02', coefficient: -1.13 }),
-    ).rejects.toThrow(/coefficient must be > 0/);
+    ).rejects.toMatchObject({ code: 'crane.coefficient_invalid' });
     expect(await svc.listMeasurements({ crane_id: c1, mode: 'direct' })).toHaveLength(6);
     expect(await svc.averageIncluded(c1, 'direct')).toBeCloseTo(1.116, 3);
   });

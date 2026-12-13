@@ -57,6 +57,8 @@ export class CargoLotService {
    * is not atomic on TauriDb (BEGIN/INSERT/COMMIT may land on different pool connections).
    */
   async add(input: AddLotInput, opts?: MutationOptions): Promise<CargoLot> {
+    if (!(input.sf > 0)) throw new AppError('sf.invalid');
+    if (!(input.loaded_tons > 0)) throw new AppError('lot.tons_invalid');
     const protein = input.protein_percent;
     if (protein != null && !PROTEIN_ALLOWED.includes(protein)) {
       throw new AppError('protein.invalid', { value: protein });

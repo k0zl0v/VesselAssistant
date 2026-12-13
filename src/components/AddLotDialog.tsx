@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getDb } from '../db';
 import { useT } from '../i18n';
+import { describeError } from '../i18n/errors';
 import { CargoLotService } from '../services/CargoLotService';
 import { listLayers, type LayerView } from '../services/DischargeHistory';
 import { voyageEyebrow } from '../shell/PageHeader';
@@ -22,16 +23,22 @@ export function AddLotDialog({ initialHoldId, onClose }: Props) {
   const [holdId, setHoldId] = useState(initialHoldId ?? data?.calc.holds[0]?.hold_id ?? '');
   const [layers, setLayers] = useState<LayerView[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [layersError, setLayersError] = useState<string | null>(null);
   const voyageId = data?.voyage.id;
 
   useEffect(() => {
     if (!voyageId) return;
     let alive = true;
-    // Only the layer number and the quick picks depend on it; the form works without them.
+    // Only the layer number and the quick picks depend on it; the form works without them,
+    // but a failed read is said (and logged by describeError), not shown as an empty hold.
     void getDb()
       .then((db) => listLayers(db, voyageId))
       .then((rows) => alive && setLayers(rows))
-      .catch(() => alive && setLayers([]));
+      .catch((e: unknown) => {
+        if (!alive) return;
+        setLayersError(describeError(e));
+        setLayers([]);
+      });
     return () => {
       alive = false;
     };
@@ -65,7 +72,8 @@ export function AddLotDialog({ initialHoldId, onClose }: Props) {
   const defaultCargoId = cargoes.find((c) => c.name === hold?.cargo_name)?.id;
 
   const eyebrow = voyageEyebrow(t('shell.voyage'), data.voyage.voyage_no, data.vessel?.name);
-  const subtitle = nextSeq === null ? eyebrow : `${eyebrow} · ${t('addlot.subtitle_layer', { seq: nextSeq })}`;
+  const subtitle =
+    nextSeq === null || layersError ? eyebrow : `${eyebrow} · ${t('addlot.subtitle_layer', { seq: nextSeq })}`;
 
   const holdPicker = initialHoldId ? undefined : (
     <div className="field">
@@ -103,26 +111,35 @@ export function AddLotDialog({ initialHoldId, onClose }: Props) {
     );
   } else {
     body = (
-      <AddLotForm
-        voyage_id={data.voyage.id}
-        hold={hold}
-        cargoes={cargoes}
-        sourceVessels={sourceVessels}
-        defaultCargoId={defaultCargoId}
-        holdPicker={holdPicker}
-        busy={busy}
-        onCancel={onClose}
-        onSubmit={async (input) => {
-          setBusy(true);
-          try {
-            await new CargoLotService(await getDb()).add(input);
-            await refresh();
-            onClose();
-          } finally {
-            setBusy(false);
-          }
-        }}
-      />
+      <>
+        {layersError && (
+          <div className="dialog-body">
+            <div className="banner banner-warning" role="alert" data-testid="lot-layers-error">
+              {t('addlot.layers_error', { message: layersError })}
+            </div>
+          </div>
+        )}
+        <AddLotForm
+          voyage_id={data.voyage.id}
+          hold={hold}
+          cargoes={cargoes}
+          sourceVessels={sourceVessels}
+          defaultCargoId={defaultCargoId}
+          holdPicker={holdPicker}
+          busy={busy}
+          onCancel={onClose}
+          onSubmit={async (input) => {
+            setBusy(true);
+            try {
+              await new CargoLotService(await getDb()).add(input);
+              await refresh();
+              onClose();
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+      </>
     );
   }
 

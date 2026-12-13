@@ -450,7 +450,7 @@ describe('S-15, S-16 on the demo voyage (seedKavkazDemo)', () => {
     const before = await dump(db);
     await expect(
       ogv.addBargeReceipt({ voyage_id: voyageId, ogv_hold_id: ogvHold[7]!, source_name: DEMO_OGV_BARGE, tons }),
-    ).rejects.toThrow(/receipt tons must be positive/);
+    ).rejects.toMatchObject({ code: 'ogv.receipt_tons_invalid' });
     expect(await dump(db)).toEqual(before);
   });
 });

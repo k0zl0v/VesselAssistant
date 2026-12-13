@@ -11,6 +11,7 @@ export const en = {
   'ui.dialog.discard.cancel': 'Keep editing',
 
   'discharge.hold_sf': 'Hold SF: {sf}',
+  'addlot.layers_error': 'The layers of the hold could not be read ({message}): the layer number and the barges used are not shown. The lot can still be added.',
 
   'sof.form.add_next': 'Save and next',
   'sof.form.add_next_hint': 'Ctrl+Enter — save and start the next event from where this one ended.',
@@ -37,7 +38,6 @@ export const en = {
   'error.sof.date_invalid': 'The date must be a calendar day (YYYY-MM-DD), not «{value}».',
   'error.sof.time_invalid': 'Time «{value}» is not a time of day; enter hh:mm, e.g. 08:30.',
   'error.sof.time_order': 'The event ends ({time_to}) before it starts ({time_from}).',
-  'error.sof.from_midnight': 'An event cannot start at 24:00; use 00:00 of the next day.',
   'error.sof.bill_weight_invalid': 'Bill of lading weight must be zero or more.',
   'error.discharge.tons_invalid': 'The discharged tonnage must be greater than zero.',
   'error.ogv.name_required': 'Enter the name of the ocean-going vessel.',
@@ -67,6 +67,7 @@ export const ru: { [K in keyof typeof en]: string } = {
   'ui.dialog.discard.cancel': 'Продолжить ввод',
 
   'discharge.hold_sf': 'SF трюма: {sf}',
+  'addlot.layers_error': 'Слои трюма не прочитаны ({message}): номер слоя и уже использованные баржи не показаны. Партию можно добавить.',
 
   'sof.form.add_next': 'Сохранить и следующее',
   'sof.form.add_next_hint': 'Ctrl+Enter — сохранить и начать следующее событие с конца этого.',
@@ -93,7 +94,6 @@ export const ru: { [K in keyof typeof en]: string } = {
   'error.sof.date_invalid': 'Дата должна быть календарным днём (ГГГГ-ММ-ДД), а не «{value}».',
   'error.sof.time_invalid': '«{value}» — не время суток; введите чч:мм, например 08:30.',
   'error.sof.time_order': 'Событие заканчивается ({time_to}) раньше, чем начинается ({time_from}).',
-  'error.sof.from_midnight': 'Событие не может начинаться в 24:00; укажите 00:00 следующего дня.',
   'error.sof.bill_weight_invalid': 'Вес по коносаменту должен быть нулём или больше.',
   'error.discharge.tons_invalid': 'Тоннаж выгрузки должен быть больше нуля.',
   'error.ogv.name_required': 'Введите название океанского судна.',
