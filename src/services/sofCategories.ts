@@ -1,6 +1,6 @@
 /**
  * The built-in typical SOF events (TZ §10): the seed of the `sof_event_types` reference (migration
- * 0012, FR-02) and the keys `calc/laytime.ts` groups. The form reads the reference, not this list;
+ * 0014, FR-02) and the keys `calc/laytime.ts` groups. The form reads the reference, not this list;
  * an operator edits, adds and switches off types on the reference screen (`SofEventTypeService`).
  */
 export interface SofCategoryTemplate {
@@ -29,7 +29,7 @@ export const SOF_CATEGORIES: readonly SofCategoryTemplate[] = [
   { key: 'other', label: 'Other', defaultDescription: '' },
 ];
 
-/** The rows migration 0012 seeds into `sof_event_types`; `sof-event-types.test.ts` keeps both equal. */
+/** The rows migration 0014 seeds into `sof_event_types`; `sof-event-types.test.ts` keeps both equal. */
 export const SOF_EVENT_TYPE_SEED: readonly {
   id: string;
   key: string;

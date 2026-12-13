@@ -18,7 +18,7 @@ export interface SofEventType {
 
 export type SofEventTypePatch = Partial<Pick<SofEventType, 'name' | 'default_description'>> & { active?: boolean };
 
-/** The reference of typical SOF events, seeded by migration 0012 from `SOF_CATEGORIES`. */
+/** The reference of typical SOF events, seeded by migration 0014 from `SOF_CATEGORIES`. */
 export class SofEventTypeService {
   constructor(private readonly db: Db) {}
 

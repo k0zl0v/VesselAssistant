@@ -184,7 +184,7 @@ async fn a_v0_1_0_database_upgrades_with_its_data_and_audit_log_intact() {
     for table in KEPT.iter().chain(["documents"].iter()) {
         after.push(rows(&mut conn, table).await);
     }
-    // Columns added after v0.1.0 (0012: ports.time_zone, operations.cargo_lot_id) come up NULL;
+    // Columns added after v0.1.0 (0013: ports.time_zone, 0015: operations.cargo_lot_id) come up NULL;
     // every column v0.1.0 had keeps its value.
     for (table_after, table_before) in after.iter_mut().zip(before.iter()) {
         for (row_after, row_before) in table_after.iter_mut().zip(table_before.iter()) {

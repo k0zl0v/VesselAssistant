@@ -81,8 +81,20 @@ pub fn migrations() -> Vec<Migration> {
         },
         Migration {
             version: 13,
-            description: "references_operations_time_zone",
-            sql: include_str!("../migrations/0013_references_operations_time_zone.sql"),
+            description: "port_time_zone",
+            sql: include_str!("../migrations/0013_port_time_zone.sql"),
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 14,
+            description: "sof_event_types",
+            sql: include_str!("../migrations/0014_sof_event_types.sql"),
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 15,
+            description: "operations_loading_shifting",
+            sql: include_str!("../migrations/0015_operations_loading_shifting.sql"),
             kind: MigrationKind::Up,
         },
     ]

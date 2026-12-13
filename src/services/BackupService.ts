@@ -331,7 +331,7 @@ type Row = Record<string, SqlValue>;
 
 /**
  * Configuration a restore replaces whole, without auditing the swap: the typical SOF events. Every
- * database is seeded with them (0012), so auditing their wipe would write seventeen rows into the
+ * database is seeded with them (0014), so auditing their wipe would write seventeen rows into the
  * log of a fresh database and move the ids of the snapshot's own log (ADR-0006). Edits of a type are
  * audited as usual; the snapshot's rows replace the target's after the audit triggers are dropped.
  */
@@ -389,7 +389,7 @@ function withCargoWheatFlag(tables: Record<string, Row[]>, schema_version: numbe
   return { ...tables, cargoes };
 }
 
-/** A snapshot older than 0012 has no typical SOF events; the restored database keeps the seeded ones. */
+/** A snapshot older than 0014 has no typical SOF events; the restored database keeps the seeded ones. */
 function withDefaults(envelope: BackupEnvelope, tables: Record<string, Row[]>): Record<string, Row[]> {
   if (envelope.tables.sof_event_types !== undefined) return tables;
   return { ...tables, sof_event_types: SOF_EVENT_TYPE_SEED.map((r) => ({ ...r })) };

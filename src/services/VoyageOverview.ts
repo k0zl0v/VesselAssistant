@@ -4,7 +4,7 @@ export interface Port {
   id: string;
   name: string;
   code: string | null;
-  /** IANA zone of the port's local time (NFR-13); NULL on ports created before 0012. */
+  /** IANA zone of the port's local time (NFR-13); NULL on ports created before 0013 and until set. */
   time_zone: string | null;
 }
 

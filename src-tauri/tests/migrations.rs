@@ -26,7 +26,7 @@ const AUDITED_TABLES: [&str; 23] = [
     "holds",
     "cargoes",
     "cranes",
-    // 0012: ports, typical SOF events, shifting
+    // 0013–0015: ports, typical SOF events, shifting
     "ports",
     "sof_event_types",
     "shift_allocations",

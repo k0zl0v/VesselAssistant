@@ -19,12 +19,12 @@ describe('FR-02: the reference of typical SOF events', () => {
   });
   afterEach(() => db.close());
 
-  it('migration 0012 seeds the former constants, in their order, with built-in labels', async () => {
+  it('migration 0014 seeds the former constants, in their order, with built-in labels', async () => {
     const rows = await types.list();
     expect(rows).toEqual(SOF_EVENT_TYPE_SEED);
     expect(rows.map((r) => r.key)).toEqual(SOF_CATEGORIES.map((c) => c.key));
     const sql = readFileSync(
-      fileURLToPath(new URL('../../../src-tauri/migrations/0012_references_operations_time_zone.sql', import.meta.url)),
+      fileURLToPath(new URL('../../../src-tauri/migrations/0014_sof_event_types.sql', import.meta.url)),
       'utf8',
     );
     for (const c of SOF_CATEGORIES) expect(sql).toContain(`('sof-type-${c.key}', '${c.key}', NULL,`);
