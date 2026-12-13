@@ -24,32 +24,35 @@
 
 | Команда | Что делает | Время (Apple M-серия, 14 ядер) |
 |---|---|---|
-| `npm run test:mutation` | StrykerJS по всем файлам `mutate` (`stryker.config.mjs`), затем гейт по модулям | полный прогон без инкрементального файла ≈ 25 мин |
-| `npm run test:mutation:changed` | только файлы, изменённые относительно `origin/main` (commit, индекс, рабочее дерево, новые файлы) | минуты |
-| `npm run test:mutation:rust` | `cargo mutants` по `src-tauri` (in place), затем гейт | ≈ 8 мин; `-- --base <ref>` — только изменённые строки |
+| `npm run test:mutation` | StrykerJS по всем файлам `mutate` (`stryker.config.mjs`), затем гейт по модулям | полный прогон без инкрементального файла ≈ 20 мин, с ним — ≈ 5 мин |
+| `npm run test:mutation:full` | то же без переиспользования прошлых результатов (`--force`); так идёт `workflow_dispatch` | ≈ 20 мин |
+| `npm run test:mutation:changed` | только файлы, изменённые относительно `origin/main` (commit, индекс, рабочее дерево, новые файлы); изменился тест модуля — все файлы модуля | минуты |
+| `npm run test:mutation:rust` | `cargo mutants` по `src-tauri` (in place), затем гейт | ≈ 9 мин; `-- --base <ref>` — только изменённые строки, изменение в `src-tauri/tests` — все мутанты |
 | `npm run verify -- mutation` | две команды выше на изменённых файлах; в набор стадий по умолчанию не входит | — |
 
-- **Область TS:** `src/calc/**`, `src/services/**` без тестов и без тонких адаптеров (`db*.ts`, `types.ts`, `index.ts`, шрифт PDF). `src/components/**` не мутируются: полный прогон двух модулей уже 25 минут, компоненты покрыты другими уровнями пирамиды.
+- **Область TS:** `src/calc/**`, `src/services/**` без тестов и без тонких адаптеров (`db*.ts`, `types.ts`, `index.ts`, шрифт PDF). `src/components/**` не мутируются: полный прогон двух модулей уже 20 минут на 14 ядрах, компоненты покрыты другими уровнями пирамиды.
 - **Раннер:** `@stryker-mutator/vitest-runner`, `coverageAnalysis: perTest` (мутант гоняет только покрывающие его тесты), пул `forks` (в worker thread `process.env.TZ` не действует, а `document-print.test.ts` его меняет). `vitest.stryker.config.ts` исключает два теста, которые читают текст исходников (`error-contract`, `platform-portability`): в песочнице Stryker текст инструментирован. Статические мутанты (код уровня модуля: константы, регулярные выражения, таблицы) прогоняются всем набором со свежей загрузкой модуля (`ignoreStatic: false`): при `true` раннер приписывал такой мутант одному тесту, который первым импортировал модуль, и константа, которую проверяет каждый тест, «выживала» (`sofCategories.ts` — 0 %, 76 выживших). Точный счёт стоит времени, не точности.
 - **Инкрементальный режим:** `reports/stryker-incremental.json` хранит результат прошлого прогона по мутантам; неизменённый код не перезапускается. В репозиторий файл не коммитится (конфликты между агентами, которые пушат в `main`); CI держит его в `actions/cache`.
-- **Rust:** `cargo-mutants` (локально `cargo install --locked cargo-mutants`, в CI — готовый бинарь через `taiki-e/install-action`). `--in-place`: `tests/batch.rs` читает фикстуру вне `src-tauri`, копия дерева не собирается. Пока идёт прогон, `src-tauri/src` не править. Исключения — `src-tauri/.cargo/mutants.toml`: `run`, `main`, `premigrate::plugin`, `execute_batch` выполняются только внутри живого Tauri-приложения, их проверяет джоба `windows-smoke`.
+- **Rust:** `cargo-mutants` (локально `cargo install --locked cargo-mutants`, в CI — готовый бинарь через `taiki-e/install-action`). `--in-place`: `tests/batch.rs` читает фикстуру вне `src-tauri`, копия дерева не собирается. Пока идёт прогон, `src-tauri/src` не править. Исключения — `src-tauri/.cargo/mutants.toml`: `run`, `main`, функции `plugin` (`premigrate`, `legacy`), `execute_batch`, `collect_diagnostics` выполняются только внутри живого Tauri-приложения (State, нативный диалог), их проверяет джоба `windows-smoke`; логика, которую они вызывают, мутируется.
 
 ### Порог
 
 Счёт = обнаруженные (killed + timeout) / (обнаруженные + выжившие + без покрытия). Пороги по модулям — `FLOORS` в `scripts/mutation-gate.mjs`; ниже порога — красный выход и красная CI-джоба. Порог = измеренный счёт после охоты PROJ-0021/14, округлённый вниз до кратного 5; цель для `src/calc` и `src/services` — не ниже 80 %. Порог поднимают, когда счёт вырос, и не опускают без решения владельца.
 
-| Модуль | До (13.12.2026) | После охоты | Порог |
-|---|---|---|---|
-| `src/calc/` | 82.27 % (557/677) | см. Result PROJ-0021/14 | см. `FLOORS` |
-| `src/services/` | 69.52 % (3846/5532) | см. Result PROJ-0021/14 | см. `FLOORS` |
-| `src-tauri/src/` | 93.15 % (68/73) | 100 % (73/73) | см. `FLOORS` |
+| Модуль | До (13.12.2026, без статических) | После охоты PROJ-0021/14 | `main` после rebase на задачи 08 и 13 | Порог |
+|---|---|---|---|---|
+| `src/calc/` | 82.27 % (557/677) | 94.85 % (645/680) | 94.85 % | 90 % |
+| `src/services/` | 69.52 % (3846/5532) | 95.59 % (5683/5945) | 94.92 % (5955/6274; новые `OnboardingService` 75.8 %, `DiagnosticsService` 84.5 %) | 90 % |
+| `src-tauri/src/` | 93.15 % (68/73) | 100 % (73/73) | 100 % (97/97; `legacy.rs`, `diagnostics.rs` задачи 08 — тест вложенных папок копии, Tauri-клей исключён) | 95 % |
+
+«До» считано с `ignoreStatic: true` (статические мутанты вне счёта), «после» — с `false`: в знаменателе и статические мутанты. Порог Rust — 95, а не 100: при 100 % один эквивалентный мутант в новом коде требовал бы исключения в `mutants.toml`.
 
 ### CI
 
 `.github/workflows/ci.yml`, джобы `mutation-ts` и `mutation-rust`:
 
 - push в `main` — только файлы (строки для Rust), изменённые этим push: база — `github.event.before`;
-- `workflow_dispatch` — полный прогон; он же обновляет инкрементальный кеш;
+- `workflow_dispatch` — полный прогон без кеша (`test:mutation:full`); он же заново заполняет инкрементальный кеш;
 - на `pull_request` не запускаются: в этом репозитории доставка — push в `main`;
 - отчёты — артефакты `mutation-report-ts` (HTML + JSON) и `mutation-report-rust` (`outcomes.json`, `missed.txt`).
 

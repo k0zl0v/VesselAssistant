@@ -2,7 +2,7 @@
 
 Offline-first desktop-приложение для расчётов погрузки/разгрузки судов и оформления судовой документации (Load/Stowage Plan, OGV, Crane Correction, SOF). Работает автономно на судовом ПК без backend и постоянного интернета.
 
-**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 21 пользовательский сценарий `Requirements/scenarios.md` (S-1..S-21, трассировка — `docs/testing/scenario-traceability.md`). 950 Vitest, 16 e2e (Playwright, ×3 повтора стабильно), 29 Rust — всё зелёное, 0 skipped. По трассировке 19 сценариев покрыты, 2 — частично: у каждого причина — расхождение продукта со сценарием, список в том же файле. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001; пробный импорт рабочего файла `Kavkaz IV_ Load St Plan+SOF.xlsx` — все четыре листа, ни одной отклонённой строки (PROJ-0021/10).
+**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 21 пользовательский сценарий `Requirements/scenarios.md` (S-1..S-21, трассировка — `docs/testing/scenario-traceability.md`). 1214 Vitest, 16 e2e (Playwright, ×3 повтора стабильно), 30 Rust — всё зелёное, 0 skipped. Mutation score (PROJ-0021/14): `src/calc` 94.85 %, `src/services` 94.92 %, `src-tauri/src` 100 % — пороги 90/90/95. По трассировке 19 сценариев покрыты, 2 — частично: у каждого причина — расхождение продукта со сценарием, список в том же файле. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001; пробный импорт рабочего файла `Kavkaz IV_ Load St Plan+SOF.xlsx` — все четыре листа, ни одной отклонённой строки (PROJ-0021/10).
 
 ## Source of truth
 
@@ -191,8 +191,8 @@ src-tauri/.cargo/mutants.toml  # исключения cargo-mutants (Tauri-кл�
 ## Commands
 
 - `npm install` — зависимости.
-- `npm test` / `npm run test:watch` — Vitest (950 тестов). Отдельные уровни и остальные раннеры — «Пирамида тестов» ниже.
-- `npm run test:mutation` / `npm run test:mutation:changed` / `npm run test:mutation:rust` — мутационное тестирование, § «BDD, TDD и мутационное тестирование».
+- `npm test` / `npm run test:watch` — Vitest (1214 тестов). Отдельные уровни и остальные раннеры — «Пирамида тестов» ниже.
+- `npm run test:mutation` / `test:mutation:full` / `test:mutation:changed` / `test:mutation:rust` — мутационное тестирование, § «BDD, TDD и мутационное тестирование».
 - `npm run typecheck` — три прогона `tsc --noEmit`: корень, `e2e/`, `e2e-smoke/`.
 - `npm run build` — production UI (`tsc && vite build`). Initial bundle ~450 KB / 126 KB gzip (после редизайна UI; рост — код экранов и строки) + шрифты IBM Plex (локально, `@fontsource`) + ленивые ExcelJS/DocumentEngine/ImportService чанки; PDF — ещё два ленивых чанка: `pdf-*.js` (pdf-lib + fontkit, ~1.15 MB) и `fonts-*.js` (~236 KB).
 - `npm run dev` — только Vite (без Tauri runtime; `TauriDb` упадёт).

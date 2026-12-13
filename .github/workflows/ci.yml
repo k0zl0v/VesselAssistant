@@ -121,25 +121,27 @@ jobs:
           cache: npm
       - run: npm ci
       # Stryker's incremental file: the last run's result per mutant, reused for unchanged code.
-      # Restored from the newest cache of any earlier run, saved under this run's id.
+      # A push restores the newest cache of any earlier run; workflow_dispatch starts clean (--force)
+      # and seeds the cache. Saved under this run's id and attempt.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.event_name == 'push'
         with:
           path: reports/stryker-incremental.json
-          key: stryker-incremental-${{ github.run_id }}
+          key: stryker-incremental-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: stryker-incremental-
       - name: Mutation testing — files changed by the push
         if: github.event_name == 'push'
         env:
           BEFORE: ${{ github.event.before }}
         run: npm run test:mutation:changed -- --base "$BEFORE"
-      - name: Mutation testing — every file
+      - name: Mutation testing — every file, no reused result
         if: github.event_name == 'workflow_dispatch'
-        run: npm run test:mutation
+        run: npm run test:mutation:full
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: always() && hashFiles('reports/stryker-incremental.json') != ''
         with:
           path: reports/stryker-incremental.json
-          key: stryker-incremental-${{ github.run_id }}
+          key: stryker-incremental-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always() && hashFiles('reports/mutation/mutation.html') != ''
         with:

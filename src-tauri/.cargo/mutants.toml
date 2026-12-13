@@ -5,6 +5,8 @@
 exclude_re = [
   "replace run with \\(\\)",                       # lib.rs: tauri::Builder … .run() — the GUI event loop
   "replace main with \\(\\)",                      # main.rs: calls run()
-  "replace plugin -> TauriPlugin",                 # premigrate.rs: plugin setup; its logic is snapshot_before_migrations
+  "replace plugin -> TauriPlugin",                 # premigrate.rs, legacy.rs: plugin setup
+  "in plugin$",                                    # legacy.rs: the setup closure; its logic is copy_legacy_install
+  "collect_diagnostics",                           # diagnostics.rs: Tauri State + native save dialog → write_archive; write_archive is tested
   "execute_batch",                                 # commands.rs: Tauri State → run_batch; run_batch is tested
 ]

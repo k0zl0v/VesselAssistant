@@ -62,8 +62,12 @@ describe('BDD traceability: S-N rows ↔ S-N: tests', () => {
   });
 
   const rows = scenarioRows(readFileSync(join(root, TABLE), 'utf8'));
+  // This file's own sample titles must not count as tests of S-1 and S-12.
+  const self = fileURLToPath(import.meta.url);
   const sources = new Map(
-    TEST_DIRS.flatMap((d) => walk(join(root, d))).map((f) => [relative(root, f), readFileSync(f, 'utf8')] as const),
+    TEST_DIRS.flatMap((d) => walk(join(root, d)))
+      .filter((f) => f !== self)
+      .map((f) => [relative(root, f), readFileSync(f, 'utf8')] as const),
   );
   const titles = scenarioTitles(sources);
 

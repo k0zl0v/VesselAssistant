@@ -19,6 +19,7 @@
     "test:smoke": "wdio run e2e-smoke/wdio.conf.ts",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
     "test:mutation": "stryker run && node scripts/mutation-gate.mjs reports/mutation/mutation.json",
+    "test:mutation:full": "stryker run --force && node scripts/mutation-gate.mjs reports/mutation/mutation.json",
     "test:mutation:changed": "node scripts/mutation-changed.mjs",
     "test:mutation:rust": "node scripts/mutation-rust.mjs",
     "fixtures:import": "vite-node scripts/generate-import-fixture.ts",
