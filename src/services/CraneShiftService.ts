@@ -307,7 +307,7 @@ export class CraneShiftService {
         throw new AppError('crane.scale_invalid', { value: String(e.scale_tons) });
       }
     }
-    return withVoyageGuard(this.db, input.voyage_id, opts, async () => {
+    return withVoyageGuard(this.db, input.voyage_id, opts, async (db) => {
       const ids: string[] = [];
       const batch: BatchStatement[] = [];
       for (const e of input.entries) {
@@ -324,7 +324,7 @@ export class CraneShiftService {
           ],
         });
       }
-      await this.db.executeBatch(batch);
+      await db.executeBatch(batch);
       const rows = await this.listShiftRecords(input.voyage_id, input.shift_date);
       return rows.filter((r) => ids.includes(r.id));
     });
@@ -333,8 +333,8 @@ export class CraneShiftService {
   async deleteShiftRecord(id: string, opts?: MutationOptions): Promise<void> {
     const [row] = await this.db.select<{ voyage_id: string }>(`SELECT voyage_id FROM crane_shift_records WHERE id = ?`, [id]);
     if (!row) return;
-    await withVoyageGuard(this.db, row.voyage_id, opts, async () => {
-      await this.db.execute(`DELETE FROM crane_shift_records WHERE id = ?`, [id]);
+    await withVoyageGuard(this.db, row.voyage_id, opts, async (db) => {
+      await db.execute(`DELETE FROM crane_shift_records WHERE id = ?`, [id]);
     });
   }
 

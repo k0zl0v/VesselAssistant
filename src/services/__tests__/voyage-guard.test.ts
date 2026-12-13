@@ -98,20 +98,67 @@ describe('withVoyageGuard', () => {
     });
 
     it.each<OperatorRole>(['supervisor', 'admin'])(
-      '%s with a reason → fn sees override_reason, cleared afterwards',
+      '%s with a reason → the writes of fn carry the reason inside their own batch; the session row never holds it outside',
       async (role) => {
         await setUp({ operator_role: role });
         await voyages.close(voyageId);
-        let seenInside: string | null = null;
-        const result = await withVoyageGuard(db, voyageId, { closed_voyage_reason: 'late SOF fix' }, async () => {
+        let seenInside: string | null = 'unset';
+        const result = await withVoyageGuard(db, voyageId, { closed_voyage_reason: 'late SOF fix' }, async (scoped) => {
           seenInside = await overrideReason(db);
+          await scoped.execute(
+            `INSERT INTO sof_events (id, voyage_id, event_date, category, description) VALUES ('e1', ?, '2026-05-01', 'other', 'x')`,
+            [voyageId],
+          );
           return 'done';
         });
         expect(result).toBe('done');
-        expect(seenInside).toBe('late SOF fix');
+        expect(seenInside).toBeNull();
         expect(await overrideReason(db)).toBeNull();
+        const [audit] = await db.select<{ reason: string | null }>(
+          `SELECT reason FROM audit_log WHERE entity_type = 'sof_events' AND entity_id = 'e1'`,
+        );
+        expect(audit!.reason).toBe('late SOF fix');
       },
     );
+
+    it('P2-10: a mutation of an open voyage that runs while a closed-voyage correction is in flight is not stamped with its reason', async () => {
+      await setUp({ operator_role: 'supervisor' });
+      const openId = (await voyages.create({ vessel_id: (await db.select<{ id: string }>(`SELECT id FROM vessels`))[0]!.id, voyage_no: 'NS-8' })).id;
+      await voyages.close(voyageId);
+      const sof = new SofService(db);
+      // The other form's mutation runs right after the first write of the correction has gone to the database.
+      let interleaved: Promise<unknown> | null = null;
+      const realExecute = db.execute.bind(db);
+      const realBatch = db.executeBatch.bind(db);
+      const afterFirstWrite = <T>(p: Promise<T>): Promise<T> =>
+        p.then(async (v) => {
+          if (!interleaved) {
+            interleaved = sof.create({ voyage_id: openId, event_date: '2026-05-02', category: 'other', description: 'open voyage' });
+            await interleaved;
+          }
+          return v;
+        });
+      vi.spyOn(db, 'execute').mockImplementation((sql, params) => afterFirstWrite(realExecute(sql, params)));
+      vi.spyOn(db, 'executeBatch').mockImplementation((b) => afterFirstWrite(realBatch(b)));
+
+      await sof.create(
+        { voyage_id: voyageId, event_date: '2026-05-01', category: 'other', description: 'closed voyage' },
+        { closed_voyage_reason: 'late SOF fix' },
+      );
+      vi.restoreAllMocks();
+
+      const rows = await db.select<{ description: string; reason: string | null }>(
+        `SELECT json_extract(new_value, '$.description') AS description, reason FROM audit_log
+          WHERE entity_type = 'sof_events' AND action = 'insert' ORDER BY id`,
+      );
+      expect(rows).toEqual(
+        expect.arrayContaining([
+          { description: 'closed voyage', reason: 'late SOF fix' },
+          { description: 'open voyage', reason: null },
+        ]),
+      );
+      expect(rows).toHaveLength(2);
+    });
 
     it('override_reason is cleared when fn throws, and the error propagates', async () => {
       await setUp({ operator_role: 'supervisor' });

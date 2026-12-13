@@ -41,7 +41,7 @@ export class HoldParametersService {
     const current = await this.get(input.voyage_id, input.hold_id);
     const reason = current ? requireReason(opts.reason) : opts.reason?.trim() || null;
 
-    return withVoyageGuard(this.db, input.voyage_id, { closed_voyage_reason: reason ?? undefined }, async () => {
+    return withVoyageGuard(this.db, input.voyage_id, { closed_voyage_reason: reason ?? undefined }, async (db) => {
       let statement: BatchStatement;
       if (!current) {
         const [voyage] = await this.db.select<{ vessel_id: string }>(`SELECT vessel_id FROM voyages WHERE id = ?`, [input.voyage_id]);
@@ -66,7 +66,7 @@ export class HoldParametersService {
           expectRowsAffected: 1,
         };
       }
-      await this.db.executeBatch(reason ? withReason(reason, [statement]) : [statement]);
+      await db.executeBatch(reason ? withReason(reason, [statement]) : [statement]);
       return (await this.get(input.voyage_id, input.hold_id))!;
     });
   }

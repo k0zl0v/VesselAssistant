@@ -80,7 +80,7 @@ export class SofService {
   async create(input: CreateSofEventInput, opts?: MutationOptions): Promise<SofEvent> {
     const validated = validate(input);
     const id = crypto.randomUUID();
-    await withVoyageGuard(this.db, input.voyage_id, opts, () => this.db.execute(
+    await withVoyageGuard(this.db, input.voyage_id, opts, (db) => db.execute(
       `INSERT INTO sof_events (
          id, voyage_id, event_date, time_from, time_to,
          category, description, daily_qty, total_qty
@@ -135,7 +135,7 @@ export class SofService {
       total_qty: patch.total_qty === undefined ? current.total_qty : patch.total_qty,
     };
     const validated = validate(next);
-    await withVoyageGuard(this.db, current.voyage_id, opts, () => this.db.execute(
+    await withVoyageGuard(this.db, current.voyage_id, opts, (db) => db.execute(
       `UPDATE sof_events
           SET event_date = ?, time_from = ?, time_to = ?,
               category = ?, description = ?, daily_qty = ?, total_qty = ?
@@ -160,8 +160,8 @@ export class SofService {
       [id],
     );
     if (!row) return;
-    await withVoyageGuard(this.db, row.voyage_id, opts, () =>
-      this.db.execute(`DELETE FROM sof_events WHERE id = ?`, [id]),
+    await withVoyageGuard(this.db, row.voyage_id, opts, (db) =>
+      db.execute(`DELETE FROM sof_events WHERE id = ?`, [id]),
     );
   }
 }

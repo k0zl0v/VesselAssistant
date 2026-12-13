@@ -87,7 +87,7 @@ export class OgvService {
       throw new AppError('discharge.tons_invalid');
     }
 
-    return withVoyageGuard(this.db, input.voyage_id, opts, async () => {
+    return withVoyageGuard(this.db, input.voyage_id, opts, async (db) => {
       const before = await this.db.select<CargoLayerRow>(
         `SELECT * FROM cargo_layers
           WHERE voyage_id = ? AND hold_id = ? AND remaining_tons > 0
@@ -189,7 +189,7 @@ export class OgvService {
           ],
         });
       }
-      await this.db.executeBatch(batch);
+      await db.executeBatch(batch);
 
       return {
         ...(correction && { crane: { coefficient: correction.coefficient, corrected_tons: correction.corrected_tons } }),
@@ -220,7 +220,7 @@ export class OgvService {
     );
     if (!op) throw new AppError('operation.not_found', { operation_id });
 
-    await withVoyageGuard(this.db, op.voyage_id, { closed_voyage_reason: reason }, async () => {
+    await withVoyageGuard(this.db, op.voyage_id, { closed_voyage_reason: reason }, async (db) => {
       const [later] = await this.db.select<{ n: number }>(
         `SELECT COUNT(*) AS n FROM operations
           WHERE voyage_id = ? AND source_hold = ? AND type = 'discharge' AND rowid > ?`,
@@ -236,7 +236,7 @@ export class OgvService {
           GROUP BY cl.id`,
         [operation_id],
       );
-      await this.db.executeBatch(
+      await db.executeBatch(
         withReason(reason, [
           ...restored.map((l) => ({
             sql: UPDATE_LAYER_IF_UNCHANGED,

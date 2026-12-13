@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AutoBackupService } from '../AutoBackupService';
-import { BackupService, dumpAllTables, type BackupEnvelope } from '../BackupService';
+import { BACKUP_TABLES, BackupService, dumpAllTables, type BackupEnvelope } from '../BackupService';
 import { MemoryBackupStore } from '../BackupStore';
 import { isAppError } from '../errors';
 import { CargoLotService } from '../CargoLotService';
@@ -753,6 +753,18 @@ describe('BackupService — coverage of the schema', () => {
         .map((r) => r.name)
         .sort();
       expect(dumped).toEqual(inDb);
+    } finally {
+      db.close();
+    }
+  });
+
+  it('every column of every backed-up table is in the envelope, and no column the schema lacks', async () => {
+    const db = await openTestDb();
+    try {
+      for (const spec of BACKUP_TABLES) {
+        const columns = (await db.select<{ name: string }>(`SELECT name FROM pragma_table_info(?)`, [spec.name])).map((c) => c.name);
+        expect([...spec.columns].sort(), spec.name).toEqual(columns.sort());
+      }
     } finally {
       db.close();
     }

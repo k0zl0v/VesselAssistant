@@ -45,8 +45,8 @@ export class SofTimeSheetService {
     if (weight !== null && (!Number.isFinite(weight) || weight < 0)) {
       throw new AppError('sof.bill_weight_invalid', { value: String(weight) });
     }
-    await withVoyageGuard(this.db, voyage_id, opts, () =>
-      this.db.execute(
+    await withVoyageGuard(this.db, voyage_id, opts, (db) =>
+      db.execute(
         `INSERT INTO sof_time_sheets (
            id, voyage_id, shipping_company, cargo_description, cargo_documents_on_board,
            charter_party, bill_weight_tons, nor_accepted_note

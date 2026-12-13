@@ -63,7 +63,7 @@ export class CargoLotService {
     if (protein != null && !PROTEIN_ALLOWED.includes(protein)) {
       throw new AppError('protein.invalid', { value: protein });
     }
-    return withVoyageGuard(this.db, input.voyage_id, opts, async () => {
+    return withVoyageGuard(this.db, input.voyage_id, opts, async (db) => {
       const vesselRows = await this.db.select<{ vessel_id: string }>(
         `SELECT vessel_id FROM voyages WHERE id = ?`,
         [input.voyage_id],
@@ -179,7 +179,7 @@ export class CargoLotService {
           ],
         },
       ];
-      await this.db.executeBatch(batch);
+      await db.executeBatch(batch);
 
       const rows = await this.db.select<CargoLot>(
         `SELECT * FROM cargo_lots WHERE id = ?`,
@@ -213,7 +213,7 @@ export class CargoLotService {
     if (!(next.loaded_tons > 0) || !(next.planned_tons >= 0)) throw new AppError('lot.tons_invalid');
     if (!(next.sf > 0)) throw new AppError('sf.invalid');
 
-    return withVoyageGuard(this.db, lot.voyage_id, { closed_voyage_reason: reason }, async () => {
+    return withVoyageGuard(this.db, lot.voyage_id, { closed_voyage_reason: reason }, async (db) => {
       if (lot.discharges > 0) {
         throw new AppError('lot.has_discharges', { hold_no: lot.hold_no, count: lot.discharges });
       }
@@ -260,7 +260,7 @@ export class CargoLotService {
           params: [next.sf, next.protein_percent, lot.voyage_id, lot.hold_id, lot.cargo_id, lot.sf],
         });
       }
-      await this.db.executeBatch(withReason(reason, batch));
+      await db.executeBatch(withReason(reason, batch));
       const rows = await this.db.select<CargoLot>(`SELECT * FROM cargo_lots WHERE id = ?`, [lot.id]);
       return rows[0]!;
     });
@@ -276,11 +276,11 @@ export class CargoLotService {
   async reverse(lot_id: string, opts: { reason: string }): Promise<void> {
     const reason = requireReason(opts.reason);
     const lot = await this.state(lot_id);
-    await withVoyageGuard(this.db, lot.voyage_id, { closed_voyage_reason: reason }, async () => {
+    await withVoyageGuard(this.db, lot.voyage_id, { closed_voyage_reason: reason }, async (db) => {
       if (lot.discharges > 0) {
         throw new AppError('lot.has_discharges', { hold_no: lot.hold_no, count: lot.discharges });
       }
-      await this.db.executeBatch(
+      await db.executeBatch(
         withReason(reason, [
           {
             sql: `DELETE FROM cargo_layers WHERE id = ? AND remaining_tons = ? AND loaded_tons = ?`,

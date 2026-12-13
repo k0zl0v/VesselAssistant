@@ -19,13 +19,16 @@ export async function assertCanWrite(db: Db): Promise<void> {
 
 /**
  * Runs `fn` only if the voyage is open, or closed and the session role may edit it with a reason.
- * The reason is set on `app_session` in autocommit before `fn`, cleared after it whatever the outcome.
+ * `fn` gets the database to write through. On a closed voyage it is a view of `db` whose every write
+ * runs as one batch wrapped by `withReason`: the reason is set and cleared inside the same transaction
+ * as the write, so it can neither stamp a concurrent mutation of another voyage nor outlive an
+ * interrupted run (P2-10). Reads go to `db` unchanged.
  */
 export async function withVoyageGuard<T>(
   db: Db,
   voyage_id: string,
   opts: MutationOptions | undefined,
-  fn: () => Promise<T>,
+  fn: (db: Db) => Promise<T>,
 ): Promise<T> {
   const [voyage] = await db.select<{ status: VoyageStatus; voyage_no: string }>(
     `SELECT status, voyage_no FROM voyages WHERE id = ?`,
@@ -34,7 +37,7 @@ export async function withVoyageGuard<T>(
   if (!voyage) throw new AppError('voyage.not_found', { voyage_id });
   if (voyage.status === 'open') {
     await assertCanWrite(db);
-    return await fn();
+    return await fn(db);
   }
 
   const session = await new SessionService(db).current();
@@ -43,13 +46,22 @@ export async function withVoyageGuard<T>(
   }
   const reason = opts?.closed_voyage_reason?.trim();
   if (!reason) throw new AppError('voyage.closed_reason_required');
+  return await fn(withReasonDb(db, reason));
+}
 
-  await db.execute(`UPDATE app_session SET override_reason = ? WHERE id = 1`, [reason]);
-  try {
-    return await fn();
-  } finally {
-    await db.execute(`UPDATE app_session SET override_reason = NULL WHERE id = 1`);
-  }
+/** `db` whose writes each carry `reason` inside their own batch (`withReason`). */
+export function withReasonDb(db: Db, reason: string): Db {
+  return {
+    select: (sql, params) => db.select(sql, params),
+    execute: async (sql, params = []) => {
+      await db.executeBatch(withReason(reason, [{ sql, params }]));
+    },
+    executeBatch: async (batch) => {
+      const affected = await db.executeBatch(withReason(reason, batch));
+      return affected.slice(1, -1);
+    },
+    transaction: (inner) => db.transaction(inner),
+  };
 }
 
 /** The trimmed reason of a correction or a storno; a blank one → `correction.reason_required`. */

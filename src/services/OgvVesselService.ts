@@ -149,11 +149,11 @@ export class OgvVesselService {
       if (!Number.isFinite(h.planned_tons) || h.planned_tons < 0) throw new AppError('ogv.planned_invalid');
     }
 
-    return withVoyageGuard(this.db, input.voyage_id, opts, async () => {
+    return withVoyageGuard(this.db, input.voyage_id, opts, async (db) => {
       if (await this.get(input.voyage_id)) throw new AppError('ogv.already_exists');
       const id = crypto.randomUUID();
       const status = input.status ?? 'loading';
-      await this.db.executeBatch([
+      await db.executeBatch([
         {
           sql: `INSERT INTO ogv_vessels (id, voyage_id, name, status) VALUES (?, ?, ?, ?)`,
           params: [id, input.voyage_id, name, status],
@@ -168,17 +168,17 @@ export class OgvVesselService {
   }
 
   async setStatus(voyage_id: string, status: OgvStatus, opts?: MutationOptions): Promise<void> {
-    return withVoyageGuard(this.db, voyage_id, opts, async () => {
+    return withVoyageGuard(this.db, voyage_id, opts, async (db) => {
       const ogv = await this.require(voyage_id);
-      await this.db.execute(`UPDATE ogv_vessels SET status = ? WHERE id = ?`, [status, ogv.id]);
+      await db.execute(`UPDATE ogv_vessels SET status = ? WHERE id = ?`, [status, ogv.id]);
     });
   }
 
   async setHoldPlan(voyage_id: string, ogv_hold_id: string, planned_tons: number, opts?: MutationOptions): Promise<void> {
     if (!Number.isFinite(planned_tons) || planned_tons < 0) throw new AppError('ogv.planned_invalid');
-    return withVoyageGuard(this.db, voyage_id, opts, async () => {
+    return withVoyageGuard(this.db, voyage_id, opts, async (db) => {
       await this.requireHold(voyage_id, ogv_hold_id);
-      await this.db.execute(`UPDATE ogv_holds SET planned_tons = ? WHERE id = ?`, [planned_tons, ogv_hold_id]);
+      await db.execute(`UPDATE ogv_holds SET planned_tons = ? WHERE id = ?`, [planned_tons, ogv_hold_id]);
     });
   }
 
@@ -187,10 +187,10 @@ export class OgvVesselService {
     if (!(input.tons > 0)) throw new AppError('ogv.receipt_tons_invalid');
     const source = input.source_name.trim();
     if (!source) throw new AppError('ogv.barge_required');
-    return withVoyageGuard(this.db, input.voyage_id, opts, async () => {
+    return withVoyageGuard(this.db, input.voyage_id, opts, async (db) => {
       const hold = await this.requireHold(input.voyage_id, input.ogv_hold_id);
       const id = crypto.randomUUID();
-      await this.db.execute(
+      await db.execute(
         `INSERT INTO ogv_receipts (id, ogv_id, ogv_hold_id, source_kind, source_name, cargo_id, tons,
                                    started_at, completed_at, note)
          VALUES (?, ?, ?, 'barge', ?, ?, ?, ?, ?, ?)`,
@@ -205,9 +205,9 @@ export class OgvVesselService {
 
   /** Only barge receipts are deleted here; a main-hold receipt belongs to its discharge operation. */
   async deleteBargeReceipt(voyage_id: string, receipt_id: string, opts?: MutationOptions): Promise<void> {
-    return withVoyageGuard(this.db, voyage_id, opts, async () => {
+    return withVoyageGuard(this.db, voyage_id, opts, async (db) => {
       const ogv = await this.require(voyage_id);
-      await this.db.executeBatch([
+      await db.executeBatch([
         {
           sql: `DELETE FROM ogv_receipts WHERE id = ? AND ogv_id = ? AND source_kind = 'barge'`,
           params: [receipt_id, ogv.id],
@@ -228,14 +228,14 @@ export class OgvVesselService {
   /** Appends a step at the end of the sequence plan. */
   async addStep(voyage_id: string, input: SequenceStepInput, opts?: MutationOptions): Promise<string> {
     if (!(input.planned_tons > 0)) throw new AppError('ogv.step_tons_invalid');
-    return withVoyageGuard(this.db, voyage_id, opts, async () => {
+    return withVoyageGuard(this.db, voyage_id, opts, async (db) => {
       const hold = await this.requireHold(voyage_id, input.ogv_hold_id);
       const [last] = await this.db.select<{ n: number | null }>(
         `SELECT MAX(step_no) AS n FROM ogv_sequence_steps WHERE ogv_id = ?`,
         [hold.ogv_id],
       );
       const id = crypto.randomUUID();
-      await this.db.execute(
+      await db.execute(
         `INSERT INTO ogv_sequence_steps (id, ogv_id, step_no, ogv_hold_id, planned_tons, label) VALUES (?, ?, ?, ?, ?, ?)`,
         [id, hold.ogv_id, (last?.n ?? 0) + 1, hold.id, input.planned_tons, input.label?.trim() || null],
       );
@@ -245,9 +245,9 @@ export class OgvVesselService {
 
   async updateStep(voyage_id: string, step_id: string, input: SequenceStepInput, opts?: MutationOptions): Promise<void> {
     if (!(input.planned_tons > 0)) throw new AppError('ogv.step_tons_invalid');
-    return withVoyageGuard(this.db, voyage_id, opts, async () => {
+    return withVoyageGuard(this.db, voyage_id, opts, async (db) => {
       const hold = await this.requireHold(voyage_id, input.ogv_hold_id);
-      await this.db.executeBatch([
+      await db.executeBatch([
         {
           sql: `UPDATE ogv_sequence_steps SET ogv_hold_id = ?, planned_tons = ?, label = ? WHERE id = ? AND ogv_id = ?`,
           params: [hold.id, input.planned_tons, input.label?.trim() || null, step_id, hold.ogv_id],
@@ -259,9 +259,9 @@ export class OgvVesselService {
 
   /** Step numbers may have gaps after a delete; the plan is read in step_no order. */
   async deleteStep(voyage_id: string, step_id: string, opts?: MutationOptions): Promise<void> {
-    return withVoyageGuard(this.db, voyage_id, opts, async () => {
+    return withVoyageGuard(this.db, voyage_id, opts, async (db) => {
       const ogv = await this.require(voyage_id);
-      await this.db.executeBatch([
+      await db.executeBatch([
         { sql: `DELETE FROM ogv_sequence_steps WHERE id = ? AND ogv_id = ?`, params: [step_id, ogv.id], expectRowsAffected: 1 },
       ]);
     });

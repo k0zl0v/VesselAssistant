@@ -291,6 +291,9 @@ const TABLES: readonly TableSpec[] = [
   },
 ];
 
+/** The tables and columns a backup carries; `backup.test.ts` checks them against the migrated schema. */
+export const BACKUP_TABLES: readonly TableSpec[] = TABLES;
+
 export const SCHEMA_VERSION = 5;
 
 /**
