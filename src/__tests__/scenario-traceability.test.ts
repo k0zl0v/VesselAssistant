@@ -71,8 +71,8 @@ describe('BDD traceability: S-N rows ↔ S-N: tests', () => {
   );
   const titles = scenarioTitles(sources);
 
-  it('given the traceability table, when read, then it lists every scenario S-1…S-23', () => {
-    expect([...rows].sort((a, b) => a - b)).toEqual(Array.from({ length: 23 }, (_, i) => i + 1));
+  it('given the traceability table, when read, then it lists every scenario S-1…S-25', () => {
+    expect([...rows].sort((a, b) => a - b)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1));
   });
 
   it('given every row S-N of the table, when the tests are searched, then each has a test titled «S-N: …»', () => {
