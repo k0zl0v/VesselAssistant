@@ -23,9 +23,9 @@ import { VesselsTab } from '../reference/VesselsTab';
 // PROJ-0021/13 on the screens: FR-02 deactivation and deletion on «Справочники», the storno of a
 // shifting in the operations journal, the hold form saving the hold and its SF in one batch.
 
-const env = vi.hoisted(() => ({ db: null as unknown as NodeDb }));
+const env = vi.hoisted(() => ({ db: null as unknown as NodeDb, isViewer: false }));
 vi.mock('../../db', () => ({ getDb: async () => env.db }));
-vi.mock('../../shell/VoyageContext', () => ({ useVoyage: () => ({ isViewer: false }) }));
+vi.mock('../../shell/VoyageContext', () => ({ useVoyage: () => ({ isViewer: env.isViewer }) }));
 vi.mock('../../shell/navigation', () => ({ useNavigation: () => ({ navigate: () => {} }) }));
 
 describe('reference screen: deactivate and delete (FR-02)', () => {
@@ -40,10 +40,11 @@ describe('reference screen: deactivate and delete (FR-02)', () => {
   afterEach(() => {
     cleanup();
     __resetForTests();
+    env.isViewer = false;
     db.close();
   });
 
-  it('given a used cargo, when «Удалить» is pressed, then the dialog offers «Отключить»; when confirmed with a reason, then the row is marked «отключено»', async () => {
+  it('S-22: given a used cargo, when «Удалить» is pressed, then «диалог показывает число ссылок и предлагает „Отключить“ вместо удаления»; without a reason it is refused; with one the row is marked «отключено»', async () => {
     const seed = await seedReferenceData(db, { vesselName: 'NORD STAR', holdNos: [1], cargoName: 'WHEAT' });
     const voyage = await new VoyageService(db, NOOP_AUTO_BACKUP).create({ vessel_id: seed.vesselId, voyage_no: 'NS-1' });
     await new CargoLotService(db).add({
@@ -69,7 +70,7 @@ describe('reference screen: deactivate and delete (FR-02)', () => {
     expect(screen.getByTestId('refs-cargo-WHEAT-activate')).toBeTruthy();
   });
 
-  it('given an unused crane, when it is deleted with a reason, then the reference has no crane', async () => {
+  it('S-22: given CRANE 9 «нигде не использованный», when it is deleted with a reason, then «запись удалена»', async () => {
     const crane = await ref.createCrane({ name: 'CRANE 9' });
     const onChanged = vi.fn(async () => {});
     render(<CranesTab cranes={[crane]} working={[]} onChanged={onChanged} />);
@@ -79,6 +80,22 @@ describe('reference screen: deactivate and delete (FR-02)', () => {
     await userEvent.click(screen.getByTestId('refs-crane-CRANE 9-dialog-confirm'));
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
     expect(await ref.listCranes()).toEqual([]);
+  });
+
+  it('S-22: given «наблюдатель», when the cargoes and the cranes are shown, then «кнопок нет»', async () => {
+    env.isViewer = true;
+    const cargo = await ref.createCargo({ name: 'SFM' });
+    const crane = await ref.createCrane({ name: 'CRANE 9' });
+    render(
+      <>
+        <CargoesTab cargoes={[cargo]} onChanged={async () => {}} />
+        <CranesTab cranes={[crane]} working={[]} onChanged={async () => {}} />
+      </>,
+    );
+    expect(screen.getByText('SFM')).toBeTruthy();
+    expect(screen.getByText('CRANE 9')).toBeTruthy();
+    expect(screen.queryByTestId('refs-cargo-SFM-delete')).toBeNull();
+    expect(screen.queryByTestId('refs-crane-CRANE 9-delete')).toBeNull();
   });
 });
 
@@ -144,7 +161,7 @@ describe('layers screen: storno of a shifting (item 2)', () => {
     db.close();
   });
 
-  it('given shiftings and a discharge, when the journal is shown, then only the last shifting of its holds has «Сторно» and a deactivated hold is no target', async () => {
+  it('S-23: given shiftings and a discharge, when the journal of «Слои груза» is shown, then «Сторно» is only at the last shifting of its holds («не последняя операция трюма») and a deactivated hold is no target', async () => {
     const seed = await seedReferenceData(db, { vesselName: 'NORD STAR', holdNos: [1, 2, 3], holdVolumeM3: 10_000 });
     const voyage = await new VoyageService(db, NOOP_AUTO_BACKUP).create({ vessel_id: seed.vesselId, voyage_no: 'NS-1' });
     await new CargoLotService(db).add({

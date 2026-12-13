@@ -90,7 +90,7 @@ describe('shifting: the Load Plan balances and the storno reverses it, last firs
     expect(page).toContain('400.000');
   });
 
-  it('given a shifting of 700 t, when it is reversed with a reason, then the layers and the calculation are as before it and the audit log keeps the reason', async () => {
+  it('S-23: given «открытый рейс, из трюма 1 в трюм 2 перештивлено 700 т», when «Сторно» is confirmed with the reason «wrong target hold», then «слои трюма 1 получают 700 т обратно, слои перештивки в трюме 2 удалены», the Load Plan has the remains of before and «Shifted ±» 0, and «журнал аудита хранит удалённые строки с причиной»', async () => {
     await addLot(1, 'DIANA MARIA', 1000);
     await addLot(1, 'VELES', 500);
     await addLot(2, 'ALISA V', 300);
@@ -102,6 +102,13 @@ describe('shifting: the Load Plan balances and the storno reverses it, last firs
 
     expect(await layers()).toEqual(before);
     expect(await new CalculationService(db).calculate(voyageId)).toEqual(calcBefore);
+    // Step 3: Load Plan — remains of holds 1 and 2 as before the shifting, «Shifted ±» 0 at both.
+    const { holds: rows } = await loadPlanRows();
+    const value = (r: ExcelJS.Row, c: number) => Number(r.getCell(c).value ?? 0);
+    expect(rows.slice(0, 2).map((r) => [r.getCell(1).value, value(r, 7), value(r, 11)])).toEqual([
+      ['№1', 1500, 0],
+      ['№2', 300, 0],
+    ]);
     expect(await db.select(`SELECT id FROM shift_allocations`)).toEqual([]);
     expect(await db.select(`SELECT id FROM operations WHERE type = 'shifting'`)).toEqual([]);
     const audit = await new AuditLogService(db).listForVoyage(voyageId);
@@ -114,7 +121,7 @@ describe('shifting: the Load Plan balances and the storno reverses it, last firs
     await expect(lots.correct(veles!.id, { bl_no: 'BL-7' }, { reason: 'bill number' })).resolves.toMatchObject({ bl_no: 'BL-7' });
   });
 
-  it('given a later discharge of the target, when the shifting is reversed, then shift.not_last; when the discharge is reversed first, then the shifting goes', async () => {
+  it('S-23: given «после перештивки была выгрузка из трюма 2», when the shifting is reversed, then «отказ „не последняя операция трюма 2“, пока не сторнирована выгрузка» (shift.not_last); when the discharge is reversed first, then the shifting goes', async () => {
     await addLot(1, 'DIANA MARIA', 1000);
     const first = await shift(1, 2, 300);
     const discharge = await new OgvService(db).discharge({ voyage_id: voyageId, hold_id: holds[1]!, tons: 100, event_date: '2026-05-03' });
@@ -141,7 +148,7 @@ describe('shifting: the Load Plan balances and the storno reverses it, last firs
     ]);
   });
 
-  it('given a shifting, when the storno has no reason, names another operation or comes from a viewer, then it is refused and nothing changes', async () => {
+  it('S-23: given a shifting, when «причина пустая», the storno names another operation or comes from «наблюдатель», then «отказ» and nothing changes', async () => {
     await addLot(1, 'DIANA MARIA', 1000);
     const { operation_id } = await shift(1, 2, 300);
     expect(await code(ops.reverse(operation_id, { reason: '  ' }))).toEqual(['correction.reason_required', {}]);
@@ -152,7 +159,7 @@ describe('shifting: the Load Plan balances and the storno reverses it, last firs
     expect(await code(ops.reverse(operation_id, { reason: 'r' }))).toEqual(['role.read_only', {}]);
   });
 
-  it('given a closed voyage, when an operator reverses a shifting, then voyage.closed; when a supervisor does, then every row carries the reason', async () => {
+  it('S-23: given a closed voyage, when «оператор на закрытом рейсе» reverses a shifting, then «отказ» (voyage.closed); when «супервайзер с PIN и причиной», then «сторно проходит» and every row carries the reason', async () => {
     await addLot(1, 'DIANA MARIA', 1000);
     const { operation_id } = await shift(1, 2, 300);
     await new VoyageService(db, NOOP_AUTO_BACKUP).close(voyageId);

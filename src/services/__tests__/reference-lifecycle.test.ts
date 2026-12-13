@@ -58,7 +58,74 @@ describe('FR-02: reference records are deactivated while used, deleted while unu
     expect(await db.select(`SELECT override_reason FROM app_session`)).toEqual([{ override_reason: null }]);
   });
 
-  it('given records used by voyages, lots, measurements and ports, when they are deleted, then reference.in_use with the count of uses', async () => {
+  it('S-22: given «в справочниках есть груз SFM, по которому заведены партии закрытого рейса, и кран CRANE # 9, нигде не использованный», when SFM is asked to be deleted, deactivated with a reason, CRANE # 9 deleted with a reason and SFM enabled again, then «документы и итоги рейсов не изменились; журнал аудита хранит отключение, удаление и включение с причиной и именем»', async () => {
+    const sfm = await ref.createCargo({ name: 'SFM' });
+    await new CargoLotService(db).add({
+      voyage_id: voyageId, source_vessel: 'DIANA MARIA', cargo_id: sfm.id, hold_id: seed.holdIds[0]!, sf: 1.44, planned_tons: 1600, loaded_tons: 1600,
+    });
+    await new VoyageService(db, NOOP_AUTO_BACKUP).close(voyageId);
+    const crane9 = await ref.createCrane({ name: 'CRANE # 9' });
+    const calc = new (await import('../CalculationService')).CalculationService(db);
+    const totalsBefore = await calc.calculate(voyageId);
+    const loadPlanCells = async () => {
+      const ExcelJS = (await import('exceljs')).default;
+      const wb = new ExcelJS.Workbook();
+      const bytes = await new (await import('../DocumentEngine')).DocumentEngine(db).generateLoadPlan(voyageId);
+      await wb.xlsx.load(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
+      const cells: unknown[] = [];
+      wb.worksheets[0]!.eachRow((row) => row.eachCell((c) => cells.push(c.value)));
+      return cells;
+    };
+    const cellsBefore = await loadPlanCells();
+    expect(cellsBefore).toContain('SFM');
+
+    // Step 1: «Удалить» у SFM → the number of references, and «Отключить» instead.
+    expect(await ref.usage('cargoes', sfm.id)).toBe(2);
+    expect(await code(ref.remove('cargoes', sfm.id, { reason: 'no longer shipped' }))).toEqual(['reference.in_use', { count: 2 }]);
+
+    // Step 2: deactivated with a reason → gone from the pickers of new input.
+    await ref.setActive('cargoes', sfm.id, false, { reason: 'no longer shipped' });
+    expect(activeOnly(await ref.listCargoes()).map((c) => c.name)).not.toContain('SFM');
+
+    // Step 3: the closed voyage, its documents, its audit export and the copy keep SFM.
+    expect(await calc.calculate(voyageId)).toEqual(totalsBefore);
+    expect(await loadPlanCells()).toEqual(cellsBefore);
+    const [lot] = await db.select<{ cargo_id: string }>(`SELECT cargo_id FROM cargo_lots WHERE voyage_id = ?`, [voyageId]);
+    expect(lot!.cargo_id).toBe(sfm.id);
+    const voyageAudit = await new AuditLogService(db).listForVoyage(voyageId);
+    expect(voyageAudit.filter((r) => r.entity_id === sfm.id).map((r) => [r.action, r.reason])).toEqual([
+      ['insert', null],
+      ['update', 'no longer shipped'],
+    ]);
+    const backup = JSON.parse(await dumpAllTables(db));
+    expect(backup.tables.cargoes.find((c: { id: string }) => c.id === sfm.id)).toMatchObject({ name: 'SFM', active: 0 });
+
+    // Step 4: CRANE # 9 deleted with a reason → gone, the audit log keeps the reason and the old values.
+    await ref.remove('cranes', crane9.id, { reason: 'entered by mistake' });
+    expect((await ref.listCranes()).map((c) => c.name)).not.toContain('CRANE # 9');
+
+    // Step 5: SFM enabled again → available for input.
+    await ref.setActive('cargoes', sfm.id, true, { reason: 'shipped again' });
+    expect(activeOnly(await ref.listCargoes()).map((c) => c.name)).toContain('SFM');
+
+    expect(await calc.calculate(voyageId)).toEqual(totalsBefore);
+    const log = await db.select<{ entity_id: string; action: string; old_value: string | null; new_value: string | null; user_id: string; reason: string }>(
+      `SELECT entity_id, action, old_value, new_value, user_id, reason FROM audit_log
+        WHERE (entity_type = 'cargoes' AND entity_id = ? AND action = 'update') OR (entity_type = 'cranes' AND entity_id = ? AND action = 'delete')
+        ORDER BY id`,
+      [sfm.id, crane9.id],
+    );
+    expect(
+      log.map((r) => [r.entity_id, r.action, r.user_id, r.reason, r.old_value && JSON.parse(r.old_value).active, r.new_value && JSON.parse(r.new_value).active]),
+    ).toEqual([
+      [sfm.id, 'update', 'test-operator', 'no longer shipped', 1, 0],
+      [crane9.id, 'delete', 'test-operator', 'entered by mistake', 1, null],
+      [sfm.id, 'update', 'test-operator', 'shipped again', 0, 1],
+    ]);
+    expect(JSON.parse(log[1]!.old_value!)).toMatchObject({ id: crane9.id, name: 'CRANE # 9' });
+  });
+
+  it('S-22: given records used by voyages, lots, measurements and ports, when «удаление используемой записи», then «отказ „запись используется“ с числом ссылок» (reference.in_use)', async () => {
     const lot = await new CargoLotService(db).add({
       voyage_id: voyageId, source_vessel: 'DIANA MARIA', cargo_id: seed.cargoId, hold_id: seed.holdIds[0]!, sf: 1.25, planned_tons: 100, loaded_tons: 100,
     });
@@ -105,7 +172,7 @@ describe('FR-02: reference records are deactivated while used, deleted while unu
     expect(activeOnly(await ref.listHolds(seed.vesselId)).map((h) => h.hold_no)).toEqual([1, 2]);
   });
 
-  it('given a deactivated vessel, when its backup is restored, then it stays deactivated; when a v7 snapshot is restored, then every record is active', async () => {
+  it('S-22: given a deactivated vessel, when its backup is restored, then it stays deactivated; when «восстановление копии формата 7 и старше», then «все записи восстанавливаются активными»', async () => {
     await ref.setActive('vessels', seed.vesselId, false, { reason: 'sold' });
     const snapshot = await new BackupService(db, NOOP_AUTO_BACKUP).exportToJson();
     const other = await openTestDb();
@@ -124,7 +191,7 @@ describe('FR-02: reference records are deactivated while used, deleted while unu
     }
   });
 
-  it('given a session, when the reason is blank, the id unknown or the role a viewer, then deactivation and deletion are refused', async () => {
+  it('S-22: given a session, when «действие без причины», an unknown id or «наблюдатель», then deactivation and deletion are refused', async () => {
     expect(await code(ref.setActive('cargoes', seed.cargoId, false, { reason: ' ' }))).toEqual(['correction.reason_required', {}]);
     expect(await code(ref.remove('cargoes', 'nope', { reason: 'r' }))).toEqual(['reference.not_found', { id: 'nope' }]);
     await new SessionService(db).start({ operator_name: 'guest', operator_role: 'viewer' });
