@@ -177,7 +177,7 @@
 }
 
 .layers-solid .layers-remain {
-  color: var(--layer-ink-dim);
+  color: var(--layer-ink);
 }
 
 .layers-seq {
@@ -199,7 +199,7 @@
 }
 
 .layers-block.label-on-fill .layers-seq {
-  color: var(--layer-ink-dim);
+  color: var(--layer-ink);
 }
 
 .layers-block.depleted .layers-seq {

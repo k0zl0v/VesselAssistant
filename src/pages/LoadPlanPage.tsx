@@ -18,6 +18,7 @@ import { VoyageService } from '../services/VoyageService';
 import { formatClock, formatDateRange } from '../shell/format';
 import { useNavigation } from '../shell/navigation';
 import { PageHeader } from '../shell/PageHeader';
+import { PrintButton } from '../shell/PrintButton';
 import { StatusChip } from '../shell/StatusChip';
 import { LockNote } from '../shell/LockNote';
 import { useVoyage } from '../shell/VoyageContext';
@@ -118,6 +119,7 @@ export function LoadPlanPage() {
             <span className="page-stamp" data-testid="recalc-stamp">
               {t('shell.recalc_at', { time: formatClock(data.calculatedAt) })}
             </span>
+            <PrintButton />
             {vessel && <ExportButton voyage_id={voyage.id} voyage_no={voyage.voyage_no} vessel_name={vessel.name} />}
             {lock !== 'viewer' && (
               <button type="button" className="btn btn-quiet" onClick={() => setModal('copy')} data-testid="voyage-copy">

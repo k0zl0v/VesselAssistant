@@ -10,6 +10,7 @@ No ADR convention existed in this repository before `Plans/01` (У13). Records b
 | [0002](./0002-atomic-writes-execute-batch.md) | Atomic multi-table writes via `execute_batch` | Why a generic Rust batch primitive over the plugin's own connection pool, not a domain-specific Rust command or a second pool |
 | [0003](./0003-test-pyramid-and-ipc-bridge.md) | Test pyramid and the hand-written IPC bridge | Why not `mockIPC`, why `tauri-driver` for Windows-smoke, why a real XLSX fixture, the macOS webview gap |
 | [0004](./0004-webview-security-surface.md) | Webview security surface | Why a strict CSP, no static fs scope for user files (plugin-dialog grants the picked path), opener reduced to reveal-item-in-dir |
+| [0005](./0005-display-theme-scale-print.md) | Display theme, UI scale and print | Why `data-theme`/`data-scale` + CSS `zoom` + `localStorage`, not native WebView zoom, scaled tokens or SQLite; print in the day palette via `@media screen` themes; the token contrast test |
 
 ## Writing a new ADR
 

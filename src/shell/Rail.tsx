@@ -2,6 +2,7 @@ import { version } from '../../package.json';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { Icon } from '../components/ui/Icon';
 import { plural, useT } from '../i18n';
+import { DisplaySwitcher } from './DisplaySwitcher';
 import { DATA_SCREENS, VOYAGE_SCREENS, useNavigation, type ScreenDef } from './navigation';
 import { useVoyage } from './VoyageContext';
 
@@ -112,6 +113,7 @@ export function Rail({ onNewVoyage }: Props) {
           <span className="rail-offline-dot" />
           {t('shell.offline')}
         </div>
+        <DisplaySwitcher />
         <div className="rail-footer-row">
           <LanguageSwitcher />
           <span className="rail-version">v{version}</span>

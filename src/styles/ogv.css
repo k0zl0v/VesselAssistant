@@ -95,7 +95,7 @@
 .ogv-tile.key {
   border-color: var(--chrome);
   background: var(--chrome);
-  color: var(--accent-ink);
+  color: var(--chrome-ink-strong);
 }
 
 .ogv-tile.key .ogv-tile-label,

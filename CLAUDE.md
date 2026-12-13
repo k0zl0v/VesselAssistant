@@ -2,7 +2,7 @@
 
 Offline-first desktop-приложение для расчётов погрузки/разгрузки судов и оформления судовой документации (Load/Stowage Plan, OGV, Crane Correction, SOF). Работает автономно на судовом ПК без backend и постоянного интернета.
 
-**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 19 пользовательских сценариев `Requirements/scenarios.md` (S-1..S-19, трассировка — `docs/testing/scenario-traceability.md`). 602 Vitest, 7 e2e (Playwright, ×3 повтора стабильно), 11 Rust — всё зелёное, 0 skipped. По трассировке 11 сценариев покрыты, 8 — частично: у каждого причина — расхождение продукта со сценарием, список в том же файле. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001.
+**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 19 пользовательских сценариев `Requirements/scenarios.md` (S-1..S-19, трассировка — `docs/testing/scenario-traceability.md`). 632 Vitest, 10 e2e (Playwright, ×3 повтора стабильно), 11 Rust — всё зелёное, 0 skipped. По трассировке 11 сценариев покрыты, 8 — частично: у каждого причина — расхождение продукта со сценарием, список в том же файле. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001.
 
 ## Source of truth
 
@@ -82,7 +82,7 @@ Pure функции (`src/calc/`) — ниже всего, без зависим
 src/
   App.tsx                  # навигационный рельс (разделы ТЗ §10) + VoyageProvider
   shell/                   # Rail, VoyageContext (данные выбранного рейса), PageHeader, NewVoyageDialog
-  styles/                  # tokens.css (дизайн-токены) + CSS по экрану; App.css — база и общие классы
+  styles/                  # tokens.css (дизайн-токены, темы day/night/contrast, ADR-0005) + CSS по экрану + print.css; App.css — база и общие классы
   main.tsx                 # React entry
   db.ts                    # TauriDb singleton
   seedDemo.ts              # KAVKAZ IV demo voyage seeder
@@ -159,7 +159,7 @@ scripts/
 ## Commands
 
 - `npm install` — зависимости.
-- `npm test` / `npm run test:watch` — Vitest (602 теста). Отдельные уровни и остальные раннеры — «Пирамида тестов» ниже.
+- `npm test` / `npm run test:watch` — Vitest (632 теста). Отдельные уровни и остальные раннеры — «Пирамида тестов» ниже.
 - `npm run typecheck` — три прогона `tsc --noEmit`: корень, `e2e/`, `e2e-smoke/`.
 - `npm run build` — production UI (`tsc && vite build`). Initial bundle ~450 KB / 126 KB gzip (после редизайна UI; рост — код экранов и строки) + шрифты IBM Plex (локально, `@fontsource`) + ленивые ExcelJS/DocumentEngine/ImportService чанки.
 - `npm run dev` — только Vite (без Tauri runtime; `TauriDb` упадёт).

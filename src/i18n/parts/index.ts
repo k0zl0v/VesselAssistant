@@ -5,6 +5,7 @@
 import * as addLot from './addLot';
 import * as cranes from './cranes';
 import * as discharge from './discharge';
+import * as display from './display';
 import * as documents from './documents';
 import * as layers from './layers';
 import * as loadPlan from './loadPlan';
@@ -24,6 +25,7 @@ export const partsEn = {
   ...reference.en,
   ...tools.en,
   ...cranes.en,
+  ...display.en,
 } as const;
 
 export const partsRu: { [K in keyof typeof partsEn]: string } = {
@@ -37,4 +39,5 @@ export const partsRu: { [K in keyof typeof partsEn]: string } = {
   ...reference.ru,
   ...tools.ru,
   ...cranes.ru,
+  ...display.ru,
 };

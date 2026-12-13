@@ -77,7 +77,7 @@
 }
 
 .cranes-tile.is-key .cranes-tile-value {
-  color: var(--accent-ink);
+  color: var(--chrome-ink-strong);
 }
 
 .cranes-tile.is-danger {
@@ -154,23 +154,26 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-control);
-  color: var(--accent-ink);
 }
 
 .cranes-badge-from_own {
   background: var(--cargo-fallback);
+  color: var(--cargo-fallback-ink);
 }
 
 .cranes-badge-direct {
   background: var(--accent);
+  color: var(--accent-ink);
 }
 
 .cranes-badge-into_own_port {
   background: var(--cargo-sfm);
+  color: var(--cargo-sfm-ink);
 }
 
 .cranes-badge-into_own_starboard {
   background: var(--cargo-wheat);
+  color: var(--cargo-wheat-ink);
 }
 
 .cranes-mode-title {

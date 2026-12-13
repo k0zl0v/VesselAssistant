@@ -17,6 +17,7 @@ import type { Db } from '../services/db';
 import { listDischargeHistory, listLayers, type DischargeOperationView, type LayerView } from '../services/DischargeHistory';
 import { OgvVesselService, type OgvStatus, type OgvSummary } from '../services/OgvVesselService';
 import { PageHeader, voyageEyebrow } from '../shell/PageHeader';
+import { PrintButton } from '../shell/PrintButton';
 import { StatusChip } from '../shell/StatusChip';
 import { LockNote } from '../shell/LockNote';
 import { useVoyage } from '../shell/VoyageContext';
@@ -173,7 +174,9 @@ export function OgvPage() {
           )
         }
         actions={
-          canEdit && (
+          <>
+            <PrintButton />
+            {canEdit && (
             <>
               {summary && (
                 <>
@@ -188,7 +191,8 @@ export function OgvPage() {
               )}
               {dischargeButton}
             </>
-          )
+            )}
+          </>
         }
       />
 

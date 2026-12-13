@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { formatPercent, formatTons } from '../calc/round';
 import { getDb } from '../db';
 import { useT } from '../i18n';
@@ -8,7 +8,7 @@ import { loadShipProfileCranes, type ProfileCrane, type ShipProfileCranes } from
 import type { HoldSummary } from '../services/VoyageOverview';
 import { useNavigation } from '../shell/navigation';
 import { useVoyage } from '../shell/VoyageContext';
-import { cargoColor } from './ui/cargo';
+import { cargoColor, cargoInk } from './ui/cargo';
 import { Icon } from './ui/Icon';
 
 function localIsoDate(d: Date): string {
@@ -126,7 +126,7 @@ export function ShipProfileStrip({ holds, summaries, cranes, error, onOpenCranes
               <div className="ship-profile-hold-box">
                 <div
                   className="ship-profile-hold-fill"
-                  style={{ height: `${height}%`, background: cargoColor(names[0]) }}
+                  style={{ height: `${height}%`, background: cargoColor(names[0]), '--layer-ink': cargoInk(names[0]) } as CSSProperties}
                 >
                   {names.length > 0 && <span className="ship-profile-cargo">{names.join(' · ')}</span>}
                 </div>

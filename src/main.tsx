@@ -13,6 +13,11 @@ import { getAutoBackup } from "./autoBackup";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { SessionGate } from "./components/SessionGate";
 import { reportError } from "./errorReporting";
+import { applyDisplay, installZoomHotkeys } from "./shell/display";
+
+// Theme and scale go onto <html> before the first render: no white flash at night.
+applyDisplay();
+installZoomHotkeys();
 
 window.addEventListener("error", (e) => void reportError("window", e.error ?? e.message));
 window.addEventListener("unhandledrejection", (e) => void reportError("unhandledrejection", e.reason));

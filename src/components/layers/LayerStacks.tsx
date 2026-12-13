@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { formatTons } from '../../calc/round';
 import { useT } from '../../i18n';
-import { cargoColor } from '../ui/cargo';
+import { cargoColor, cargoInk } from '../ui/cargo';
 import type { HoldStack, StackLayer } from './model';
 
 interface Props {
@@ -104,6 +104,7 @@ function LayerBlock({ holdNo, layer }: { holdNo: number; layer: StackLayer }) {
     '--layer-h': `${layer.heightPct}%`,
     '--layer-solid': `${layer.solidPct}%`,
     '--layer-color': cargoColor(layer.cargo_name),
+    '--layer-ink': cargoInk(layer.cargo_name),
   } as CSSProperties;
   // The sequence label sits on the fill when almost nothing was discharged — it needs light ink there.
   const labelOnFill = !layer.depleted && layer.solidPct > 88;

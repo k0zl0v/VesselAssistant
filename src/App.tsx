@@ -14,6 +14,8 @@ import { NewVoyageDialog } from './shell/NewVoyageDialog';
 import { Rail } from './shell/Rail';
 import { VoyageProvider } from './shell/VoyageContext';
 import { VoyageRequired } from './shell/VoyageRequired';
+// Last: print rules override the screen styles imported above.
+import './styles/print.css';
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('load-plan');

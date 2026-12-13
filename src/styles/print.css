@@ -1,0 +1,102 @@
+/*
+ * System print of a working screen (Load Plan, SOF, OGV — the «Печать»
+ * button, or Ctrl/⌘ P). The paper copy is a working printout for the watch,
+ * not the signed document: that is the XLSX of the «Документы» screen.
+ *
+ * - The night and contrast themes and the UI scale are declared under
+ *   @media screen (tokens.css, App.css), so print always takes the day
+ *   palette at 100 % — dark ink on white, whatever the watch uses on screen.
+ * - The rail, page actions, dialogs, buttons and the search field are dropped
+ *   (the cargo filter stays: it says what the printed table shows); the page header
+ *   with the voyage, vessel and status stays as the sheet title.
+ * - The scroll containers open up so the whole table prints, not the visible part.
+ * Imported last (App.tsx) so these rules override the screen styles.
+ */
+
+@page {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+@media print {
+  html,
+  body,
+  #root {
+    height: auto;
+    background: var(--surface);
+  }
+
+  body {
+    /* Cargo fills, fill bars and the SOF timeline carry meaning: keep them. */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .shell,
+  .workspace {
+    display: block;
+    height: auto;
+    background: var(--surface);
+  }
+
+  .rail,
+  .page-actions,
+  .dialog-backdrop,
+  .ship-profile-link,
+  .search-box,
+  .btn,
+  .ogv-steps-head .btn {
+    display: none !important;
+  }
+
+  .page-header {
+    padding: 0 0 var(--space-3);
+    border-bottom: 2px solid var(--ink);
+  }
+
+  .page-body,
+  .ogv-receipts-scroll {
+    overflow: visible;
+    height: auto;
+    min-height: 0;
+  }
+
+  .page-body {
+    padding: var(--space-4) 0 0;
+  }
+
+  .card,
+  .metric,
+  .sof-stat,
+  .ogv-tile {
+    border-color: var(--line-strong);
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .data-table thead {
+    display: table-header-group; /* the column labels repeat on every sheet */
+  }
+
+  .data-table tr {
+    break-inside: avoid;
+  }
+
+  .data-table th,
+  .data-table td {
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  /* OGV: sidebar under the holds instead of a fixed 340 px column beside them. */
+  .ogv-columns {
+    display: block;
+  }
+
+  .ogv-sidebar {
+    width: auto;
+  }
+
+  a {
+    color: var(--ink);
+  }
+}

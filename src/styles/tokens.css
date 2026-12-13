@@ -11,7 +11,7 @@
   /* ---- Нейтрали -------------------------------------------------- */
   --ink: #0d1620;          /* основной текст */
   --ink-muted: #47596b;    /* вторичный текст, подписи в таблицах */
-  --ink-faint: #7a8a99;    /* сноски, дельты, плейсхолдеры */
+  --ink-faint: #5d6c7b;    /* сноски, дельты, плейсхолдеры; ≥ 4.5:1 на всех светлых подложках */
   --ink-disabled: #8fa0ad;
   --line: #dde3e8;         /* границы карточек и полей */
   --line-strong: #c3cdd6;  /* границы контролов, печатная сетка */
@@ -28,7 +28,8 @@
   --chrome-border: #27455e;
   --chrome-ink: #c7d4de;
   --chrome-ink-muted: #8ea4b5;
-  --chrome-ink-faint: #6e8496;
+  --chrome-ink-strong: #ffffff; /* активный текст на хроме: бренд, рейс, метрика */
+  --chrome-ink-faint: #8095a6;
 
   --accent: #0b6e7f;
   --accent-press: #07535f;
@@ -62,10 +63,15 @@
   --cargo-sfm: #5c4327;
   --cargo-wheat: #c79030;
   --cargo-fallback: #1e3a52;
+  /* Текст поверх заливки груза: cargoInk() в src/components/ui/cargo.ts. */
+  --cargo-sfm-ink: #ffffff;
+  --cargo-wheat-ink: #1a1206;
+  --cargo-fallback-ink: #ffffff;
   --layer-discharged: #dce3e8;
   --layer-discharged-line: #b6c2cb;
+  --layer-discharged-stripe: #eff2f4;
   --layer-discharged-fill: repeating-linear-gradient(
-    135deg, #dce3e8 0 4px, #eff2f4 4px 8px
+    135deg, var(--layer-discharged) 0 4px, var(--layer-discharged-stripe) 4px 8px
   );
   --track: #e7ecef;         /* пустая часть шкалы заполнения */
 
@@ -114,12 +120,16 @@
 
   --focus-ring: 0 0 0 3px rgba(11, 110, 127, 0.16);
 
+  /* Масштаб интерфейса: 1 · 1.15 · 1.3, задаётся атрибутом data-scale
+     (src/shell/display.ts). App.css применяет его через zoom только на экране. */
+  --ui-scale: 1;
+
   /* ---- Добавлено при переносе: значения из артбордов без токена ---- */
-  --ink-col: #5e7182;        /* метки колонок и подписи полей */
-  --ink-zero: #aab6bf;       /* прочерк на месте нулевого значения */
+  --ink-col: #5a6c7d;        /* метки колонок и подписи полей */
+  --ink-zero: var(--ink-faint); /* прочерк на месте нулевого значения (было #aab6bf, 2.07:1) */
   --surface-key: #eef2f4;    /* шапка и итог ключевой колонки «Остаток» */
   --surface-readonly: #f4f6f8; /* вычисляемое поле, нейтральный чип */
-  --chrome-ink-dim: #56697a; /* версия в подвале рельса */
+  --chrome-ink-dim: #8095a6; /* версия в подвале рельса */
   --warning-badge-ink: #ffd8a3; /* счётчик предупреждений на рельсе */
   --shadow-dialog: 0 18px 48px rgba(13, 22, 32, 0.22);
   --backdrop: rgba(14, 27, 38, 0.48);
@@ -146,15 +156,14 @@
   --text-tag: 9px;                /* метка слоя «СЛОЙ 3 · ВЕРХ» */
 
   /* ---- Экран: layers ---- */
-  --layers-stack-height: max(404px, calc(100vh - 400px));
+  --layers-stack-height: max(404px, calc(100vh / var(--ui-scale) - 400px)); /* zoom multiplies 100vh: divide it back */
   --layers-block-min: 30px;
   --layers-solid-min: 26px;
   --layers-block-min-labelled: 42px;
   --layers-label-row: 14px;
   --layers-block-gap: 3px;
   --layers-gap: 22px;
-  --layer-ink: #ffffff;
-  --layer-ink-dim: rgba(255, 255, 255, 0.82);
+  --layer-ink: #ffffff;     /* fallback; per cargo — cargoInk() inline */
   --layer-seq-ink: #3e4b55;
   --line-faint: #f1f4f6;
 
@@ -163,15 +172,15 @@
   --sof-discharging: var(--cargo-fallback);
   --sof-weather: var(--warning);
   --sof-port: var(--ink-faint);
-  --sof-other: var(--chrome-ink-dim);
-  --sof-bar-ink: var(--accent-ink);
+  --sof-other: #56697a;
+  --sof-bar-ink: #ffffff;
   --sof-bar-line: rgba(0, 0, 0, 0.08);
   --sof-track: var(--surface-readonly);
   --sof-day-col: 72px;
   --sof-track-height: 24px;
   --sof-bar-height: 18px;
   --sof-point-width: 4px;
-  --sof-axis: #9aa8b3;
+  --sof-axis: var(--ink-faint);
   --sof-axis-text: 9px;
 
   /* ---- Экран: documents ---- */
@@ -180,6 +189,7 @@
   --shadow-sheet: 0 1px 3px rgba(13, 22, 32, 0.07); /* paper sheet in the print preview */
   --book-width: 300px;        /* «Состав книги» column */
   --sheet-tabs-height: 32px;  /* workbook tab strip under the preview */
+  --sheet-tab: var(--line);   /* inactive workbook tab */
 
   /* ---- Экран: reference ---- */
   --refs-list-width: 268px;   /* vessel list column */
@@ -198,11 +208,10 @@
   --profile-rope-height: 8px;
 
   /* ---- Экран: sof ---- */
-  --sof-sheet-no: #9aa8b3;
+  --sof-sheet-no: var(--ink-faint);
   --sof-disch-col: 118px;
   --sof-day-row: var(--surface-key);
 
-  /* ---- Экран: cranes ---- */
   /* ---- Экран: cranes ---- */
   --cranes-modes-width: 744px;   /* left column with the four mode cards */
   --cranes-name-width: 74px;     /* crane name in a mode row */
@@ -212,7 +221,7 @@
   --cranes-delta-width: 92px;    /* per-crane delta */
   --cranes-badge: 22px;          /* mode icon badge */
   --cranes-tag-width: 58px;      /* «выброс» tag in the history */
-  --cranes-op-ink: #9aa8b3;      /* ÷ and = between the numbers */
+  --cranes-op-ink: var(--ink-faint); /* ÷ and = between the numbers */
   --cranes-row-line: #f4f6f8;    /* row divider inside a card */
   --cranes-row-active: #f5fafa;  /* row of the crane whose history is open */
   --cranes-shift-scale-width: 120px;
@@ -248,6 +257,168 @@
   --ogv-plan-grid-col: 112px;
   --ogv-field-hold: 200px;
   --ogv-field-narrow: 132px;
+}
+
+/* ===== Темы ============================================================
+ * Дневная тема — :root выше. Ночная и контрастная переопределяют только
+ * цвета, атрибутом data-theme на <html> (src/shell/display.ts). Обе темы
+ * живут под @media screen: печать всегда идёт в дневной палитре на белом.
+ * Пары «текст / подложка» каждой темы проверяет
+ * src/styles/__tests__/contrast.test.ts — не ниже WCAG AA 4.5:1.
+ */
+@media screen {
+  /* Ночная вахта: тёмный тёплый фон, без синего; красный — только ошибки. */
+  :root[data-theme='night'] {
+    color-scheme: dark;
+
+    --ink: #e6d9c4;
+    --ink-muted: #c4b59c;
+    --ink-faint: #a6977f;
+    --ink-disabled: #6e6352;
+    --ink-col: #b1a28a;
+    --line: #342d24;
+    --line-strong: #4d4335;
+    --line-soft: #231e18;
+    --line-faint: #1f1a15;
+    --ground: #0c0a08;
+    --surface: #15120e;
+    --surface-sunken: #1b1712;
+    --surface-raised: #191510;
+    --surface-key: #221c16;
+    --surface-readonly: #1f1a14;
+
+    --chrome: #070605;
+    --chrome-raised: #15110d;
+    --chrome-line: #201a14;
+    --chrome-border: #3b3228;
+    --chrome-ink: #d8c9b1;
+    --chrome-ink-strong: #f0e3cc;
+    --chrome-ink-muted: #ad9d85;
+    --chrome-ink-faint: #978871;
+    --chrome-ink-dim: #978871;
+
+    --accent: #c9a46a;
+    --accent-press: #ddbb85;
+    --accent-soft: #2a2116;
+    --accent-soft-line: #54432a;
+    --accent-ink: #160f06;
+
+    --positive: #93c47e;
+    --positive-deep: #a9d495;
+    --positive-ink: #b7dca6;
+    --positive-soft: #142011;
+    --positive-soft-line: #2f4a28;
+
+    --warning: #ee9350;
+    --warning-ink: #f2a466;
+    --warning-soft: #2c1d0d;
+    --warning-soft-line: #5c3f1c;
+    --warning-row: #22180c;
+    --warning-badge-ink: #1a0f04;
+
+    --danger: #f2735f;
+    --danger-ink: #f69a8b;
+    --danger-ink-soft: #e39a8f;
+    --danger-soft: #2d1310;
+    --danger-soft-line: #5e2820;
+
+    --online: #6aa36f;
+
+    --cargo-sfm: #7d5c38;
+    --cargo-wheat: #c79a45;
+    --cargo-fallback: #57503f;
+    --cargo-sfm-ink: #f6ead6;
+    --cargo-wheat-ink: #1a1206;
+    --cargo-fallback-ink: #f6ead6;
+    --layer-discharged: #2b251e;
+    --layer-discharged-line: #4d4335;
+    --layer-discharged-stripe: #1e1a15;
+    --layer-seq-ink: #c4b59c;
+    --track: #2b251e;
+
+    --ogv-row-main: #1d1912;
+    --ogv-over-surface: #2a1613;
+    --cranes-row-line: #221d17;
+    --cranes-row-active: #1d1912;
+    --warning-badge-ink: #1a0f04;
+
+    --sof-loading: #7a5c28;
+    --sof-discharging: #57503f;
+    --sof-weather: #96501c;
+    --sof-port: #5f5547;
+    --sof-other: #4b4339;
+    --sof-bar-ink: #f6ead6;
+    --sof-bar-line: rgba(0, 0, 0, 0.3);
+
+    --focus-ring: 0 0 0 3px rgba(201, 164, 106, 0.32);
+    --shadow-dialog: 0 18px 48px rgba(0, 0, 0, 0.6);
+    --shadow-sheet: 0 1px 3px rgba(0, 0, 0, 0.5);
+    --backdrop: rgba(0, 0, 0, 0.62);
+  }
+
+  /* Высокий контраст: чёрный текст на белом, вторичный текст ≥ 7:1, жёсткие границы. */
+  :root[data-theme='contrast'] {
+    --ink: #000000;
+    --ink-muted: #1c2731;
+    --ink-faint: #283540;
+    --ink-disabled: #5a6670;
+    --ink-col: #24313c;
+    --line: #6b7985;
+    --line-strong: #3a4752;
+    --line-soft: #c3ccd3;
+    --line-faint: #d5dce1;
+    --ground: #ffffff;
+    --surface: #ffffff;
+    --surface-sunken: #f2f4f6;
+    --surface-raised: #ffffff;
+    --surface-key: #e7ecef;
+    --surface-readonly: #eef1f3;
+
+    --chrome: #000000;
+    --chrome-raised: #121b23;
+    --chrome-line: #34414c;
+    --chrome-border: #5d7385;
+    --chrome-ink: #ffffff;
+    --chrome-ink-strong: #ffffff;
+    --chrome-ink-muted: #d6dee4;
+    --chrome-ink-faint: #bcc8d1;
+    --chrome-ink-dim: #bcc8d1;
+
+    --accent: #00525f;
+    --accent-press: #003b45;
+    --accent-soft: #e2eff1;
+    --accent-soft-line: #6fa9b2;
+
+    --positive: #0b4a28;
+    --positive-deep: #083a1f;
+    --positive-ink: #083a1f;
+    --warning: #663a00;
+    --warning-ink: #552f00;
+    --warning-soft-line: #b9944f;
+    --danger: #8a120b;
+    --danger-ink: #5f0a05;
+    --danger-ink-soft: #6b231c;
+    --danger-soft-line: #c9776e;
+
+    --layer-discharged: #c9d2d9;
+    --layer-discharged-line: #6b7985;
+    --layer-discharged-stripe: #e4e9ed;
+    --layer-seq-ink: #1c2731;
+    --track: #d3dae0;
+
+    --cranes-row-line: #d5dce1;
+    --sheet-tab: #c9d2d9;
+    --sof-bar-line: rgba(0, 0, 0, 0.4);
+    --focus-ring: 0 0 0 3px rgba(0, 82, 95, 0.45);
+  }
+
+  :root[data-scale='115'] {
+    --ui-scale: 1.15;
+  }
+
+  :root[data-scale='130'] {
+    --ui-scale: 1.3;
+  }
 }
 
 /* Числа во всём приложении: моноширинные, с одинаковой шириной цифр,

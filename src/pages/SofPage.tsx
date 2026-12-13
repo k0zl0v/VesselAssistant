@@ -18,6 +18,7 @@ import { SofService, type SofEvent } from '../services/SofService';
 import { SofTimeSheetService, type SofTimeSheet, type SofTimeSheetInput } from '../services/SofTimeSheetService';
 import { useNavigation } from '../shell/navigation';
 import { PageHeader, voyageEyebrow } from '../shell/PageHeader';
+import { PrintButton } from '../shell/PrintButton';
 import { StatusChip } from '../shell/StatusChip';
 import { LockNote } from '../shell/LockNote';
 import { useVoyage } from '../shell/VoyageContext';
@@ -137,6 +138,7 @@ export function SofPage() {
         chip={isOpen ? undefined : <StatusChip status={data.voyage.status} />}
         actions={
           <>
+            <PrintButton />
             <button type="button" className="btn" onClick={() => navigate('documents')} data-testid="sof-print">
               {t('sof.action.print')}
             </button>
