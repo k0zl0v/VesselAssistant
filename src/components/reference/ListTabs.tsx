@@ -13,6 +13,7 @@ import type { IconName } from '../ui/Icon';
 import { EmptyState } from '../ui/states';
 import { EditButton, EditCargoDialog, EditCraneDialog, WheatFlag } from './EditDialogs';
 import { FormDialog } from './FormDialog';
+import { InactiveTag, LifecycleButtons } from './Lifecycle';
 
 /** Card with a title, a «+ Add» button and either the table or the empty state. */
 export function ListCard({
@@ -94,6 +95,7 @@ export function CargoesTab({ cargoes, onChanged }: { cargoes: Cargo[]; onChanged
                     <span className="cargo-swatch" style={{ background: cargoColor(c.name) }} />
                     {c.name}
                   </span>
+                  <InactiveTag item={c} />
                 </td>
                 <td className="num">
                   {c.default_protein === null ? <span className="zero">—</span> : formatPercent(c.default_protein)}
@@ -102,6 +104,7 @@ export function CargoesTab({ cargoes, onChanged }: { cargoes: Cargo[]; onChanged
                 {!isViewer && (
                   <td className="refs-row-actions">
                     <EditButton name={c.name} onClick={() => setEditing(c)} testId={`refs-edit-cargo-${c.name}`} />
+                    <LifecycleButtons table="cargoes" item={c} onChanged={onChanged} testId={`refs-cargo-${c.name}`} />
                   </td>
                 )}
               </tr>
@@ -197,7 +200,10 @@ export function CranesTab({
           <tbody>
             {cranes.map((c) => (
               <tr key={c.id}>
-                <td>{c.name}</td>
+                <td>
+                  {c.name}
+                  <InactiveTag item={c} />
+                </td>
                 <td className="muted">{c.notes ?? '—'}</td>
                 {CRANE_MODES.map((m) => {
                   const w = workingOn(working, c.id, m, date);
@@ -210,6 +216,7 @@ export function CranesTab({
                 {!isViewer && (
                   <td className="refs-row-actions">
                     <EditButton name={c.name} onClick={() => setEditing(c)} testId={`refs-edit-crane-${c.name}`} />
+                    <LifecycleButtons table="cranes" item={c} onChanged={onChanged} testId={`refs-crane-${c.name}`} />
                   </td>
                 )}
               </tr>

@@ -4,6 +4,7 @@ import { CoefficientHistory } from '../components/cranes/CoefficientHistory';
 import { CraneModeCard, type CraneRow } from '../components/cranes/CraneModeCard';
 import { formatSigned, today } from '../components/cranes/modes';
 import { RecordShiftDialog } from '../components/cranes/RecordShiftDialog';
+import { activeOnly } from '../services/ReferenceService';
 import { useCraneData, type CraneData } from '../components/cranes/useCraneData';
 import { Icon } from '../components/ui/Icon';
 import { EmptyState, ErrorState, Skeleton } from '../components/ui/states';
@@ -160,7 +161,7 @@ export function CraneCorrectionPage() {
       {recording && ready && (
         <RecordShiftDialog
           voyage_id={data.voyage.id}
-          cranes={sortedCranes}
+          cranes={activeOnly(sortedCranes)}
           working={ready.working}
           operations={ready.operations}
           defaultDate={today()}

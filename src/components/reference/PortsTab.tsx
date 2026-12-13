@@ -7,6 +7,7 @@ import { useVoyage } from '../../shell/VoyageContext';
 import { ReasonField } from '../corrections/ReasonField';
 import { EditButton } from './EditDialogs';
 import { FormDialog } from './FormDialog';
+import { InactiveTag, LifecycleButtons } from './Lifecycle';
 import { ListCard } from './ListTabs';
 
 /** FR-02, NFR-13: the ports with their IANA zone; a port is edited with a reason. */
@@ -37,7 +38,10 @@ export function PortsTab({ ports, onChanged }: { ports: Port[]; onChanged: () =>
           <tbody>
             {ports.map((p) => (
               <tr key={p.id} data-testid={`refs-port-${p.name}`}>
-                <td>{p.name}</td>
+                <td>
+                  {p.name}
+                  <InactiveTag item={p} />
+                </td>
                 <td className="mono muted">{p.code ?? '—'}</td>
                 <td className="mono muted" data-testid="refs-port-zone">
                   {p.time_zone ?? <span className="zero">{t('refs.ports.zone_unset')}</span>}
@@ -45,6 +49,7 @@ export function PortsTab({ ports, onChanged }: { ports: Port[]; onChanged: () =>
                 {!isViewer && (
                   <td className="refs-row-actions">
                     <EditButton name={p.name} onClick={() => setEditing(p)} testId={`refs-edit-port-${p.name}`} />
+                    <LifecycleButtons table="ports" item={p} onChanged={onChanged} testId={`refs-port-${p.name}`} />
                   </td>
                 )}
               </tr>

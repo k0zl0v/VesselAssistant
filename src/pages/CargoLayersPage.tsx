@@ -49,6 +49,7 @@ type Modal =
   | { kind: 'correct-lot'; lot: LayerView }
   | { kind: 'reverse-lot'; lot: LayerView }
   | { kind: 'reverse-op'; op: HistoryEntry }
+  | { kind: 'reverse-shift'; op: OperationView }
   | null;
 
 export function CargoLayersPage() {
@@ -212,7 +213,12 @@ export function CargoLayersPage() {
             />
           </div>
         )}
-        {ready && hasLayers && <OperationsJournal operations={ready.operations} />}
+        {ready && hasLayers && (
+          <OperationsJournal
+            operations={ready.operations}
+            onReverse={canCorrect ? (op) => setModal({ kind: 'reverse-shift', op }) : undefined}
+          />
+        )}
         {view && hasLayers && canCorrect && selectedHold && (
           <HoldLotsPanel
             holdNo={selectedHold.hold_no}
@@ -231,6 +237,7 @@ export function CargoLayersPage() {
           voyage_id={voyage.id}
           holds={calc.holds}
           layers={ready.layers}
+          inactiveHoldIds={new Set(data.holds.filter((h) => h.active === 0).map((h) => h.id))}
           initialSourceId={selectedHold && selectedHold.remain_tons > 0 ? selectedHold.hold_id : undefined}
           defaultDate={localDateTime(new Date(), voyageTimeZone(data).zone).date}
           onShift={async (input) => {
@@ -279,6 +286,23 @@ export function CargoLayersPage() {
           testId="op-storno-dialog"
         >
           {t('corr.op_storno.text', { tons: formatTons(modal.op.tons), no: modal.op.hold_no })}
+        </StornoDialog>
+      )}
+      {typeof modal === 'object' && modal?.kind === 'reverse-shift' && (
+        <StornoDialog
+          title={t('corr.shift_storno.title', { from: modal.op.source_hold_no ?? '—', to: modal.op.target_hold_no ?? '—' })}
+          onConfirm={async (reason) => {
+            await new OperationService(await getDb()).reverse(modal.op.id, { reason });
+            await refresh();
+          }}
+          onClose={() => setModal(null)}
+          testId="shift-storno-dialog"
+        >
+          {t('corr.shift_storno.text', {
+            tons: formatTons(modal.op.tons),
+            from: modal.op.source_hold_no ?? '—',
+            to: modal.op.target_hold_no ?? '—',
+          })}
         </StornoDialog>
       )}
     </>

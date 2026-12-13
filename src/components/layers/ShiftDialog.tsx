@@ -16,6 +16,8 @@ interface Props {
   holds: readonly VoyageHoldCalc[];
   /** Layers of the voyage, top of each stack first — the LIFO preview. */
   layers: readonly LayerView[];
+  /** Deactivated holds (FR-02): cargo can still leave them, none goes into them. */
+  inactiveHoldIds?: ReadonlySet<string>;
   initialSourceId?: string;
   defaultDate: string;
   onShift: (input: ShiftInput) => Promise<void>;
@@ -23,12 +25,13 @@ interface Props {
 }
 
 /** FR-04: shifting between two holds — LIFO off the source, on top of the target; a dialog with a preview. */
-export function ShiftDialog({ voyage_id, holds, layers, initialSourceId, defaultDate, onShift, onClose }: Props) {
+export function ShiftDialog({ voyage_id, holds, layers, inactiveHoldIds, initialSourceId, defaultDate, onShift, onClose }: Props) {
   const t = useT();
   const id = useId();
   const withCargo = holds.filter((h) => h.remain_tons > 0);
+  const targets = holds.filter((h) => !inactiveHoldIds?.has(h.hold_id));
   const [sourceId, setSourceId] = useState(initialSourceId ?? withCargo[0]?.hold_id ?? '');
-  const [targetId, setTargetId] = useState(holds.find((h) => h.hold_id !== (initialSourceId ?? withCargo[0]?.hold_id))?.hold_id ?? '');
+  const [targetId, setTargetId] = useState(targets.find((h) => h.hold_id !== (initialSourceId ?? withCargo[0]?.hold_id))?.hold_id ?? '');
   const [tons, setTons] = useState('');
   const [date, setDate] = useState(defaultDate);
   const [from, setFrom] = useState('');
@@ -110,7 +113,7 @@ export function ShiftDialog({ voyage_id, holds, layers, initialSourceId, default
             <div className="field">
               <label className="field-label" htmlFor={`${id}-to-hold`}>{t('shift.to')}</label>
               <select id={`${id}-to-hold`} className="input" value={targetId} onChange={(e) => setTargetId(e.target.value)} data-testid="shift-target">
-                {holds.filter((h) => h.hold_id !== sourceId).map(option)}
+                {targets.filter((h) => h.hold_id !== sourceId).map(option)}
               </select>
             </div>
             <div className="field">

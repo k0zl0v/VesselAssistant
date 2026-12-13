@@ -8,10 +8,15 @@ import { seedKavkazDemo } from '../seedDemo';
 import { VoyageService } from '../services/VoyageService';
 import { useNavigation } from './navigation';
 import { useVoyage } from './VoyageContext';
+import { activeOnly } from '../services/ReferenceService';
 
 export function NewVoyageDialog({ onClose }: { onClose: () => void }) {
   const t = useT();
-  const { vessels, ports, reload } = useVoyage();
+  const voyageCtx = useVoyage();
+  // FR-02: a new voyage is offered only the active vessels and ports.
+  const vessels = activeOnly(voyageCtx.vessels);
+  const ports = activeOnly(voyageCtx.ports);
+  const { reload } = voyageCtx;
   const { navigate } = useNavigation();
   const [vesselId, setVesselId] = useState(vessels[0]?.id ?? '');
   const [voyageNo, setVoyageNo] = useState('');

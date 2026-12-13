@@ -272,8 +272,8 @@ describe('DischargeForm (D6 on the UI: a short hold is reported in the interface
   describe('crane and OGV hold', () => {
     async function withCraneAndOgv(voyageId: string): Promise<{ cranes: Crane[]; ogvHolds: OgvHoldView[] }> {
       const cranes: Crane[] = [
-        { id: crypto.randomUUID(), name: 'CRANE # 1', notes: null },
-        { id: crypto.randomUUID(), name: 'CRANE # 2', notes: null },
+        { id: crypto.randomUUID(), name: 'CRANE # 1', notes: null, active: 1 },
+        { id: crypto.randomUUID(), name: 'CRANE # 2', notes: null, active: 1 },
       ];
       for (const c of cranes) await db.execute(`INSERT INTO cranes (id, name) VALUES (?, ?)`, [c.id, c.name]);
       await db.execute(

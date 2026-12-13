@@ -5,6 +5,7 @@ import { describeError } from '../i18n/errors';
 import type { Db } from '../services/db';
 import { OgvVesselService, type OgvHoldView } from '../services/OgvVesselService';
 import { useVoyage } from '../shell/VoyageContext';
+import { activeOnly } from '../services/ReferenceService';
 import { DischargeForm } from './DischargeForm';
 import { Dialog } from './ui/Dialog';
 import { ErrorState } from './ui/states';
@@ -66,7 +67,7 @@ export function DischargeDialog({ initialHoldId, initialOgvHoldId, onClose }: Pr
       holds={data.calc.holds}
       cargoNames={cargoNames}
       initialHoldId={initialHoldId}
-      cranes={cranes}
+      cranes={activeOnly(cranes)}
       ogvHolds={ready.ogvHolds ?? undefined}
       initialOgvHoldId={initialOgvHoldId}
       onDischarged={refresh}

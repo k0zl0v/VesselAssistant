@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DischargeDialog } from '../components/DischargeDialog';
 import { BargeReceiptDialog } from '../components/ogv/BargeReceiptDialog';
+import { activeOnly } from '../services/ReferenceService';
 import { DischargeLog } from '../components/ogv/DischargeLog';
 import { OgvHolds } from '../components/ogv/OgvHolds';
 import { OgvReceipts } from '../components/ogv/OgvReceipts';
@@ -277,7 +278,7 @@ export function OgvPage() {
           voyage_id={voyage.id}
           mainVessel={mainVessel}
           holds={summary.holds}
-          cargoes={cargoes}
+          cargoes={activeOnly(cargoes)}
           lastBarge={lastBarge}
           onDone={refresh}
           onClose={() => setModal(null)}

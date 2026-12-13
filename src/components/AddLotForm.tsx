@@ -4,7 +4,7 @@ import { formatDecimalInput, parseDecimal } from '../calc/input';
 import { formatTons } from '../calc/round';
 import { useT } from '../i18n';
 import { describeError } from '../i18n/errors';
-import { OVERLOAD_ERROR_PREFIX } from '../services/CargoLotService';
+import { isAppError } from '../services/errors';
 import type { Cargo } from '../services/ReferenceService';
 import { PROTEIN_ALLOWED, type AddLotInput } from '../services/types';
 import { cargoColor } from './ui/cargo';
@@ -32,19 +32,14 @@ interface OverloadPayload {
   capacity_tons: number;
   projected_remain_tons: number;
   overshoot_tons: number;
-  overloads: boolean;
-  hold_id: string;
 }
 
+/** The numbers of `AppError('lot.add_overload')` — the service saw an overload (AT-05). */
 function parseOverload(e: unknown): OverloadPayload | null {
-  const raw = e instanceof Error ? e.message : String(e);
-  const idx = raw.indexOf(OVERLOAD_ERROR_PREFIX);
-  if (idx < 0) return null;
-  try {
-    return JSON.parse(raw.slice(idx + OVERLOAD_ERROR_PREFIX.length)) as OverloadPayload;
-  } catch {
-    return null;
-  }
+  if (!isAppError(e) || e.code !== 'lot.add_overload') return null;
+  const { capacity_tons, projected_remain_tons, overshoot_tons } = e.params;
+  if (typeof capacity_tons !== 'number' || typeof projected_remain_tons !== 'number' || typeof overshoot_tons !== 'number') return null;
+  return { capacity_tons, projected_remain_tons, overshoot_tons };
 }
 
 interface CheckNumbers {
@@ -161,7 +156,7 @@ export function AddLotForm({
       current: serviceOverload.projected_remain_tons - adding,
       adding,
       projected: serviceOverload.projected_remain_tons,
-      overloads: serviceOverload.overloads,
+      overloads: true,
     };
   } else if (sfNum > 0) {
     const r = wouldOverload({
@@ -209,7 +204,7 @@ export function AddLotForm({
     } catch (e) {
       // Fallback for AT-05: the service saw an overload the live check did not.
       const payload = parseOverload(e);
-      if (payload?.overloads) {
+      if (payload) {
         setServiceOverload(payload);
         setAck(false);
         return;

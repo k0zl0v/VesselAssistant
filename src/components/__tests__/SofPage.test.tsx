@@ -434,7 +434,7 @@ describe('FR-02 / NFR-13 on the SOF screen', () => {
   it('NFR-13: the journal says its times are the port local time, with the zone and its offset; without a zone — this computer’s', async () => {
     const { SofTimeZoneNote } = await import('../sof/SofTimeZoneNote');
     const now = new Date('2026-05-01T12:00:00Z');
-    const port = (time_zone: string | null) => ({ id: 'p', name: 'KAVKAZ', code: null, time_zone });
+    const port = (time_zone: string | null) => ({ id: 'p', name: 'KAVKAZ', code: null, time_zone, active: 1 });
     const { unmount } = render(<SofTimeZoneNote data={{ loadingPort: port('Europe/Moscow'), dischargingPort: null }} now={now} />);
     expect(screen.getByTestId('sof-time-zone').textContent).toBe(
       ru['sof.time_zone'].replace('{zone}', 'Europe/Moscow').replace('{offset}', 'UTC+03:00'),

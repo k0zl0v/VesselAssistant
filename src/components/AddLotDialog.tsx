@@ -5,6 +5,7 @@ import { describeError } from '../i18n/errors';
 import { CargoLotService } from '../services/CargoLotService';
 import { listLayers, type LayerView } from '../services/DischargeHistory';
 import { voyageEyebrow } from '../shell/PageHeader';
+import { activeOnly } from '../services/ReferenceService';
 import { useVoyage } from '../shell/VoyageContext';
 import { AddLotForm, type AddLotHold } from './AddLotForm';
 import { Dialog } from './ui/Dialog';
@@ -19,8 +20,12 @@ interface Props {
 /** Adds a lot on top of a hold's layer stack, with the AT-05 capacity check live beside the form. */
 export function AddLotDialog({ initialHoldId, onClose }: Props) {
   const t = useT();
-  const { data, cargoes, refresh } = useVoyage();
-  const [holdId, setHoldId] = useState(initialHoldId ?? data?.calc.holds[0]?.hold_id ?? '');
+  const { data, cargoes: allCargoes, refresh } = useVoyage();
+  // FR-02: a deactivated cargo or hold takes no new lot; the hold the screen preselected stays.
+  const cargoes = activeOnly(allCargoes);
+  const inactiveHolds = new Set((data?.holds ?? []).filter((h) => h.active === 0).map((h) => h.id));
+  const pickableHolds = (data?.calc.holds ?? []).filter((h) => !inactiveHolds.has(h.hold_id));
+  const [holdId, setHoldId] = useState(initialHoldId ?? pickableHolds[0]?.hold_id ?? '');
   const [layers, setLayers] = useState<LayerView[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [layersError, setLayersError] = useState<string | null>(null);
@@ -81,7 +86,7 @@ export function AddLotDialog({ initialHoldId, onClose }: Props) {
         {t('addlot.hold')}
       </span>
       <div className="segmented add-lot-holds" role="group" aria-labelledby="lot-hold-label" data-testid="lot-hold">
-        {data.calc.holds.map((h) => (
+        {pickableHolds.map((h) => (
           <button
             key={h.hold_id}
             type="button"

@@ -275,10 +275,10 @@ describe('AddLotDialog', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('fallback: a service OVERLOAD the live check missed opens the same panel; the acknowledged resubmit error goes via describeError', async () => {
-    const overload = `OVERLOAD:${JSON.stringify({ capacity_tons: 784, projected_remain_tons: 785, overshoot_tons: 1, overloads: true, hold_id: 'h' })}`;
+  it('fallback: a service lot.add_overload the live check missed opens the same panel; the acknowledged resubmit error goes via describeError', async () => {
+    const overload = new AppError('lot.add_overload', { hold_id: 'h', hold_no: 2, capacity_tons: 784, projected_remain_tons: 785, overshoot_tons: 1 });
     add
-      .mockRejectedValueOnce(new Error(overload))
+      .mockRejectedValueOnce(overload)
       .mockRejectedValueOnce(new AppError('voyage.closed', { voyage_no: 'VY-AT05' }));
     await mount(seed.holdIds[1]);
     const user = await enterLot('G', '10');
@@ -287,7 +287,7 @@ describe('AddLotDialog', () => {
     const panel = await screen.findByTestId('lot-overload-panel');
     expect(within(panel).getByTestId('lot-overload-overshoot').textContent).toBe('1.000');
     expect(text('lot-check-capacity')).toBe('784.000');
-    expect(screen.getByTestId('add-lot-dialog').textContent).not.toContain('OVERLOAD');
+    expect(screen.getByTestId('add-lot-dialog').textContent).not.toContain('lot.add_overload');
     expect(screen.getByTestId<HTMLButtonElement>('lot-submit').disabled).toBe(true);
 
     await user.click(screen.getByTestId('lot-overload-ack'));

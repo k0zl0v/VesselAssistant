@@ -152,7 +152,8 @@ export function HoldVoyageFields({
             data-testid="refs-hold-cargo"
           >
             <option value="">{t('corr.hold.cargo_none')}</option>
-            {cargoes.map((c) => (
+            {/* FR-02: a deactivated cargo is not offered, unless the hold already has it. */}
+            {cargoes.filter((c) => c.active !== 0 || c.id === cargoId).map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
@@ -223,15 +224,20 @@ export function EditHoldDialog({
       submit={async () => {
         const db = await getDb();
         const params = voyage ? holdParams(cargoId, sf) : null;
-        if (params && params !== 'invalid' && (params.cargo_id !== initial?.cargo_id || params.sf !== initial?.sf)) {
-          await new HoldParametersService(db).set({ voyage_id: voyage!.voyage.id, hold_id: item.id, ...params }, { reason });
-        }
+        const changedParams =
+          params && params !== 'invalid' && (params.cargo_id !== initial?.cargo_id || params.sf !== initial?.sf) ? params : null;
         const patch = {
           ...(Number(no) !== item.hold_no && { hold_no: Number(no) }),
           ...(parseDecimal(volume) !== item.volume_m3 && { volume_m3: parseDecimal(volume) }),
           ...((notes.trim() || null) !== item.notes && { notes: notes.trim() || null }),
         };
-        if (Object.keys(patch).length > 0) await new ReferenceService(db).updateHold(item.id, patch, { reason });
+        // One batch: the hold and its SF on the voyage are saved together or not at all.
+        if (Object.keys(patch).length > 0 || changedParams) {
+          await new ReferenceService(db).updateHold(item.id, patch, {
+            reason,
+            ...(changedParams && { voyage_parameters: { voyage_id: voyage!.voyage.id, ...changedParams } }),
+          });
+        }
         await onSaved();
       }}
     >
