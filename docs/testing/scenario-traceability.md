@@ -1,4 +1,4 @@
-# Трассировка сценариев S-1..S-19
+# Трассировка сценариев S-1..S-21
 
 Соответствие между пользовательскими сценариями `Requirements/scenarios.md` (vault, проект VesselAssistant, не в этом репозитории) и автотестами репозитория. Обновляется при любом изменении сценариев или их покрытия — вручную, отдельного CI-гейта на актуальность этого файла нет.
 
@@ -46,6 +46,8 @@
 | S-17. Рабочий коэффициент крана из истории замеров | `service+SQLite` | FR-06, FR-10 | покрыт | `src/services/__tests__/crane.test.ts` — `measurements: add, exclude an outlier, average over the included (ПРЯМА / Кран 1 → 1.116)`, `working coefficient: history kept, the same day replaced, lookup by date`, `freezes the coefficient on the line: a later working value does not rewrite past shifts`, `rejects a measurement with a bad date or a non-positive coefficient`, три теста `S-17:` (среднее до и после замера, отрицательный коэффициент, `S-17: a measurement date must be a calendar day — 2025-13-45 and 2026-02-30 are refused, nothing stored`) | — |
 | S-18. Шапка Standard Time Sheet и суточная выгрузка | `service+SQLite`, `calc` | FR-07, FR-10 | покрыт | `src/calc/__tests__/laytime.test.ts` и `src/calc/__tests__/time.test.ts` — по тесту `S-18:` (вехи из журнала 80 событий; `Disch 24hrs` и `Total disch` 2001.000 за 01.05.2026); `src/services/__tests__/seed-demo.test.ts` — три теста `S-18:`; `src/services/__tests__/sof-time-sheet.test.ts` — запись шапки, отрицательный вес, закрытый рейс; `src/components/__tests__/SofPage.test.tsx` — два теста `S-18:` | — |
 | S-19. Свободный объём трюма под следующую баржу | `UI-компонент` | FR-05, FR-08 | частично | `src/services/__tests__/calculation.test.ts` — свободный объём трюмов 1–5 и заполнение трюма № 5; `src/components/__tests__/ShipProfile.test.tsx` — `draws holds stern → bow (№5 … №1) with V % and free volume from the Excel profile` | Отказ «трюм без SF» расходится с продуктом: профиль судна показывает такому трюму `V = 0.0 %` и свободный объём без пометки ошибки, `calculation.test.ts` закрепляет это поведение. Таблица трюмов помечает «не задан SF» (S-3). Решение — за владельцем: править сценарий или профиль. |
+| S-20. Первый запуск у тестировщика: язык, мастер, демо-песочница | `UI-компонент`, `e2e` | FR-02, FR-13 | покрыт | `src/components/__tests__/DemoBuild.test.tsx` — `S-20: given an empty working database, when the operator walks vessel → holds → cargoes → voyage, then …`, `S-20: given the working database, when the operator asks for the demo data, then the sandbox opens and the working database is unchanged`, `S-20: given the sandbox was just entered …`, пропуск мастера, язык до входа; `src/services/__tests__/onboarding.test.ts` (один пакет, отказы, роль); `e2e/specs/demo-build.spec.ts` — `S-20: given a fresh install …`; `src-tauri/tests/legacy.rs` — копия установки старого identifier | сценарий заведён задачей PROJ-0021/08, в `Requirements/scenarios.md` vault переносит координатор |
+| S-21. Отзыв тестировщика: «О программе», диагностика, issue | `UI-компонент`, `e2e`, `rust` | NFR-8 | покрыт | `src/components/__tests__/DemoBuild.test.tsx` — пять тестов `S-21: …` (версия, commit, пути, «Открыть папку логов», ZIP диагностики, «Сообщить о проблеме», отказ буфера обмена); `src/services/__tests__/diagnostics.test.ts`; `e2e/specs/demo-build.spec.ts` — `S-21: …` через команды хоста моста; `src-tauri/tests/diagnostics.rs` — состав ZIP, `integrity_check`, ротация логов 10 × 5 MB | нативный диалог сохранения и запись ZIP настоящим хостом автотестом не проверены (smoke его не вызывает) |
 
 ## Требования вне сценариев
 
@@ -111,4 +113,4 @@
 
 ## Итог
 
-17 из 19 — `покрыт` (S-1…S-10, S-12…S-18), 2 — `частично` (S-11, S-19), 0 — `не покрыт`. У каждого частичного сценария причина — расхождение продукта со сценарием или нереализованная функция, а не отсутствие теста.
+19 из 21 — `покрыт` (S-1…S-10, S-12…S-18, S-20, S-21), 2 — `частично` (S-11, S-19), 0 — `не покрыт`. У каждого частичного сценария причина — расхождение продукта со сценарием или нереализованная функция, а не отсутствие теста.

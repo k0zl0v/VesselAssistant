@@ -87,8 +87,10 @@ src/
   shell/                   # Rail, VoyageContext (данные выбранного рейса), PageHeader, NewVoyageDialog
   styles/                  # tokens.css (дизайн-токены, темы day/night/contrast, ADR-0005) + CSS по экрану + print.css; App.css — база и общие классы
   main.tsx                 # React entry
-  db.ts                    # TauriDb singleton
-  seedDemo.ts              # KAVKAZ IV demo voyage seeder
+  db.ts                    # TauriDb singleton (рабочая база или демо-песочница по appMode)
+  appMode.ts               # режим work/demo: URL базы и папка автокопий (ADR-0014)
+  appInfo.ts               # app_info / collect_diagnostics — экран «О программе»
+  seedDemo.ts              # KAVKAZ IV demo voyage seeder (только в демо-песочнице)
   calc/                    # CalculationEngine — pure functions
     round.ts capacity.ts discharge.ts time.ts
     types.ts index.ts
@@ -102,6 +104,7 @@ src/
     OperationService.ts importSheets.ts xlsxLimits.ts
     SessionService.ts RolePinService.ts pinHash.ts sessionTrust.ts ShiftHandoverService.ts wheat.ts
     BackupService.ts ImportService.ts DocumentEngine.ts
+    OnboardingService.ts DiagnosticsService.ts   # мастер первого запуска; сводка для «О программе»
     HoldLotsView.ts
     types.ts sofCategories.ts
     documents/             # model.ts (одна модель чтения XLSX и PDF), pdf.ts (PdfLayout на pdf-lib),
@@ -114,7 +117,7 @@ src/
                            # RolePinsPanel, SessionGate, ShiftHandover, SofPanel, VoyageTotals
                            # ui/ — Dialog (защита ввода), NumericInput, TimeInput, ConfirmPanel
                            # corrections/ — ReasonField, StornoDialog, LotCorrectionDialog, HoldLotsPanel
-  pages/                   # LoadPlan, CargoLayers, Ogv, Sof, Documents, Reference, Tools, Audit
+  pages/                   # LoadPlan, CargoLayers, Ogv, Sof, Documents, Reference, Tools, Audit, About
                            # UI-правила — skill `ui-kit`, макеты — docs/ui/
   i18n/                    # index.ts (store + useT hook)
                            # en.ts, ru.ts + parts/<screen>.ts (en/ru parity)
@@ -126,7 +129,7 @@ src/
 e2e/                       # Playwright over `vite preview` + hand-written IPC bridge
   fixtures.ts seeds.ts tsconfig.json
   tauri-bridge/            # init-script.ts, node-side.ts, install.ts + contract test
-  specs/                   # app-boot, s-01/s-04/s-07/s-13, ogv-crane-discharge (S-15), viewer-read-only (NFR-10), storno-correction, role-pin (ADR-0012)
+  specs/                   # app-boot, s-01/s-04/s-07/s-13, ogv-crane-discharge (S-15), viewer-read-only (NFR-10), storno-correction, role-pin (ADR-0012), demo-build (S-20, S-21)
 
 e2e-smoke/                 # Windows-only: WebdriverIO + tauri-driver, реальный Tauri-хост
   wdio.conf.ts tauri-ipc.ts specs/smoke.spec.ts
@@ -142,6 +145,8 @@ src-tauri/
   src/batch.rs             # run_batch — одна IMMEDIATE-транзакция, typed bind, rollback
   src/commands.rs          # execute_batch Tauri-команда, соединение из пула plugin-sql
   src/premigrate.rs        # копия файла БД (VACUUM INTO) перед миграциями, плагин до plugin-sql
+  src/legacy.rs            # копия установки com.vesselassistant.app в папки нового identifier (ADR-0014)
+  src/diagnostics.rs       # команды app_info и collect_diagnostics (ZIP: логи, миграции, integrity_check)
   migrations/
     0001_initial_schema.sql
     0002_audit_triggers.sql
@@ -172,7 +177,8 @@ scripts/
   verify.sh                # npm run verify: локально то же, что CI-джобы web, audit, rust, + actionlint
 
 .github/
-  workflows/release.yml    # macOS arm64 + Windows x64 на тег v*.*.*, + cargo test
+  workflows/release.yml    # тег v*.*.*: черновик → macOS arm64, Windows x64 онлайн и офлайн → SHA256SUMS → публикация
+  ISSUE_TEMPLATE/feedback.md  # отзыв тестировщика
   workflows/ci.yml         # push/PR/dispatch — см. «Пирамида тестов»
 ```
 
@@ -194,7 +200,8 @@ scripts/
 git commit -am "chore: bump to vX.Y.Z"
 git tag vX.Y.Z
 git push origin main --tags
-# GitHub Actions соберёт macOS arm64 + Windows x64 → draft Release
+# + раздел ## [X.Y.Z] в CHANGELOG.md; GitHub Actions соберёт macOS arm64 + Windows x64 (онлайн и офлайн),
+#   приложит SHA256SUMS и опубликует Release (не draft)
 ```
 
 ## Перед push в main
@@ -217,7 +224,7 @@ git push origin main --tags
 | Раннер GitHub ubuntu медленнее Apple silicon в 1.5–2 раза | ожидания Testing Library по умолчанию 1 с: PDF четырёх документов в jsdom — 0.7 с на Mac и 1.1–1.5 с на раннере (runs 49135526775, 49135992265; тот же commit зелёный или красный только от нагрузки) | ожидание, которое охватывает экспорт, берёт явный `timeout` (`EXPORT_WAIT` в `RevisionHistory.test.tsx`, `CargoOriginExport.test.tsx`). Проверка на Mac — прогон под нагрузкой: `for i in $(seq 28); do (yes >/dev/null &); done; npx vitest run <файл>; pkill yes` |
 | Регистр имён файлов (APFS не различает, ext4 различает) | импорт `./Foo` файла `foo.ts` зелёный на Mac, красный в CI | `src/__tests__/platform-portability.test.ts`: каждый относительный импорт совпадает с файлом по регистру |
 | Платформенные бинарные пакеты (`os`/`cpu` в `package-lock.json`) | `npm ci` ставит вариант машины; пакет, проверенный на darwin-arm64, на linux-x64 может отсутствовать или вести себя иначе | тот же тест: пакет с `os`/`cpu` — только optional и только из известных семейств (`@esbuild`, `@rollup/rollup-*`, `@tauri-apps/cli-*`, `fsevents`); новое семейство добавляют в список после зелёного CI |
-| CRLF | файл с CRLF в индексе приходит в Linux как есть; на Windows `actions/checkout` переводит LF в CRLF (поэтому контрольные суммы миграций проверены на обоих окончаниях, ADR 0008) | тот же тест: в индексе только LF, исключение — `src/assets/fonts/OFL-IBM-Plex.txt` |
+| CRLF | файл с CRLF в индексе приходит в Linux как есть; на Windows `actions/checkout` переводит LF в CRLF — кроме `*.sql`: `.gitattributes` держит миграции в LF, иначе контрольные суммы баз Windows и macOS расходятся (ADR-0014; `-crlf`-фикстуры ADR 0008 остались для файлов старого стека) | тот же тест: в индексе только LF, исключение — `src/assets/fonts/OFL-IBM-Plex.txt` |
 | `windows-smoke` (настоящий Tauri-хост, WebView2, нативные диалоги, том `D:`, SMB-шара) | всё, что видно только на Windows | локально не воспроизводится. После push дождаться джобы; диалоги — `e2e-smoke/native-dialog.ps1` |
 | `--with-deps` у `playwright install` | ставит системные библиотеки Linux | на macOS verify ставит только chromium |
 
@@ -259,7 +266,9 @@ git push origin main --tags
 - **ID — `crypto.randomUUID()`**. SQLite `id` колонки — `TEXT PRIMARY KEY`. Исключение: `audit_log.id` — `INTEGER AUTOINCREMENT`.
 - **Округление только на границе UI/экспорта** через `formatTons` (или `numFmt = '0.000'` в ExcelJS). В БД и расчётах храним полную точность IEEE 754 double.
 - **Все публичные функции CalculationService покрыты тестами**, включая Appendix C baseline (`src/fixtures/kavkaz-iv.ts` → On Board = 23683.955, Total Empty 98% = 15881.924).
-- **Перед миграциями — копия файла базы.** `tauri-plugin-sql` мигрирует при первом `Database.load` из webview; плагин `premigrate` (`src-tauri/src/premigrate.rs`) зарегистрирован раньше и в `Builder::build`, до создания окон, пишет `$APPDATA/backups/pre-migrate-<old>-<new>-<UTC>.sqlite`, если применённая версия ниже последней. Сбой копии останавливает запуск. Апгрейд базы v0.1.0 с данными проверяет `src-tauri/tests/upgrade.rs`, в том числе на файлах, которые записал старый стек (`tests/fixtures/`, ADR 0008). Применённую миграцию нельзя менять ни байтом, включая окончания строк: контрольная сумма — SHA-384 текста, и при расхождении плагин не откроет базу.
+- **Перед миграциями — копия файла базы.** `tauri-plugin-sql` мигрирует при первом `Database.load` из webview; плагин `premigrate` (`src-tauri/src/premigrate.rs`) зарегистрирован раньше и в `Builder::build`, до создания окон, пишет `$APPDATA/backups/pre-migrate-<old>-<new>-<UTC>.sqlite`, если применённая версия ниже последней. Сбой копии останавливает запуск. Апгрейд базы v0.1.0 с данными проверяет `src-tauri/tests/upgrade.rs`, в том числе на файлах, которые записал старый стек (`tests/fixtures/`, ADR 0008). Применённую миграцию нельзя менять ни байтом, включая окончания строк: контрольная сумма — SHA-384 текста, и при расхождении плагин не откроет базу. Миграции в LF на любой ОС (`.gitattributes`, гейт `migrations_are_compiled_with_lf_line_endings`).
+- **Демо-данные — только в песочнице** (ADR-0014). `vessel_assistant_demo.db` рядом с рабочей базой, те же миграции; режим — `src/appMode.ts` (`localStorage`), смена перезагружает окно. Кнопка демо в рабочей базе открывает песочницу, `seedKavkazDemo` в рабочую базу из UI не пишет. Пустая рабочая база открывает мастер первого запуска (`OnboardingService.setUp`, один пакет); e2e-мост помечает его пройденным (`vessel-assistant.onboarding`).
+- **Логи** — `tauri-plugin-log`, 5 MB на файл, не больше 10 файлов (`LOG_ROTATED_FILES_KEPT = 9` + активный). «О программе» собирает ZIP диагностики в Rust (`collect_diagnostics`): путь выбирает нативный диалог хоста, а не webview.
 - **Новая SQL миграция?** Два действия: создать `src-tauri/migrations/NNNN_*.sql`, добавить в `migrations()` (`src-tauri/src/lib.rs`). Мирроить в тестах вручную не нужно — `src/services/__tests__/helpers.ts` `openTestDb` читает каталог `src-tauri/migrations/` по маске `\d{4}_.+\.sql` и применяет по имени файла. Страж — `cargo test` (`src-tauri/tests/migrations.rs`): падает, если число файлов ≠ длине `migrations()` или версии не непрерывны с 1.
 - **Аудит — автоматический, актор — `app_session`.** SQL-триггеры (`0002_audit_triggers.sql`, актор-колонки добавлены `0003_operator_context.sql`) пишут в `audit_log` для каждого `INSERT/UPDATE/DELETE` 24 таблиц (список — `AUDITED_TABLES` в `src-tauri/tests/migrations.rs`; справочники — с `0011_reference_audit.sql`, порты, типовые события SOF и `shift_allocations` — с `0013`–`0015`, `role_pins` — с `0016`, без соли и хеша, неверная попытка строки не пишет), подставляя `user_id`/`user_role`/`reason` из единственной строки `app_session` (id=1, пишет `SessionService.start()`/`withVoyageGuard`). Сервисы аудит-логирование не вызывают.
 - **i18n:** все user-facing строки — через `t('key')`. Новый ключ → добавить в `src/i18n/en.ts` И `src/i18n/ru.ts` (typecheck заставит). Тесты сервисов пишут английские error-messages — это OK, они не пропускаются в UI без `t()`.
@@ -297,8 +306,9 @@ git push origin main --tags
 - **AT-05 SF-источник для guard.** Overload-проверка использует SF *самого нового лота* (`input.sf`), а не уже сохранённый в `hold_cargo_parameters`. Логика: оператор сейчас декларирует физику этого груза — этим и проверяем.
 - **Cross-compile macOS → Windows для Tauri невозможен.** Установщики используют WiX/NSIS — Windows-specific. Решение: GitHub Actions matrix.
 - **Tag формат `vX.Y.Z`** — workflow триггерится только на `v*.*.*`. Без `v` префикса не сработает (был такой инцидент).
-- **Бинарь не подписан** Apple Developer ID / Authenticode. На macOS правый клик → Open или `xattr -dr com.apple.quarantine`. На Windows — SmartScreen More info → Run anyway.
-- **БД при апгрейде .dmg сохраняется** — она в `~/Library/Application Support/com.vesselassistant.app/`, .app-бандл лежит отдельно в `/Applications/`.
+- **Бинарь не подписан** Apple Developer ID / Authenticode. На macOS 15+ — «Всё равно открыть» в «Конфиденциальность и безопасность» или `xattr -dr com.apple.quarantine`. На Windows — SmartScreen More info → Run anyway. Инструкция тестировщика — `docs/release-notes-tester.md`.
+- **БД при апгрейде .dmg сохраняется** — она в `~/Library/Application Support/io.github.k0zl0v.vesselassistant/` (до v0.1.0 — `com.vesselassistant.app/`, её копирует `legacy.rs`), .app-бандл лежит отдельно в `/Applications/`.
+- **Лицензия — PolyForm Strict 1.0.0** (`LICENSE`): не OSI, поэтому бесплатная подпись SignPath/Certum Open Source недоступна.
 - **`exceljs` тащит 940 KB.** Любой новый сервис с экспортом/парсингом — обязательно lazy import.
 
 ## Skills
@@ -311,6 +321,6 @@ git push origin main --tags
 - `db-migrations` — схема таблиц из §9, audit triggers (актор — `app_session`), регистрация миграций в `lib.rs` (2 шага + `cargo test`-страж).
 - `service-layer` — Db interface, `AppError`/`executeBatch`/`withVoyageGuard`, автобэкап-DI, как добавить новый сервис.
 - `i18n` — useT, en/ru parity, ключевые соглашения.
-- `release-flow` — версии в 3 файлах, тег формат, GitHub Actions, macOS Rust-покрытие в релизной сборке.
+- `release-flow` — версии в 3 файлах и CHANGELOG, тег формат, GitHub Actions (черновик → три сборки → SHA256SUMS → публикация), identifier и пути данных.
 
 Архитектурные решения без «истории вопроса» в самом коде — `docs/adr/` (MADR short form, `docs/adr/README.md` — конвенция и список).

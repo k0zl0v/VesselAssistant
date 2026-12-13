@@ -5,7 +5,7 @@ description: Use when bumping the project version, tagging a release, working on
 
 # Release flow
 
-Production releases are produced by GitHub Actions on tag push. The workflow at `.github/workflows/release.yml` runs `npm test` then `cargo test --manifest-path src-tauri/Cargo.toml` then `npm run typecheck` before `tauri build`, on **macOS arm64** (`macos-14`) and **Windows x64** (`windows-latest`) in parallel, attaching all bundles to a draft GitHub Release. The `cargo test` step is the only place the Rust layer (migrations, `execute_batch` atomicity — `src-tauri/tests/`) is checked on `macos-14`; it doesn't touch the macOS-webview gap (`docs/adr/0003-test-pyramid-and-ipc-bridge.md`), which stays a manual `npm run tauri dev` check before release.
+Production releases are produced by GitHub Actions on tag push. The workflow at `.github/workflows/release.yml` has three jobs: `create-release` checks that the tag equals the version in the three files and that `CHANGELOG.md` has a `## [X.Y.Z]` section, then creates a draft release; `build` runs `npm test`, `cargo test --manifest-path src-tauri/Cargo.toml` and `npm run typecheck` before `tauri build` on **macOS arm64** (`macos-14`), **Windows x64** (`windows-2022`) and **Windows x64 offline** (`windows-2022`, `--config src-tauri/tauri.windows-offline.conf.json --bundles nsis`), uploading into the draft; `publish` waits for every build, uploads `SHA256SUMS`, writes the notes (the CHANGELOG section + `docs/release-notes-tester.md`) and **publishes** the release. Each build first fails on a migration with CRLF (ADR-0014). The `cargo test` step is the only place the Rust layer (migrations, `execute_batch` atomicity — `src-tauri/tests/`) is checked on `macos-14`; it doesn't touch the macOS-webview gap (`docs/adr/0003-test-pyramid-and-ipc-bridge.md`), which stays a manual `npm run tauri dev` check before release.
 
 ## Versions live in three files — keep them aligned
 
@@ -48,25 +48,28 @@ git push origin :refs/tags/0.1.0  # delete on remote
 
 ```bash
 # 1. Bump versions in 3 files.
-# 2. Update CHANGELOG / release notes (if you keep one).
-# 3. Commit and tag:
-git commit -am "chore: bump to v0.1.1"
-git tag v0.1.1
-git push origin main --tags
+# 2. Move the Unreleased notes of CHANGELOG.md into "## [X.Y.Z] - YYYY-MM-DD" (Keep a Changelog).
+# 3. Commit, push main (after npm run verify), then tag the green commit:
+git commit -am "chore: release v0.2.1"
+git push origin HEAD:main
+git tag v0.2.1
+git push origin v0.2.1
 
-# 4. Watch https://github.com/k0zl0v/VesselAssistant/actions
-#    Two parallel jobs (macOS arm64, Windows x64). ~6-12 min each.
-
-# 5. After both succeed, https://github.com/k0zl0v/VesselAssistant/releases
-#    has a DRAFT release named "VesselAssistant v0.1.1". Edit → Publish.
+# 4. Watch https://github.com/k0zl0v/VesselAssistant/actions — create-release, three builds, publish.
+# 5. The release is published by the workflow. Download the assets and check them:
+gh release download v0.2.1 -R k0zl0v/VesselAssistant -D /tmp/va && (cd /tmp/va && shasum -a 256 -c SHA256SUMS)
 ```
 
 ## What the workflow produces
 
+Names come from `assetNamePattern` (tauri-action v0.6 input; `releaseAssetNamePattern` in v1): `[name]_[version]_[platform]_[arch][setup][ext]`.
+
 | Platform | Files |
 |---|---|
-| macOS arm64 (`macos-14`) | `VesselAssistant_X.Y.Z_aarch64.dmg`, `VesselAssistant_X.Y.Z_aarch64.app.tar.gz` |
-| Windows x64 (`windows-latest`) | `VesselAssistant_X.Y.Z_x64-setup.exe` (NSIS, per-user install), `VesselAssistant_X.Y.Z_x64_en-US.msi` (Windows Installer) |
+| macOS arm64 (`macos-14`) | `VesselAssistant_X.Y.Z_macos_aarch64.dmg`, `VesselAssistant_X.Y.Z_macos_aarch64.app.tar.gz` |
+| Windows x64 (`windows-2022`) | `VesselAssistant_X.Y.Z_windows_x64-setup.exe` (NSIS, `installMode: currentUser`, no admin), `VesselAssistant_X.Y.Z_windows_x64.msi` (per-machine) |
+| Windows x64 offline (`windows-2022`) | `VesselAssistant_X.Y.Z_windows_x64-offline-setup.exe` (NSIS with the WebView2 runtime, ~130 MB) |
+| `publish` | `SHA256SUMS` |
 
 `.app.tar.gz` is for future auto-update (Tauri updater consumes the signed .sig). Currently no signing — the .sig lives but isn't checked.
 
@@ -77,7 +80,7 @@ Both macOS and Windows binaries are **unsigned**. Distribution implications:
 - **macOS:** Gatekeeper prompts "unidentified developer" on first run. User does right-click → Open OR `xattr -dr com.apple.quarantine /Applications/VesselAssistant.app`. To fix properly: $99/year Apple Developer ID, set `APPLE_CERTIFICATE` / `APPLE_CERTIFICATE_PASSWORD` / `APPLE_SIGNING_IDENTITY` / `APPLE_ID` / `APPLE_PASSWORD` / `APPLE_TEAM_ID` GitHub secrets and run `tauri-apps/tauri-action` with `includeRelease: true`.
 - **Windows:** SmartScreen warns "Windows protected your PC". Click "More info" → "Run anyway". Authenticode signing requires a code-signing cert (~$100-400/year).
 
-For internal/personal distribution, unsigned is fine. For wider distribution, sign both.
+For internal/personal distribution, unsigned is fine. For wider distribution, sign both. The license is PolyForm Strict 1.0.0 (not OSI), so SignPath Foundation and Certum Open Source signing are not available — `docs/DISTRIBUTION.md`, «Подпись». The installers show `LICENSE` (`bundle.licenseFile`).
 
 ## Cross-compilation: NOT possible from macOS to Windows
 
@@ -122,14 +125,16 @@ Useful for personal testing — just remember the user's Mac determines the arch
 
 `downloadBootstrapper` keeps the .msi small (~7 MB) and downloads WebView2 at install time on machines that don't have it (older Windows 10 builds). Windows 11 ships WebView2 by default. Alternatives:
 - `embedBootstrapper` — same bootstrapper but embedded (+~1.8 MB). It still downloads the runtime, so it **needs internet** too.
-- `offlineInstaller` — full WebView2 runtime embedded (+~127 MB), works on totally offline machines. Use it for ships and USB delivery.
+- `offlineInstaller` — full WebView2 runtime embedded (+~127 MB), works on totally offline machines. Use it for ships and USB delivery. Every release carries it as `-offline-setup.exe`, built from `src-tauri/tauri.windows-offline.conf.json`.
 - `skip` — assume present; will silently fail to start if not.
 
 ## Database migration on upgrade
 
 When users install a newer .dmg/.msi over an older version, the SQLite DB at:
-- macOS: `~/Library/Application Support/com.vesselassistant.app/vessel_assistant.db`
-- Windows: `%APPDATA%\com.vesselassistant.app\vessel_assistant.db` (Roaming: `tauri-plugin-sql` uses `app_config_dir()`, `wrapper.rs:89-102` in 2.7.0, unchanged since 2.4.0 — ADR 0008)
+- macOS: `~/Library/Application Support/io.github.k0zl0v.vesselassistant/vessel_assistant.db`
+- Windows: `%APPDATA%\io.github.k0zl0v.vesselassistant\vessel_assistant.db` (Roaming: `tauri-plugin-sql` uses `app_config_dir()`, `wrapper.rs:89-102` in 2.7.0, unchanged since 2.4.0 — ADR 0008)
+
+The identifier was `com.vesselassistant.app` up to v0.1.0. `src-tauri/src/legacy.rs` copies an old install (database, `backups/`, logs) into the new folders on the first start when the new folder has no database; the old folders stay (ADR-0014). Never change `identifier` or `bundle.windows.wix.upgradeCode` again without the same kind of copy. The demo sandbox is `vessel_assistant_demo.db` in the same folder.
 
 is **preserved**. The .app/.exe replace touches only the application bundle, not user data.
 
@@ -140,8 +145,10 @@ is **preserved**. The .app/.exe replace touches only the application bundle, not
 ## Common pitfalls
 
 - **Tag without `v` prefix** — workflow doesn't trigger. Re-tag with `v` and force-delete the old.
+- **Tag ≠ versions or no CHANGELOG section** — `create-release` fails before any build; nothing is published.
+- **A CRLF migration** — the build fails on it. `.gitattributes` keeps `*.sql` LF; never commit a migration with CRLF (checksums, ADR-0014).
 - **Forgetting to bump all three version files** — produces artifacts named `0.1.0` while UI shows `0.1.1`.
-- **Pushing main without `--tags`** — main lands on GitHub but tag stays local. The workflow runs on tag push, not commit push to main.
+- **Pushing main without the tag** — main lands on GitHub but the tag stays local. The workflow runs on tag push, not commit push to main.
 - **Editing the workflow file then trying `workflow_dispatch` from main** — workflow_dispatch always uses the version on the chosen ref. If you need to test changes, push to a branch and run dispatch from that branch.
 - **Codesigning failure half-blocking the workflow** — currently we don't sign so this is moot, but if you add signing secrets and they're wrong, builds fail with cryptic errors. Always test secrets via `workflow_dispatch` first, not via tag push.
 - **Cargo.lock changes** in PR — don't ignore them. Lock changes when dependencies updated; reviewing the diff catches accidental version bumps.

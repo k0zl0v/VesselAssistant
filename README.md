@@ -2,7 +2,7 @@
 
 Offline-first desktop-приложение для расчётов погрузки/разгрузки судов и оформления судовой документации.
 
-**Status (13.12.2026):** MVP. Из 22 FR ТЗ v3.0 реализовано 18, частично 4 (FR-02 закрыт отключением и удалением справочников, ADR-0013; FR-03 и FR-20 закрыты сторно и правкой с причиной, FR-18 — экспортом отчёта о происхождении, FR-04, FR-12, FR-15 — операциями погрузки и перештивки, импортом всех листов рабочего файла и файлом рейса); из 13 AT реализованы все 13 (AT-06, AT-10, AT-13 закрыты SOF под подпись, PDF и protein по партиям, ADR-0009). Тесты: 924 Vitest, 21 Rust, 14 Playwright e2e — зелёные; регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001. Трассировка сценариев — `docs/testing/scenario-traceability.md`. Подписанных релизов пока нет; как собрать, раздать и подписать сборку — [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md).
+**Status (13.12.2026):** MVP. Из 22 FR ТЗ v3.0 реализовано 18, частично 4 (FR-02 закрыт отключением и удалением справочников, ADR-0013; FR-03 и FR-20 закрыты сторно и правкой с причиной, FR-18 — экспортом отчёта о происхождении, FR-04, FR-12, FR-15 — операциями погрузки и перештивки, импортом всех листов рабочего файла и файлом рейса); из 13 AT реализованы все 13 (AT-06, AT-10, AT-13 закрыты SOF под подпись, PDF и protein по партиям, ADR-0009). Тесты: 924 Vitest, 21 Rust, 14 Playwright e2e — зелёные; регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001. Трассировка сценариев — `docs/testing/scenario-traceability.md`. Опубликован релиз v0.2.0 для тестировщика (без подписи); как собрать, раздать и подписать сборку — [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md).
 
 Версия Node закреплена: `.nvmrc` / `mise.toml` / `engines` в `package.json` — Node 26, её же берут CI и release (`node-version-file: .nvmrc`). После смены Node — `npm rebuild better-sqlite3` (нативный модуль собирается под ABI той Node, что выполнила `npm ci`). Install-скрипты зависимостей npm выполняет только по списку `allowScripts` в `package.json`.
 
@@ -121,27 +121,31 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 └── .gitignore
 ```
 
+## Установка для тестировщика
+
+Сборки — в [GitHub Releases](https://github.com/k0zl0v/VesselAssistant/releases/latest), без подписи. Какой файл скачать, как пройти Gatekeeper на macOS и SmartScreen на Windows, как прислать отзыв — [`docs/release-notes-tester.md`](docs/release-notes-tester.md); тот же текст стоит в описании каждого релиза. Отзыв — issue по шаблону `feedback` или сводка и ZIP из «О программе».
+
 ## Сборка релиза через GitHub Actions
 
 Workflow `.github/workflows/release.yml` собирает бинарники под **macOS arm64** и **Windows x64** при пуше тега вида `vX.Y.Z`. Полный цикл:
 
 ```bash
-# Бамп версии в src-tauri/Cargo.toml, src-tauri/tauri.conf.json и package.json (всё одинаковое значение).
-git commit -am "chore: bump to v0.1.1"
-git tag v0.1.1
-git push origin main --tags
+# Бамп версии в src-tauri/Cargo.toml, src-tauri/tauri.conf.json и package.json (всё одинаковое значение),
+# раздел версии в CHANGELOG.md.
+git commit -am "chore: release v0.2.1"
+git tag v0.2.1
+git push origin main v0.2.1
 ```
 
-GitHub Actions запустит два параллельных runner'а (`macos-14` + `windows-latest`), прогонит тесты и typecheck, соберёт бандлы и создаст **draft release** в `https://github.com/k0zl0v/VesselAssistant/releases` с приложенными:
+Джоба `create-release` сверяет тег с тремя версиями и `CHANGELOG.md` и создаёт черновик. Три сборки (`macos-14`, `windows-2022` онлайн, `windows-2022` офлайн) прогоняют тесты и typecheck и прикладывают:
 
-- `VesselAssistant_X.Y.Z_aarch64.dmg` — установщик для Apple Silicon Mac
-- `VesselAssistant_X.Y.Z_x64-setup.exe` — NSIS-установщик для Windows
-- `VesselAssistant_X.Y.Z_x64_en-US.msi` — Windows Installer
-- Plus `.app.tar.gz` и `.sig` для будущих автообновлений
+- `VesselAssistant_X.Y.Z_macos_aarch64.dmg` — Apple Silicon Mac;
+- `VesselAssistant_X.Y.Z_windows_x64-setup.exe` — NSIS, в профиль пользователя, без прав администратора, WebView2 скачивается при установке;
+- `VesselAssistant_X.Y.Z_windows_x64-offline-setup.exe` — то же с WebView2 внутри (~130 MB), без интернета;
+- `VesselAssistant_X.Y.Z_windows_x64.msi` — Windows Installer, per-machine;
+- `.app.tar.gz` — задел под автообновление.
 
-Через ~15 минут после `git push --tags` зайти в Releases, нажать **Edit draft → Publish release**, переслать `.dmg` коллегам на Mac или `.exe` — на Windows.
-
-Можно также запустить workflow вручную через **Actions → Release → Run workflow** для smoke-теста без релиза — артефакты появятся в логе run'а.
+Джоба `publish` после всех сборок прикладывает `SHA256SUMS`, пишет описание из раздела версии `CHANGELOG.md` и инструкции тестировщика и **публикует** релиз. Ручной запуск (**Actions → Release → Run workflow**) только собирает: бандлы остаются артефактами run'а.
 
 ## Документация
 
@@ -150,4 +154,4 @@ GitHub Actions запустит два параллельных runner'а (`maco
 
 ## Лицензия
 
-TBD.
+[PolyForm Strict License 1.0.0](LICENSE), Copyright (c) 2026 Andrei Kozlov: только некоммерческое использование, без распространения и без изменений. Код открыт для чтения, но это не open source по определению OSI, поэтому бесплатная подпись Windows через SignPath Foundation и сертификат Certum Open Source Code Signing проекту недоступны (`docs/DISTRIBUTION.md`, «Подпись»).

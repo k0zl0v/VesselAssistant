@@ -1,3 +1,3 @@
 # Migration checksums are SHA-384 of the bytes compiled in: a CRLF checkout (core.autocrlf on
-# the Windows runner) would write databases that no LF build opens (PROJ-0021/08, docs/adr/0013-demo-build.md).
+# the Windows runner) would write databases that no LF build opens (PROJ-0021/08, docs/adr/0014-demo-build.md).
 *.sql text eol=lf
