@@ -187,3 +187,14 @@ async fn bundled_sqlite_is_3_54_or_newer() {
     let parts: Vec<u32> = version.split('.').map(|p| p.parse().expect("numeric")).collect();
     assert!(parts[0] > 3 || (parts[0] == 3 && parts[1] >= 54), "bundled SQLite {version} < 3.54.0");
 }
+
+/// The checksum of an applied migration is SHA-384 of the SQL bytes compiled in, so a build whose
+/// checkout turned LF into CRLF (`core.autocrlf` on the GitHub Windows runner) writes databases no
+/// LF build opens, and the other way round. `.gitattributes` keeps `*.sql` LF on every checkout;
+/// this test fails a build that compiles CRLF anyway (PROJ-0021/08: the v0.1.0 Windows draft did).
+#[test]
+fn migrations_are_compiled_with_lf_line_endings() {
+    for m in vessel_assistant_lib::migrations() {
+        assert!(!m.sql.contains('\r'), "migration {} ({}) holds a CR byte", m.version, m.description);
+    }
+}

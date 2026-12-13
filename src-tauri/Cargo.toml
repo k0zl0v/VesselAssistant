@@ -2,7 +2,8 @@
 name = "vessel-assistant"
 version = "0.1.0"
 description = "Offline-first desktop app for ship loading/discharging calculations and shipping documents"
-authors = ["VesselAssistant contributors"]
+authors = ["Andrei Kozlov"]
+license-file = "../LICENSE"
 edition = "2021"
 
 [lib]
@@ -24,6 +25,8 @@ sqlx = { version = "0.9.1", default-features = false, features = ["sqlite", "run
 tauri-plugin-log = "2"
 log = "0.4"
 thiserror = "2"
+# The diagnostics archive of the About screen (PROJ-0021/08).
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

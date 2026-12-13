@@ -1,5 +1,7 @@
 pub mod batch;
 mod commands;
+pub mod diagnostics;
+pub mod legacy;
 pub mod premigrate;
 
 use tauri_plugin_log::{Target, TargetKind};
@@ -112,11 +114,18 @@ pub fn migrations() -> Vec<Migration> {
     ]
 }
 
+/// Size at which the log file rotates (NFR-8): 125x the plugin's 40_000-byte default.
+pub const LOG_MAX_FILE_BYTES: u128 = 5_000_000;
+/// Rotated log files kept beside the active one: at most 10 files of 5 MB on disk (PROJ-0021/08).
+/// `KeepSome(n)` keeps `n` dated files and never counts the active `vessel-assistant.log`.
+pub const LOG_ROTATED_FILES_KEPT: usize = 9;
+
+pub fn log_rotation() -> tauri_plugin_log::RotationStrategy {
+    tauri_plugin_log::RotationStrategy::KeepSome(LOG_ROTATED_FILES_KEPT)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    // NFR-8: max_file_size is 100x the plugin's 40_000-byte default and rotation keeps
-    // every file — a single-operator desktop app can afford unbounded growth more than
-    // it can afford losing an error record.
     let log_plugin = tauri_plugin_log::Builder::new()
         .targets([
             Target::new(TargetKind::LogDir {
@@ -126,12 +135,15 @@ pub fn run() {
         ])
         .level(log::LevelFilter::Info)
         .level_for("sqlx", log::LevelFilter::Warn)
-        .max_file_size(5_000_000)
-        .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepAll)
+        .max_file_size(LOG_MAX_FILE_BYTES)
+        .rotation_strategy(log_rotation())
         .build();
 
     let builder = tauri::Builder::default()
         .plugin(log_plugin)
+        // Before premigrate and tauri_plugin_sql: an install under the old identifier is copied
+        // into the new folders first, then snapshotted and migrated there.
+        .plugin(legacy::plugin())
         // Before tauri_plugin_sql: copies the database file while it is still at its old version.
         .plugin(premigrate::plugin())
         .plugin(tauri_plugin_opener::init())
@@ -140,9 +152,15 @@ pub fn run() {
         .plugin(
             tauri_plugin_sql::Builder::default()
                 .add_migrations("sqlite:vessel_assistant.db", migrations())
+                // The demo sandbox: its own file, same schema, never the working database.
+                .add_migrations("sqlite:vessel_assistant_demo.db", migrations())
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![commands::execute_batch]);
+        .invoke_handler(tauri::generate_handler![
+            commands::execute_batch,
+            diagnostics::app_info,
+            diagnostics::collect_diagnostics
+        ]);
 
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
