@@ -12,6 +12,7 @@ No ADR convention existed in this repository before `Plans/01` (У13). Records b
 | [0004](./0004-webview-security-surface.md) | Webview security surface | Why a strict CSP, no static fs scope for user files (plugin-dialog grants the picked path), opener reduced to reveal-item-in-dir |
 | [0005](./0005-display-theme-scale-print.md) | Display theme, UI scale and print | Why `data-theme`/`data-scale` + CSS `zoom` + `localStorage`, not native WebView zoom, scaled tokens or SQLite; print in the day palette via `@media screen` themes; the token contrast test |
 | [0006](./0006-restore-keeps-the-audit-log.md) | Restore keeps the audit log of the snapshot | Why the restore batch drops and recreates the audit triggers, not an `app_session` flag, nor `audit_log` first |
+| [0007](./0007-storno-and-corrections.md) | Storno and corrections with a reason | Why a storno removes rows in LIFO-stack order and lets the immutable audit log keep the old values, not a `reversed` status, a negative compensating discharge or a LIFO replay of later discharges |
 
 ## Writing a new ADR
 

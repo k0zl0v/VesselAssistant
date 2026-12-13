@@ -71,6 +71,12 @@ export const en = {
   'corr.edit_aria': 'Edit {name}',
 
   'corr.sof.closed_note': 'Voyage closed: the change is saved with a reason in the audit log.',
+
+  // Audit log entity names of the reference tables (audited since 0010).
+  'audit.entity.vessels': 'Vessel',
+  'audit.entity.holds': 'Hold',
+  'audit.entity.cargoes': 'Cargo',
+  'audit.entity.cranes': 'Crane',
 } as const;
 
 export const ru: { [K in keyof typeof en]: string } = {
@@ -145,4 +151,9 @@ export const ru: { [K in keyof typeof en]: string } = {
   'corr.edit_aria': 'Изменить {name}',
 
   'corr.sof.closed_note': 'Рейс закрыт: изменение сохранится с причиной в журнале аудита.',
+
+  'audit.entity.vessels': 'Судно',
+  'audit.entity.holds': 'Трюм',
+  'audit.entity.cargoes': 'Груз',
+  'audit.entity.cranes': 'Кран',
 };

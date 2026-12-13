@@ -18,6 +18,7 @@ The data model is fixed by TZ §9. Migrations live in `src-tauri/migrations/` an
 | 0005 | `0005_protein_percent_guard.sql` | `BEFORE INSERT`/`BEFORE UPDATE` triggers on `cargo_lots`/`hold_cargo_parameters` rejecting `protein_percent` outside `{10.5, 11.5, 12.5, 13.5, NULL}` — schema-level FR-19, a trigger rather than a `CHECK` because SQLite can't `ALTER TABLE ... ADD CONSTRAINT` and a table rebuild under FKs/triggers inside the migration transaction risks data loss (NFR-4). |
 | 0006–0009 | crane model, OGV, document revisions, SOF time sheet | 0006 carries `crane_coefficients` rows over into the new crane tables. |
 | 0010 | `0010_drop_crane_coefficients.sql` | Drops `crane_coefficients` and its three audit triggers (dead since 0006). |
+| 0011 | `0011_reference_audit.sql` | Audit triggers on `vessels`, `holds`, `cargoes`, `cranes` — reference data is edited with a reason since ADR-0007 (20 audited tables in all). |
 
 ## How to add a new migration (2 steps — both required)
 
@@ -86,7 +87,7 @@ The data model is fixed by TZ §9. Migrations live in `src-tauri/migrations/` an
 
 ## Audit triggers (0002/0003) — the actor source
 
-- For each of: `voyages`, `cargo_lots`, `cargo_layers`, `discharge_allocations`, `operations`, `sof_events`, `hold_cargo_parameters` — and, since 0006–0009, the crane, OGV, `documents` and `sof_time_sheets` tables (16 in all since 0010 dropped `crane_coefficients`, asserted by `src-tauri/tests/migrations.rs`) — three triggers (insert/update/delete) named `audit_<table>_<action>`.
+- For each of: `voyages`, `cargo_lots`, `cargo_layers`, `discharge_allocations`, `operations`, `sof_events`, `hold_cargo_parameters` — and, since 0006–0009, the crane, OGV, `documents` and `sof_time_sheets` tables, since 0011 `vessels`/`holds`/`cargoes`/`cranes` (20 in all since 0010 dropped `crane_coefficients`, asserted by `src-tauri/tests/migrations.rs`) — three triggers (insert/update/delete) named `audit_<table>_<action>`.
 - Each writes to `audit_log` with `entity_type` = table name, `entity_id` = `NEW.id` or `OLD.id`, `action` = literal, `old_value` / `new_value` = `json_object(...)` of business columns.
 - `created_at` / `updated_at` are excluded from the JSON snapshot.
 - **Actor columns (`user_id`/`user_role`/`reason`, added `0003_operator_context.sql`)** are subselects against `app_session` — `(SELECT operator_name FROM app_session WHERE id = 1)` and its role/reason siblings — not a bind parameter passed by the caller. `app_session` is a single persistent row that `SessionService.start()` writes at every app launch and that `withVoyageGuard` stamps with `override_reason` around a guarded mutation on a closed voyage. This works from any pooled connection and from a `DELETE` trigger (where `NEW` isn't available) precisely because the actor lives in a table row, not in per-connection or per-process state — rejected alternatives (a TEMP table/`PRAGMA`, a bind parameter per call, full password/server auth) are in `docs/adr/0001-operator-identity-app-session.md`.
@@ -102,7 +103,7 @@ The data model is fixed by TZ §9. Migrations live in `src-tauri/migrations/` an
 
 ## Denormalization
 
-`cargo_layers.remaining_tons` is denormalized for read speed: equals `loaded_tons - SUM(discharge_allocations.discharged_tons)` for the layer. Mutated transactionally inside `OgvService.discharge`. A nightly integrity check (not currently scheduled but easy to add) would be:
+`cargo_layers.remaining_tons` is denormalized for read speed: equals `loaded_tons - SUM(discharge_allocations.discharged_tons)` for the layer. Mutated transactionally inside `OgvService.discharge`, given back by `OgvService.reverse` (which deletes the allocations in the same batch, so the identity holds) and reset with the tonnage by `CargoLotService.correct`. A nightly integrity check (not currently scheduled but easy to add) would be:
 
 ```sql
 SELECT cl.id,

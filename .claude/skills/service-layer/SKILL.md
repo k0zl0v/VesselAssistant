@@ -23,9 +23,10 @@ src/services/
   BackupStore.ts         # BackupStore interface + MemoryBackupStore (tests)
 
   VoyageService.ts       # voyages CRUD + close (idempotent) + copy
-  ReferenceService.ts    # vessels, cargoes, holds, cranes
-  CargoLotService.ts     # add (lot + layer + auto-SF), list (overload guard)
-  OgvService.ts          # availableBySource, discharge (LIFO, executeBatch)
+  ReferenceService.ts    # vessels, cargoes, holds, cranes: create + update* with a reason
+  HoldParametersService.ts # SF and cargo of a hold for a voyage (hold form, S-3 step 2)
+  CargoLotService.ts     # add (lot + layer + auto-SF), correct / reverse with a reason, list (overload guard)
+  OgvService.ts          # availableBySource, discharge (LIFO, executeBatch), reverse (storno, last of the hold)
   CalculationService.ts  # one big SQL → per-hold view-model + totals
   SofService.ts          # SOF events CRUD with HH:MM normalization
   CraneShiftService.ts   # 4 crane modes, measurements (excluded), working k, shift sheet, correct()
@@ -98,6 +99,7 @@ Parameters use `?` positional placeholders (works for both impls). SQL string id
    ```
    Throw `new AppError('voyage.not_found', { voyage_id })` etc. UI never sees the raw error — it calls `describeError(e)` (`src/i18n/errors.ts`), which maps a known `AppError` code to a localized, parameterized string and falls back to `error.unexpected` + `reportError(e)` for anything else. **Never `setError(String(e))`** in new code (see `CLAUDE.md` → What NOT to do). The one legacy exception: `CargoLotService.add`'s `OVERLOAD:<json>` prefix (`AddLotForm` still parses it to show overshoot tons) — inherited, not a pattern to repeat.
 7. **A mutating method on a voyage-scoped service that a closed voyage should reject** goes through `withVoyageGuard(db, voyage_id, opts, fn)` (`src/services/voyageGuard.ts`) — see `CargoLotService.add`, `OgvService.discharge`, `SofService.create/update/delete` for the pattern. It resolves `voyage.not_found` / `voyage.closed` / `voyage.closed_reason_required` and clears `app_session.override_reason` after `fn` runs (even on throw).
+   **A correction of an input error carries a reason** (ADR-0007): `requireReason(opts.reason)` first, then the statements wrapped in `withReason(reason, batch)` — it sets `app_session.override_reason` as the first statement and clears it as the last, inside the same `executeBatch`, so the audit triggers stamp the reason on every row the correction writes and it cannot leak. Pass the same reason as `closed_voyage_reason` to `withVoyageGuard`. A storno removes rows in stack order (`OgvService.reverse` — the last discharge of a hold only; `CargoLotService.reverse` — a lot nothing was discharged from); the immutable `audit_log` keeps the old values. Shared reference data uses `assertCanEditShared(db, closedVoyageNo)` instead of the voyage guard.
    **Every mutating method checks the role** (NFR-10): `withVoyageGuard` calls `assertCanWrite(db)` for an open voyage; a method outside the guard calls `await assertCanWrite(this.db)` before its first write. A `viewer` session gets `AppError('role.read_only')`. Add the new method to `MUTATIONS` in `src/services/__tests__/role-guard.test.ts`.
 8. **A service that mutates data reachable by "close voyage / import Excel / restore backup"** takes an `AutoBackupHook` as a constructor parameter — not optional, not defaulted to a no-op in production code. `VoyageService`, `ImportService`, `BackupService` are the current three; each snapshots (`hook.snapshot(trigger)`) before the mutation, and a throwing hook aborts the whole action. Tests use `NOOP_AUTO_BACKUP` from `src/services/__tests__/helpers.ts` — never import it outside `__tests__/`.
 

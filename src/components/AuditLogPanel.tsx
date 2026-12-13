@@ -29,6 +29,10 @@ const ENTITY_LABELS: Record<string, StringKey> = {
   ogv_sequence_steps: 'audit.entity.ogv_sequence_steps',
   documents: 'audit.entity.documents',
   sof_time_sheets: 'audit.entity.sof_time_sheets',
+  vessels: 'audit.entity.vessels',
+  holds: 'audit.entity.holds',
+  cargoes: 'audit.entity.cargoes',
+  cranes: 'audit.entity.cranes',
 };
 
 const ACTION_CHIP: Record<AuditEntry['action'], string> = {

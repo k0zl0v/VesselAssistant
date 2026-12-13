@@ -2,7 +2,7 @@
 
 Offline-first desktop-приложение для расчётов погрузки/разгрузки судов и оформления судовой документации.
 
-**Status (13.12.2026):** MVP. Из 22 FR ТЗ v3.0 реализовано 11, частично 11; из 13 AT реализовано 10, частично 3 (AT-06, AT-10, AT-13: нет PDF). Тесты: 654 Vitest, 17 Rust, 10 Playwright e2e — зелёные; регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001. Трассировка сценариев — `docs/testing/scenario-traceability.md`. Подписанных релизов пока нет; как собрать, раздать и подписать сборку — [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md).
+**Status (13.12.2026):** MVP. Из 22 FR ТЗ v3.0 реализовано 13, частично 9 (FR-03 и FR-20 закрыты сторно и правкой с причиной); из 13 AT реализовано 10, частично 3 (AT-06, AT-10, AT-13: нет PDF). Тесты: 719 Vitest, 17 Rust, 11 Playwright e2e — зелёные; регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001. Трассировка сценариев — `docs/testing/scenario-traceability.md`. Подписанных релизов пока нет; как собрать, раздать и подписать сборку — [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md).
 
 Версия Node закреплена: `.nvmrc` / `mise.toml` / `engines` в `package.json` — Node 26, её же берут CI и release (`node-version-file: .nvmrc`). После смены Node — `npm rebuild better-sqlite3` (нативный модуль собирается под ABI той Node, что выполнила `npm ci`).
 
@@ -22,29 +22,29 @@ Offline-first desktop-приложение для расчётов погруз�
 | FR | Возможность | Где реализовано |
 |---|---|---|
 | FR-01 | Управление рейсами | `VoyageService`, `VoyagePage`, `NewVoyageForm` |
-| FR-02 | Справочники (vessels/holds/cargoes/cranes) | `ReferenceService`, `ReferencePage` |
-| FR-03 | План погрузки | `CargoLotService.add` (lot + layer + auto SF в `hold_cargo_parameters`) |
+| FR-02 | Справочники (vessels/holds/cargoes/cranes) | `ReferenceService` (создание и правка с причиной), `ReferencePage` |
+| FR-03 | План погрузки | `CargoLotService.add` (lot + layer + auto SF в `hold_cargo_parameters`), `correct`/`reverse` — правка и сторно с причиной (ADR-0007) |
 | FR-04 | Факт операций (loading/discharging/SOF) | `CargoLotService`, `OgvService.discharge`, `SofService` |
 | FR-05 | Расчёты Load Plan + регрессия | `CalculationService` (single SQL + pure formulas), `fixtures/kavkaz-iv.ts` |
 | FR-06 | Крановые поправки | `CraneCorrectionService.findCoefficient/correctWeight`, `CraneCorrectionPanel` |
 | FR-07 | SOF | `SofService` (24:00 как конец суток, валидация интервалов), `SofPanel` |
 | FR-08 | Контроль ошибок | CHECK constraints, AT-05 overload, overlap warning, negative remain |
 | FR-09 | Отчёты XLSX | `DocumentEngine.generateLoadPlan` — 4 листа: SOF / vessel / OGV / CRANE CORR. |
-| FR-10 | Аудит изменений | SQL триггеры (`0002_audit_triggers.sql`), `AuditLogService`, `AuditLogPanel` |
+| FR-10 | Аудит изменений | SQL триггеры (`0002_audit_triggers.sql`, справочники — `0011_reference_audit.sql`), причина исправления в `audit_log.reason`, `AuditLogService`, `AuditLogPanel` |
 | FR-11 | Многоязычность RU/EN | `src/i18n/`, `LanguageSwitcher`, ~190 ключей с en/ru parity |
 | FR-12 | Импорт Excel | `ImportService.parseLoadPlan/applyImport` (одним пакетом, партии с судами-источниками), `ImportPanel` |
 | FR-13 | Офлайн-режим | вся бизнес-логика и БД локально, без backend |
 | FR-14 | Локальные бэкапы | `BackupService` JSON envelope (22 таблицы, журнал аудита переносится без подмены — ADR-0006), `AutoBackupService`, `BackupPanel`; копия файла базы перед миграциями (`src-tauri/src/premigrate.rs`) |
 | FR-15 | Импорт/экспорт проекта | `BackupService.exportToJson/importFromJson` |
 | FR-16 | Настраиваемое название судна | sheet name берётся из `vessels.name`, проверено тестом |
-| FR-17 | LIFO выгрузка | pure `dischargeFromHold` + `OgvService.discharge` (транзакционно) |
+| FR-17 | LIFO выгрузка | pure `dischargeFromHold` + `OgvService.discharge` (транзакционно); сторно — `OgvService.reverse`, последней выгрузкой трюма первой |
 | FR-18 | Отчёт по происхождению груза | `OgvService.availableBySource`, OGV-лист в экспорте |
 | FR-19 | Protein для пшеницы | dropdown 10.5/11.5/12.5/13.5 в `AddLotForm` (только когда cargo wheat) |
-| FR-20 | SF на уровне трюма/партии | `hold_cargo_parameters`, `CargoLotService.add` использует SF лота |
+| FR-20 | SF на уровне трюма/партии | `hold_cargo_parameters` (`HoldParametersService` — SF и груз трюма на рейс из формы трюма, правка с причиной), `CargoLotService.add` использует SF лота |
 | FR-21 | OGV ↔ основной модуль | `OgvService.discharge` транзакционно обновляет `cargo_layers` |
 | FR-22 | Разделение ввода и расчёта | формулы только в `src/calc/`, экспорт без формул Excel |
 
-Таблица показывает, где живёт каждое требование, а не что оно закрыто целиком. Частично реализованы FR-02, FR-03, FR-04, FR-08, FR-09, FR-10, FR-11, FR-12, FR-15, FR-18, FR-20: нет правки партий и справочников, PDF, экспорта отчёта о происхождении, импорта листов SOF/OGV/CRANE CORR. и файла одного рейса. AT-06 и AT-13 частичные из-за отсутствия PDF, AT-10 — protein в документе берётся только из первого лота трюма.
+Таблица показывает, где живёт каждое требование, а не что оно закрыто целиком. Частично реализованы FR-02, FR-04, FR-08, FR-09, FR-10, FR-11, FR-12, FR-15, FR-18: нет деактивации записей справочников, PDF, экспорта отчёта о происхождении, импорта листов SOF/OGV/CRANE CORR. и файла одного рейса. AT-06 и AT-13 частичные из-за отсутствия PDF, AT-10 — protein в документе берётся только из первого лота трюма.
 
 ## Ключевые возможности (MVP)
 
