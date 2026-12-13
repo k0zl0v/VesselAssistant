@@ -51,7 +51,28 @@ export type AppErrorCode =
   | 'crane.date_invalid'
   | 'crane.coefficient_invalid'
   | 'crane.shift_empty'
-  | 'crane.scale_invalid';
+  | 'crane.scale_invalid'
+  // References, operations, project file and Excel import (PROJ-0021/10)
+  | 'port.time_zone_invalid'
+  | 'sof_type.in_use'
+  | 'lot.shifted'
+  | 'shift.same_hold'
+  | 'shift.insufficient_cargo'
+  | 'shift.overload'
+  | 'shift.tons_invalid'
+  | 'project.invalid'
+  | 'project.voyage_exists'
+  | 'project.hold_conflict'
+  | 'import.too_large'
+  | 'import.too_many_rows'
+  | 'import.no_sf'
+  | 'import.no_cargo'
+  | 'import.protein_missing'
+  | 'import.discharge_date_missing'
+  | 'import.sof_row_invalid'
+  | 'import.ogv_row_invalid'
+  | 'import.crane_row_invalid'
+  | 'import.discharge_mismatch';
 
 /** Service-layer error with a stable code; the UI renders it via i18n, never via `message`. */
 export class AppError extends Error {

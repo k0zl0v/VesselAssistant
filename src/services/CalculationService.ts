@@ -14,6 +14,10 @@ export interface VoyageHoldCalc {
   fill_percent: number;
   loaded_tons: number;
   discharged_tons: number;
+  /** Shifted to another hold of the vessel (FR-04): not a discharge, so `total_discharged` does not count it. */
+  shifted_out_tons: number;
+  /** Shifted in from another hold; `remain = loaded − discharged − shifted_out + shifted_in`. */
+  shifted_in_tons: number;
   remain_tons: number;
   used_volume_m3: number;
   capacity_tons_100: number | null;
@@ -49,6 +53,8 @@ interface HoldRow {
   fill_percent: number | null;
   loaded_tons: number;
   discharged_tons: number;
+  shifted_out_tons: number;
+  shifted_in_tons: number;
   remain_tons: number;
   used_volume_m3: number;
 }
@@ -78,6 +84,8 @@ export class CalculationService {
          hp.fill_percent AS fill_percent,
          COALESCE(loaded.loaded_tons, 0)     AS loaded_tons,
          COALESCE(disc.discharged_tons, 0)   AS discharged_tons,
+         COALESCE(sout.tons, 0)              AS shifted_out_tons,
+         COALESCE(sin.tons, 0)               AS shifted_in_tons,
          COALESCE(rem.remain_tons, 0)        AS remain_tons,
          COALESCE(used.used_volume_m3, 0)    AS used_volume_m3
        FROM holds h
@@ -98,6 +106,16 @@ export class CalculationService {
           GROUP BY da.hold_id
        ) disc ON disc.hold_id = h.id
        LEFT JOIN (
+         SELECT sa.source_hold_id AS hold_id, SUM(sa.tons) AS tons
+           FROM shift_allocations sa JOIN operations op ON op.id = sa.operation_id
+          WHERE op.voyage_id = ? GROUP BY sa.source_hold_id
+       ) sout ON sout.hold_id = h.id
+       LEFT JOIN (
+         SELECT sa.target_hold_id AS hold_id, SUM(sa.tons) AS tons
+           FROM shift_allocations sa JOIN operations op ON op.id = sa.operation_id
+          WHERE op.voyage_id = ? GROUP BY sa.target_hold_id
+       ) sin ON sin.hold_id = h.id
+       LEFT JOIN (
          SELECT hold_id, SUM(remaining_tons) AS remain_tons
            FROM cargo_layers
           WHERE voyage_id = ?
@@ -112,7 +130,7 @@ export class CalculationService {
        ) used ON used.hold_id = h.id
        WHERE v.id = ?
        ORDER BY h.hold_no`,
-      [voyage_id, voyage_id, voyage_id, voyage_id, voyage_id],
+      [voyage_id, voyage_id, voyage_id, voyage_id, voyage_id, voyage_id, voyage_id],
     );
 
     const holds: VoyageHoldCalc[] = rows.map((r) => {
@@ -152,6 +170,8 @@ export class CalculationService {
         fill_percent: fill,
         loaded_tons: r.loaded_tons,
         discharged_tons: r.discharged_tons,
+        shifted_out_tons: r.shifted_out_tons,
+        shifted_in_tons: r.shifted_in_tons,
         remain_tons: r.remain_tons,
         used_volume_m3: r.used_volume_m3,
         capacity_tons_100: cap100,

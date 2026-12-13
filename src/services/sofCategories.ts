@@ -1,6 +1,7 @@
 /**
- * Common SOF event categories with default descriptions, used by the
- * "Add event" form's quick-pick dropdown (TZ §10).
+ * The built-in typical SOF events (TZ §10): the seed of the `sof_event_types` reference (migration
+ * 0012, FR-02) and the keys `calc/laytime.ts` groups. The form reads the reference, not this list;
+ * an operator edits, adds and switches off types on the reference screen (`SofEventTypeService`).
  */
 export interface SofCategoryTemplate {
   key: string;
@@ -27,3 +28,20 @@ export const SOF_CATEGORIES: readonly SofCategoryTemplate[] = [
   { key: 'departure', label: 'Departure', defaultDescription: 'Vessel sailed' },
   { key: 'other', label: 'Other', defaultDescription: '' },
 ];
+
+/** The rows migration 0012 seeds into `sof_event_types`; `sof-event-types.test.ts` keeps both equal. */
+export const SOF_EVENT_TYPE_SEED: readonly {
+  id: string;
+  key: string;
+  name: null;
+  default_description: string | null;
+  active: number;
+  sort_order: number;
+}[] = SOF_CATEGORIES.map((c, i) => ({
+  id: `sof-type-${c.key}`,
+  key: c.key,
+  name: null,
+  default_description: c.defaultDescription || null,
+  active: 1,
+  sort_order: i + 1,
+}));

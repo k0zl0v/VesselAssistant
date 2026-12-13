@@ -28,6 +28,13 @@ interface LotState extends CargoLot {
   layer_loaded_tons: number;
   layer_remaining_tons: number;
   discharges: number;
+  shifts: number;
+}
+
+/** A lot is corrected or reversed only while it is whole: no discharge and no shifting has moved any of it. */
+function assertUntouched(lot: LotState): void {
+  if (lot.discharges > 0) throw new AppError('lot.has_discharges', { hold_no: lot.hold_no, count: lot.discharges });
+  if (lot.shifts > 0) throw new AppError('lot.shifted', { hold_no: lot.hold_no });
 }
 
 /**
@@ -107,11 +114,13 @@ export class CargoLotService {
         );
       }
 
+      // Layers shifted in from another hold sit in the stack too: the new lot goes above them.
       const seqRows = await this.db.select<{ next_seq: number }>(
-        `SELECT COALESCE(MAX(load_sequence), 0) + 1 AS next_seq
-           FROM cargo_lots
-          WHERE voyage_id = ? AND hold_id = ?`,
-        [input.voyage_id, input.hold_id],
+        `SELECT COALESCE(MAX(seq), 0) + 1 AS next_seq FROM (
+           SELECT load_sequence AS seq FROM cargo_lots WHERE voyage_id = ? AND hold_id = ?
+           UNION ALL
+           SELECT load_sequence FROM cargo_layers WHERE voyage_id = ? AND hold_id = ?)`,
+        [input.voyage_id, input.hold_id, input.voyage_id, input.hold_id],
       );
       const load_sequence = seqRows[0]!.next_seq;
 
@@ -178,6 +187,20 @@ export class CargoLotService {
             input.cargo_id,
           ],
         },
+        {
+          // FR-04: the loading itself is an operation of the voyage, tied to its lot.
+          sql: `INSERT INTO operations (id, voyage_id, type, event_date, target_hold, tons, description, cargo_lot_id)
+                VALUES (?, ?, 'loading', ?, ?, ?, ?, ?)`,
+          params: [
+            crypto.randomUUID(),
+            input.voyage_id,
+            loadedAt.slice(0, 10),
+            input.hold_id,
+            input.loaded_tons,
+            input.source_vessel,
+            lotId,
+          ],
+        },
       ];
       await db.executeBatch(batch);
 
@@ -214,9 +237,7 @@ export class CargoLotService {
     if (!(next.sf > 0)) throw new AppError('sf.invalid');
 
     return withVoyageGuard(this.db, lot.voyage_id, { closed_voyage_reason: reason }, async (db) => {
-      if (lot.discharges > 0) {
-        throw new AppError('lot.has_discharges', { hold_no: lot.hold_no, count: lot.discharges });
-      }
+      assertUntouched(lot);
       const [remain] = await this.db.select<{ remain: number }>(
         `SELECT COALESCE(SUM(remaining_tons), 0) AS remain FROM cargo_layers WHERE voyage_id = ? AND hold_id = ?`,
         [lot.voyage_id, lot.hold_id],
@@ -252,6 +273,10 @@ export class CargoLotService {
           params: [next.loaded_tons, next.loaded_tons, next.source_vessel, lot.layer_id, lot.layer_remaining_tons, lot.layer_loaded_tons],
           expectRowsAffected: 1,
         },
+        {
+          sql: `UPDATE operations SET tons = ?, description = ? WHERE cargo_lot_id = ? AND type = 'loading'`,
+          params: [next.loaded_tons, next.source_vessel, lot.id],
+        },
       ];
       if (first?.id === lot.id && (next.sf !== lot.sf || next.protein_percent !== lot.protein_percent)) {
         batch.push({
@@ -277,11 +302,10 @@ export class CargoLotService {
     const reason = requireReason(opts.reason);
     const lot = await this.state(lot_id);
     await withVoyageGuard(this.db, lot.voyage_id, { closed_voyage_reason: reason }, async (db) => {
-      if (lot.discharges > 0) {
-        throw new AppError('lot.has_discharges', { hold_no: lot.hold_no, count: lot.discharges });
-      }
+      assertUntouched(lot);
       await db.executeBatch(
         withReason(reason, [
+          { sql: `DELETE FROM operations WHERE cargo_lot_id = ? AND type = 'loading'`, params: [lot.id] },
           {
             sql: `DELETE FROM cargo_layers WHERE id = ? AND remaining_tons = ? AND loaded_tons = ?`,
             params: [lot.layer_id, lot.layer_remaining_tons, lot.layer_loaded_tons],
@@ -298,10 +322,11 @@ export class CargoLotService {
     const [lot] = await this.db.select<LotState>(
       `SELECT lot.*, h.hold_no AS hold_no, h.volume_m3 AS hold_volume_m3,
               cl.id AS layer_id, cl.loaded_tons AS layer_loaded_tons, cl.remaining_tons AS layer_remaining_tons,
-              (SELECT COUNT(DISTINCT da.operation_id) FROM discharge_allocations da WHERE da.cargo_lot_id = lot.id) AS discharges
+              (SELECT COUNT(DISTINCT da.operation_id) FROM discharge_allocations da WHERE da.cargo_lot_id = lot.id) AS discharges,
+              (SELECT COUNT(*) FROM shift_allocations sa WHERE sa.cargo_lot_id = lot.id) AS shifts
          FROM cargo_lots lot
          JOIN holds h ON h.id = lot.hold_id
-         JOIN cargo_layers cl ON cl.cargo_lot_id = lot.id
+         JOIN cargo_layers cl ON cl.cargo_lot_id = lot.id AND cl.hold_id = lot.hold_id
         WHERE lot.id = ?`,
       [lot_id],
     );

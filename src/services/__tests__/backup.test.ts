@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AutoBackupService } from '../AutoBackupService';
-import { BACKUP_TABLES, BackupService, dumpAllTables, type BackupEnvelope } from '../BackupService';
+import { BACKUP_TABLES, BackupService, dumpAllTables, SCHEMA_VERSION, type BackupEnvelope } from '../BackupService';
 import { MemoryBackupStore } from '../BackupStore';
 import { isAppError } from '../errors';
 import { CargoLotService } from '../CargoLotService';
@@ -217,7 +217,7 @@ describe('BackupService — round-trip and modes', () => {
     const json = await new BackupService(dbA, NOOP_AUTO_BACKUP).exportToJson();
     const parsed = JSON.parse(json);
 
-    expect(parsed.schema_version).toBe(5);
+    expect(parsed.schema_version).toBe(SCHEMA_VERSION);
     expect(parsed.tables.crane_coefficients).toBeUndefined();
     expect(typeof parsed.exported_at).toBe('string');
     expect(parsed.tables).toBeDefined();
@@ -544,7 +544,8 @@ describe('BackupService — S-10 / S-11 on the scenario state (end of S-5 plus t
     await new BackupService(dbB, NOOP_AUTO_BACKUP).importFromJson(json);
 
     const expectedRows: Record<string, number> = {
-      cargo_lots: 2, cargo_layers: 2, hold_cargo_parameters: 1, operations: 2, discharge_allocations: 3, sof_events: 2,
+      // Operations: the two loadings of the lots (FR-04) and the two discharges.
+      cargo_lots: 2, cargo_layers: 2, hold_cargo_parameters: 1, operations: 4, discharge_allocations: 3, sof_events: 2,
     };
     for (const [table, n] of Object.entries(expectedRows)) {
       const onA = await allRows(dbA, table);

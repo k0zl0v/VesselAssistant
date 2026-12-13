@@ -4,6 +4,8 @@ export interface Port {
   id: string;
   name: string;
   code: string | null;
+  /** IANA zone of the port's local time (NFR-13); NULL on ports created before 0012. */
+  time_zone: string | null;
 }
 
 /** What the hold table shows next to the numbers: cargo, lot count, protein grades. */
@@ -35,7 +37,7 @@ interface LotRow {
 }
 
 export async function listPorts(db: Db): Promise<Port[]> {
-  return await db.select<Port>(`SELECT id, name, code FROM ports ORDER BY name`);
+  return await db.select<Port>(`SELECT id, name, code, time_zone FROM ports ORDER BY name`);
 }
 
 export async function loadVoyageOverview(db: Db, voyage_id: string): Promise<VoyageOverview> {

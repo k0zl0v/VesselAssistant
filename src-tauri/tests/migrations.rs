@@ -3,7 +3,7 @@ mod common;
 use common::{exec, fresh_db, select_json};
 use serde_json::json;
 
-const AUDITED_TABLES: [&str; 20] = [
+const AUDITED_TABLES: [&str; 23] = [
     "voyages",
     "cargo_lots",
     "cargo_layers",
@@ -26,6 +26,10 @@ const AUDITED_TABLES: [&str; 20] = [
     "holds",
     "cargoes",
     "cranes",
+    // 0012: ports, typical SOF events, shifting
+    "ports",
+    "sof_event_types",
+    "shift_allocations",
 ];
 
 const GUARD_TRIGGERS: [&str; 8] = [
@@ -87,7 +91,7 @@ async fn all_named_triggers_exist() {
         .iter()
         .flat_map(|t| ["insert", "update", "delete"].map(|a| format!("audit_{t}_{a}")))
         .collect();
-    assert_eq!(audit.len(), 60);
+    assert_eq!(audit.len(), 69);
     let expected: Vec<String> = audit
         .into_iter()
         .chain(GUARD_TRIGGERS.iter().map(|s| s.to_string()))

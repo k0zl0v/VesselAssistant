@@ -180,7 +180,7 @@ describe('OGV as the receiving vessel (excel-reference §1)', () => {
       .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(AppError);
     expect((err as AppError).code).toBe('crane.no_coefficient');
-    expect(await db.select(`SELECT id FROM operations`)).toEqual([]);
+    expect(await db.select(`SELECT id FROM operations WHERE type = 'discharge'`)).toEqual([]);
     expect(await db.select(`SELECT id FROM ogv_receipts`)).toEqual([]);
     expect(await db.select(`SELECT id FROM crane_shift_records`)).toEqual([]);
     expect(
@@ -196,7 +196,7 @@ describe('OGV as the receiving vessel (excel-reference §1)', () => {
       .discharge({ voyage_id: f.voyageId, hold_id: f.mainHold[3]!, tons: 100, event_date: '2026-09-24', ogv_hold_id: 'nope' })
       .catch((e: unknown) => e);
     expect((err as AppError).code).toBe('ogv.hold_not_found');
-    expect(await db.select(`SELECT id FROM operations`)).toEqual([]);
+    expect(await db.select(`SELECT id FROM operations WHERE type = 'discharge'`)).toEqual([]);
   });
 
   it('one OGV per voyage', async () => {

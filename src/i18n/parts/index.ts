@@ -16,6 +16,7 @@ import * as reference from './reference';
 import * as shell from './shell';
 import * as sof from './sof';
 import * as tools from './tools';
+import * as voyageData from './voyageData';
 
 export const partsEn = {
   ...shell.en,
@@ -32,6 +33,7 @@ export const partsEn = {
   ...corrections.en,
   ...docExport.en,
   ...input.en,
+  ...voyageData.en,
 } as const;
 
 export const partsRu: { [K in keyof typeof partsEn]: string } = {
@@ -49,4 +51,5 @@ export const partsRu: { [K in keyof typeof partsEn]: string } = {
   ...corrections.ru,
   ...docExport.ru,
   ...input.ru,
+  ...voyageData.ru,
 };

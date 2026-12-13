@@ -79,6 +79,12 @@ pub fn migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/0012_cargo_wheat_flag.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 13,
+            description: "references_operations_time_zone",
+            sql: include_str!("../migrations/0013_references_operations_time_zone.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 

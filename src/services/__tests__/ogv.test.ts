@@ -123,7 +123,7 @@ describe('OgvService — integration (AT-07 / AT-08 / AT-12)', () => {
     });
 
     const ops = await db.select<{ tons: number; type: string }>(
-      `SELECT tons, type FROM operations WHERE voyage_id = ?`,
+      `SELECT tons, type FROM operations WHERE voyage_id = ? AND type = 'discharge'`,
       [voyageId],
     );
     expect(ops).toEqual([{ tons: 1500, type: 'discharge' }]);
@@ -152,7 +152,7 @@ describe('OgvService — integration (AT-07 / AT-08 / AT-12)', () => {
 
     // No operation row should exist; layers remain untouched.
     const ops = await db.select<{ count: number }>(
-      `SELECT COUNT(*) AS count FROM operations`,
+      `SELECT COUNT(*) AS count FROM operations WHERE type = 'discharge'`,
       [],
     );
     expect(ops[0]!.count).toBe(0);
@@ -269,7 +269,7 @@ describe('OgvService — integration (AT-07 / AT-08 / AT-12)', () => {
       expect(await layerRows()).toEqual(before);
       expect(before.find((l) => l.source_vessel === 'DIANA MARIA')!.remaining_tons).toBe(1400);
       expect(await db.select(`SELECT * FROM discharge_allocations ORDER BY id`)).toEqual(allocationsBefore);
-      expect(await db.select<{ tons: number }>(`SELECT tons FROM operations ORDER BY event_date`)).toEqual([
+      expect(await db.select<{ tons: number }>(`SELECT tons FROM operations WHERE type = 'discharge' ORDER BY event_date`)).toEqual([
         { tons: 500 },
         { tons: 900 },
       ]);
@@ -295,7 +295,7 @@ describe('OgvService — integration (AT-07 / AT-08 / AT-12)', () => {
       new OgvService(racing).discharge({ voyage_id: voyageId, hold_id: holdId, tons: 500, event_date: '2026-05-01' }),
     ).rejects.toMatchObject({ code: 'batch.stale' });
 
-    const [ops] = await db.select<{ c: number }>(`SELECT COUNT(*) AS c FROM operations`);
+    const [ops] = await db.select<{ c: number }>(`SELECT COUNT(*) AS c FROM operations WHERE type = 'discharge'`);
     const [allocs] = await db.select<{ c: number }>(`SELECT COUNT(*) AS c FROM discharge_allocations`);
     expect([ops!.c, allocs!.c]).toEqual([0, 0]);
     expect(await ogv.availableBySource(voyageId)).toEqual([
@@ -350,7 +350,7 @@ describe('OgvService — D6: insufficient cargo is a coded error (S-4 rejection)
     expect((e as AppError).params.hold_no).toBe(3);
     expect((e as AppError).params.short_tons).toBeCloseTo(1, 3);
     expect(await layerState()).toEqual(before);
-    const [ops] = await db.select<{ c: number }>(`SELECT COUNT(*) AS c FROM operations`);
+    const [ops] = await db.select<{ c: number }>(`SELECT COUNT(*) AS c FROM operations WHERE type = 'discharge'`);
     expect(ops!.c).toBe(0);
   });
 });

@@ -33,6 +33,9 @@ const ENTITY_LABELS: Record<string, StringKey> = {
   holds: 'audit.entity.holds',
   cargoes: 'audit.entity.cargoes',
   cranes: 'audit.entity.cranes',
+  ports: 'audit.entity.ports',
+  sof_event_types: 'audit.entity.sof_event_types',
+  shift_allocations: 'audit.entity.shift_allocations',
 };
 
 const ACTION_CHIP: Record<AuditEntry['action'], string> = {

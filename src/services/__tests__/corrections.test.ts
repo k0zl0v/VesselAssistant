@@ -63,7 +63,7 @@ describe('storno and corrections with a reason (PROJ-0021/03)', () => {
 
       expect(await remaining(veles)).toBe(1200);
       expect(await remaining(diana)).toBe(1600);
-      expect(await count(`SELECT COUNT(*) AS n FROM operations`)).toBe(0);
+      expect(await count(`SELECT COUNT(*) AS n FROM operations WHERE type = 'discharge'`)).toBe(0);
       expect(await count(`SELECT COUNT(*) AS n FROM discharge_allocations`)).toBe(0);
       const calc = await new CalculationService(db).calculate(voyageId);
       expect(calc.holds[0]!.remain_tons).toBe(2800);
@@ -86,7 +86,7 @@ describe('storno and corrections with a reason (PROJ-0021/03)', () => {
       const { operation_id } = await ogv.discharge({ voyage_id: voyageId, hold_id: holds[0]!, tons: 500, event_date: '2026-05-02' });
       await expect(ogv.reverse(operation_id, { reason: '   ' })).rejects.toMatchObject({ code: 'correction.reason_required' });
       expect(await remaining(veles)).toBe(700);
-      expect(await count(`SELECT COUNT(*) AS n FROM operations`)).toBe(1);
+      expect(await count(`SELECT COUNT(*) AS n FROM operations WHERE type = 'discharge'`)).toBe(1);
     });
 
     it('only the last discharge of a hold is reversed: an earlier one → discharge.not_last until the later one is reversed', async () => {

@@ -25,6 +25,8 @@ const makeHoldCalc = (overrides: Partial<VoyageHoldCalc>): VoyageHoldCalc => ({
   fill_percent: 0.98,
   loaded_tons: 100,
   discharged_tons: 0,
+  shifted_out_tons: 0,
+  shifted_in_tons: 0,
   remain_tons: 100,
   used_volume_m3: 0,
   capacity_tons_100: 4000,

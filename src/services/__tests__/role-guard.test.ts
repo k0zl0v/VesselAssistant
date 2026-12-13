@@ -12,9 +12,11 @@ import { HoldParametersService } from '../HoldParametersService';
 import { ImportService } from '../ImportService';
 import { OgvService } from '../OgvService';
 import { OgvVesselService } from '../OgvVesselService';
+import { OperationService } from '../OperationService';
 import { PortService } from '../PortService';
 import { ReferenceService } from '../ReferenceService';
 import { SessionService, type OperatorRole } from '../SessionService';
+import { SofEventTypeService } from '../SofEventTypeService';
 import { SofService } from '../SofService';
 import { SofTimeSheetService } from '../SofTimeSheetService';
 import { VoyageService } from '../VoyageService';
@@ -51,6 +53,23 @@ const MUTATIONS: readonly [string, (db: NodeDb, ids: Ids) => Promise<unknown>][]
   ['ReferenceService.createHold', (db, i) => new ReferenceService(db).createHold({ vessel_id: i.vessel, hold_no: 9, volume_m3: 100 })],
   ['ReferenceService.createCrane', (db) => new ReferenceService(db).createCrane({ name: 'RO CRANE' })],
   ['PortService.create', (db) => new PortService(db).create({ name: 'RO PORT' })],
+  [
+    'PortService.update',
+    async (db) => {
+      const [port] = await db.select<{ id: string }>(`SELECT id FROM ports ORDER BY name LIMIT 1`);
+      return new PortService(db).update(port!.id, { time_zone: 'UTC' }, { reason: 'RO' });
+    },
+  ],
+  ['SofEventTypeService.create', (db) => new SofEventTypeService(db).create({ name: 'RO TYPE' })],
+  ['SofEventTypeService.update', (db) => new SofEventTypeService(db).update('sof-type-weather', { active: false }, { reason: 'RO' })],
+  ['SofEventTypeService.remove', (db) => new SofEventTypeService(db).remove('sof-type-bunkering', { reason: 'RO' })],
+  [
+    'OperationService.shift',
+    async (db, i) => {
+      const [h2] = await db.select<{ id: string }>(`SELECT id FROM holds WHERE vessel_id = ? AND hold_no = 2`, [i.vessel]);
+      return new OperationService(db).shift({ voyage_id: i.voyage, source_hold_id: i.hold, target_hold_id: h2!.id, tons: 1, event_date: '2026-05-02', acknowledge_overload: true });
+    },
+  ],
   [
     'CargoLotService.add',
     (db, i) =>
@@ -162,7 +181,7 @@ describe('read-only role (NFR-10): a viewer changes nothing through the service 
       measurement: await one(`SELECT id FROM crane_measurements WHERE excluded = 0 LIMIT 1`),
       shiftRecord: await one(`SELECT id FROM crane_shift_records WHERE operation_id IS NULL LIMIT 1`),
       lot: await one(`SELECT id FROM cargo_lots WHERE voyage_id = ? ORDER BY load_sequence DESC LIMIT 1`, [voyage_id]),
-      operation: await one(`SELECT id FROM operations WHERE voyage_id = ? ORDER BY rowid DESC LIMIT 1`, [voyage_id]),
+      operation: await one(`SELECT id FROM operations WHERE voyage_id = ? AND type = 'discharge' ORDER BY rowid DESC LIMIT 1`, [voyage_id]),
     };
   });
 

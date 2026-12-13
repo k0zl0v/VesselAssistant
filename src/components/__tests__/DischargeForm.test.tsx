@@ -118,7 +118,7 @@ describe('DischargeForm (D6 on the UI: a short hold is reported in the interface
     expect(screen.getByTestId('discharge-submit')).toBeDisabled();
 
     expect(await layersOf(db, holdId)).toEqual([{ load_sequence: 1, remaining_tons: 4002 }]);
-    expect(await db.select(`SELECT id FROM operations`)).toEqual([]);
+    expect(await db.select(`SELECT id FROM operations WHERE type = 'discharge'`)).toEqual([]);
   });
 
   it('S-4: with hold 3 picked the dialog shows its cargo SFM and 4 002.000 t; 1177 t previews the write-off down to 2 825.000', async () => {
@@ -228,7 +228,7 @@ describe('DischargeForm (D6 on the UI: a short hold is reported in the interface
     expect(error.textContent).not.toMatch(UUID);
     expect(onClose).not.toHaveBeenCalled();
     expect(await layersOf(db, holdId)).toEqual([{ load_sequence: 1, remaining_tons: 4001 }]);
-    expect(await db.select(`SELECT id FROM operations`)).toHaveLength(1);
+    expect(await db.select(`SELECT id FROM operations WHERE type = 'discharge'`)).toHaveLength(1);
   });
 
   it('previews LIFO top-down as a dry run, then writes exactly that on submit', async () => {

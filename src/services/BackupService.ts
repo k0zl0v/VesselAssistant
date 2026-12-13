@@ -1,6 +1,7 @@
 import type { AutoBackupHook } from './AutoBackupService';
 import type { BatchStatement, Db, SqlValue } from './db';
 import { AppError } from './errors';
+import { SOF_EVENT_TYPE_SEED } from './sofCategories';
 import { PROTEIN_ALLOWED } from './types';
 import { assertCanWrite } from './voyageGuard';
 import { nameSaysWheat } from './wheat';
@@ -38,11 +39,15 @@ const TABLES: readonly TableSpec[] = [
   },
   {
     name: 'ports',
-    columns: ['id', 'name', 'code'],
+    columns: ['id', 'name', 'code', 'time_zone'],
   },
   {
     name: 'cranes',
     columns: ['id', 'name', 'notes'],
+  },
+  {
+    name: 'sof_event_types',
+    columns: ['id', 'key', 'name', 'default_description', 'active', 'sort_order'],
   },
   {
     name: 'holds',
@@ -125,6 +130,7 @@ const TABLES: readonly TableSpec[] = [
       'crane_id',
       'tons',
       'description',
+      'cargo_lot_id',
       'created_at',
     ],
   },
@@ -138,6 +144,21 @@ const TABLES: readonly TableSpec[] = [
       'hold_id',
       'source_vessel',
       'discharged_tons',
+      'created_at',
+    ],
+  },
+  {
+    name: 'shift_allocations',
+    columns: [
+      'id',
+      'operation_id',
+      'cargo_lot_id',
+      'from_layer_id',
+      'to_layer_id',
+      'source_hold_id',
+      'target_hold_id',
+      'source_vessel',
+      'tons',
       'created_at',
     ],
   },
@@ -294,17 +315,26 @@ const TABLES: readonly TableSpec[] = [
 /** The tables and columns a backup carries; `backup.test.ts` checks them against the migrated schema. */
 export const BACKUP_TABLES: readonly TableSpec[] = TABLES;
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 /**
  * v1 predates `audit_log.user_role`/`reason`, v2 the crane/OGV/time-sheet tables and the
  * extra `documents` columns (0006–0009), v3 the drop of `crane_coefficients` (0010), v4
- * `cargoes.is_wheat` (0012, filled by `withCargoWheatFlag`); other missing tables and columns
- * import as empty/NULL.
+ * `cargoes.is_wheat` (0012, filled by `withCargoWheatFlag`), v5 the port time zone, the typical
+ * SOF events and shifting (0013–0015); other missing tables and columns import as empty/NULL,
+ * except `sof_event_types`: a snapshot without it keeps the seeded types (`withDefaults`).
  */
-const ACCEPTED_SCHEMA_VERSIONS: ReadonlySet<number> = new Set([1, 2, 3, 4, SCHEMA_VERSION]);
+const ACCEPTED_SCHEMA_VERSIONS: ReadonlySet<number> = new Set([1, 2, 3, 4, 5, SCHEMA_VERSION]);
 
 type Row = Record<string, SqlValue>;
+
+/**
+ * Configuration a restore replaces whole, without auditing the swap: the typical SOF events. Every
+ * database is seeded with them (0012), so auditing their wipe would write seventeen rows into the
+ * log of a fresh database and move the ids of the snapshot's own log (ADR-0006). Edits of a type are
+ * audited as usual; the snapshot's rows replace the target's after the audit triggers are dropped.
+ */
+const REPLACED_UNAUDITED: ReadonlySet<string> = new Set(['sof_event_types']);
 
 /** 0006's mapping of the old (operation_type, side) pair to a crane mode; null for shifting and the like. */
 function legacyCraneMode(row: Row): string | null {
@@ -356,6 +386,12 @@ function withCargoWheatFlag(tables: Record<string, Row[]>, schema_version: numbe
   if (schema_version >= 5 || !tables.cargoes) return tables;
   const cargoes = tables.cargoes.map((c) => ({ ...c, is_wheat: nameSaysWheat(String(c.name ?? '')) ? 1 : 0 }));
   return { ...tables, cargoes };
+}
+
+/** A snapshot older than 0012 has no typical SOF events; the restored database keeps the seeded ones. */
+function withDefaults(envelope: BackupEnvelope, tables: Record<string, Row[]>): Record<string, Row[]> {
+  if (envelope.tables.sof_event_types !== undefined) return tables;
+  return { ...tables, sof_event_types: SOF_EVENT_TYPE_SEED.map((r) => ({ ...r })) };
 }
 
 export interface BackupEnvelope {
@@ -453,20 +489,24 @@ export class BackupService {
         WHERE type = 'trigger' AND tbl_name <> 'audit_log' AND name LIKE 'audit\\_%' ESCAPE '\\'
         ORDER BY name`,
     );
-    const keepAuditIds = await this.auditIsEmpty(auditTriggers.map((tr) => tr.tbl_name));
+    const keepAuditIds = await this.auditIsEmpty(
+      auditTriggers.map((tr) => tr.tbl_name).filter((name) => !REPLACED_UNAUDITED.has(name)),
+    );
 
     const batch: BatchStatement[] = [];
     if (wipeFirst) {
       // Reverse FK dependency order so children go first. audit_log is
       // append-only (0004 aborts DELETE); the deletes are audited as usual.
       for (let i = TABLES.length - 1; i >= 0; i--) {
-        if (TABLES[i]!.name === 'audit_log') continue;
-        batch.push({ sql: `DELETE FROM ${TABLES[i]!.name}`, params: [] });
+        const name = TABLES[i]!.name;
+        if (name === 'audit_log' || REPLACED_UNAUDITED.has(name)) continue;
+        batch.push({ sql: `DELETE FROM ${name}`, params: [] });
       }
     }
     for (const tr of auditTriggers) batch.push({ sql: `DROP TRIGGER "${tr.name}"`, params: [] });
+    if (wipeFirst) for (const name of REPLACED_UNAUDITED) batch.push({ sql: `DELETE FROM ${name}`, params: [] });
 
-    const tables = withCargoWheatFlag(withLegacyCraneRows(envelope), envelope.schema_version);
+    const tables = withDefaults(envelope, withCargoWheatFlag(withLegacyCraneRows(envelope), envelope.schema_version));
     for (const spec of TABLES) {
       const rows = tables[spec.name];
       if (!rows || rows.length === 0) continue;
@@ -474,7 +514,8 @@ export class BackupService {
       const columns = spec.name === 'audit_log' && !keepAuditIds ? spec.columns.filter((c) => c !== 'id') : spec.columns;
       const colList = columns.map((c) => `"${c}"`).join(', ');
       const placeholders = columns.map(() => '?').join(', ');
-      const sql = `INSERT INTO ${spec.name} (${colList}) VALUES (${placeholders})`;
+      const verb = REPLACED_UNAUDITED.has(spec.name) ? 'INSERT OR REPLACE' : 'INSERT';
+      const sql = `${verb} INTO ${spec.name} (${colList}) VALUES (${placeholders})`;
 
       const ordered = spec.name === 'audit_log' ? [...rows].sort((a, b) => Number(a.id) - Number(b.id)) : rows;
       for (const row of ordered) {

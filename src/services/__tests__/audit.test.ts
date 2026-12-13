@@ -181,7 +181,8 @@ describe('audit_log triggers — FR-10', () => {
       event_date: '2026-05-01',
     });
 
-    const opsAudit = await audit.list({ entity_type: 'operations' });
+    // Each lot's loading operation (FR-04) is audited too; the discharge adds one more row.
+    const opsAudit = (await audit.list({ entity_type: 'operations' })).filter((r) => r.entity_id === result.operation_id);
     expect(opsAudit).toHaveLength(1);
     expect(opsAudit[0]!.action).toBe('insert');
     expect(opsAudit[0]!.entity_id).toBe(result.operation_id);
