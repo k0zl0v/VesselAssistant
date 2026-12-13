@@ -1,0 +1,139 @@
+creator VesselAssistant
+== sheet CARGO ORIGIN
+columns [12,22,12,22,14,14,14]
+merges ["A1:G1"]
+pageSetup {"blackAndWhite":false,"cellComments":"None","copies":1,"draft":false,"errors":"displayed","firstPageNumber":1,"fitToHeight":0,"fitToPage":true,"fitToWidth":1,"horizontalCentered":true,"horizontalDpi":4294967295,"margins":{"bottom":0.7,"footer":0.3,"header":0.3,"left":0.5,"right":0.5,"top":0.6},"orientation":"portrait","pageOrder":"downThenOver","paperSize":9,"scale":100,"showGridLines":false,"showRowColHeaders":false,"useFirstPageNumber":false,"usePrinterDefaults":false,"verticalCentered":false,"verticalDpi":4294967295}
+headerFooter {"oddFooter":"&LGenerated: <STAMP>&RPage &P of &N"}
+row 1
+  A1 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true,"size":14},"v":"CARGO ORIGIN REPORT"}
+  B1 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true,"size":14},"v":"CARGO ORIGIN REPORT"}
+  C1 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true,"size":14},"v":"CARGO ORIGIN REPORT"}
+  D1 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true,"size":14},"v":"CARGO ORIGIN REPORT"}
+  E1 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true,"size":14},"v":"CARGO ORIGIN REPORT"}
+  F1 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true,"size":14},"v":"CARGO ORIGIN REPORT"}
+  G1 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true,"size":14},"v":"CARGO ORIGIN REPORT"}
+row 2
+  A2 {"v":"m/v NORD STAR · Voyage No NS-07"}
+row 3
+  A3 {"v":"Generated: <STAMP>"}
+row 5
+  A5 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"Remaining on board by source vessel"}
+row 6
+  A6 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Source Vessel"}
+  B6 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Holds"}
+  C6 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Loaded"}
+  D6 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Discharged"}
+  E6 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Remaining"}
+row 7
+  A7 {"v":"DIANA MARIA"}
+  B7 {"v":"№1, №2, №3, №5"}
+  C7 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":12276.955}
+  D7 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":2101.25}
+  E7 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":10175.705}
+row 8
+  A8 {"v":"VELES"}
+  B8 {"v":"№1, №2, №4"}
+  C8 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":13488}
+  D8 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":0}
+  E8 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":13488}
+row 9
+  A9 {"border":{},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"TOTAL"}
+  C9 {"alignment":{"horizontal":"right"},"border":{},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"numFmt":"0.000","v":25764.955}
+  D9 {"alignment":{"horizontal":"right"},"border":{},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"numFmt":"0.000","v":2101.25}
+  E9 {"alignment":{"horizontal":"right"},"border":{},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"numFmt":"0.000","v":23663.705}
+row 11
+  A11 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"Layers by hold (top of stack first)"}
+row 12
+  A12 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Hold"}
+  B12 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Layer"}
+  C12 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Source Vessel"}
+  D12 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Cargo / Protein"}
+  E12 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"B/L"}
+  F12 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Loaded"}
+  G12 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Remaining"}
+row 13
+  A13 {"v":"№1"}
+  B13 {"v":"2"}
+  C13 {"v":"VELES"}
+  D13 {"v":"SFM"}
+  E13 {"v":"BL-77"}
+  F13 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":50}
+  G13 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":50}
+row 14
+  A14 {"v":"№1"}
+  B14 {"v":"1"}
+  C14 {"v":"DIANA MARIA"}
+  D14 {"v":"SFM"}
+  E14 {"v":""}
+  F14 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":4082}
+  G14 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":3981.75}
+row 15
+  A15 {"v":"№2"}
+  B15 {"v":"2"}
+  C15 {"v":"DIANA MARIA"}
+  D15 {"v":"WHEAT 12.5%"}
+  E15 {"v":""}
+  F15 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":30}
+  G15 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":30}
+row 16
+  A16 {"v":"№2"}
+  B16 {"v":"1"}
+  C16 {"v":"VELES"}
+  D16 {"v":"WHEAT"}
+  E16 {"v":""}
+  F16 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":7073}
+  G16 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":7073}
+row 17
+  A17 {"v":"№3"}
+  B17 {"v":"1"}
+  C17 {"v":"DIANA MARIA"}
+  D17 {"v":"SFM"}
+  E17 {"v":""}
+  F17 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":4002}
+  G17 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":2825}
+row 18
+  A18 {"v":"№4"}
+  B18 {"v":"1"}
+  C18 {"v":"VELES"}
+  D18 {"v":"WHEAT"}
+  E18 {"v":""}
+  F18 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":6365}
+  G18 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":6365}
+row 19
+  A19 {"v":"№5"}
+  B19 {"v":"1"}
+  C19 {"v":"DIANA MARIA"}
+  D19 {"v":"SFM"}
+  E19 {"v":""}
+  F19 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":4162.955}
+  G19 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":3338.955}
+row 21
+  A21 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"Write-offs by discharge operation"}
+row 22
+  A22 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Operation"}
+  B22 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Date"}
+  C22 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Time"}
+  D22 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Hold"}
+  E22 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Source Vessel"}
+  F22 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Tons"}
+row 23
+  A23 {"v":"#1"}
+  B23 {"v":"2026-05-01"}
+  C23 {"v":""}
+  D23 {"v":"№3"}
+  E23 {"v":"DIANA MARIA"}
+  F23 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":1177}
+row 24
+  A24 {"v":"#2"}
+  B24 {"v":"2026-05-01"}
+  C24 {"v":""}
+  D24 {"v":"№5"}
+  E24 {"v":"DIANA MARIA"}
+  F24 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":824}
+row 25
+  A25 {"v":"#3"}
+  B25 {"v":"2026-05-04"}
+  C25 {"v":"06:00–08:30"}
+  D25 {"v":"№1"}
+  E25 {"v":"DIANA MARIA"}
+  F25 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":100.25}

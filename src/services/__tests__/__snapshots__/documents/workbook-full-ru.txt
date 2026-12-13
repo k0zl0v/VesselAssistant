@@ -1,0 +1,606 @@
+creator VesselAssistant
+== sheet NORD STAR
+columns [8,18,11,10,12,12,12,13,13,13]
+merges ["A1:D1"]
+pageSetup {"blackAndWhite":false,"cellComments":"None","copies":1,"draft":false,"errors":"displayed","firstPageNumber":1,"fitToHeight":0,"fitToPage":true,"fitToWidth":1,"horizontalCentered":true,"horizontalDpi":4294967295,"margins":{"bottom":0.7,"footer":0.3,"header":0.3,"left":0.5,"right":0.5,"top":0.6},"orientation":"landscape","pageOrder":"downThenOver","paperSize":9,"printTitlesRow":"6:6","scale":100,"showGridLines":false,"showRowColHeaders":false,"useFirstPageNumber":false,"usePrinterDefaults":false,"verticalCentered":false,"verticalDpi":4294967295}
+headerFooter {"oddFooter":"&LСформирован: <STAMP>&RСтр. &P из &N"}
+row 1
+  A1 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true,"size":14},"v":"т/х NORD STAR"}
+  B1 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true,"size":14},"v":"т/х NORD STAR"}
+  C1 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true,"size":14},"v":"т/х NORD STAR"}
+  D1 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true,"size":14},"v":"т/х NORD STAR"}
+row 2
+  A2 {"v":"Флаг: PANAMA"}
+  F2 {"v":"Порт погрузки: KAVKAZ ROAD"}
+row 3
+  A3 {"v":"Рейс №: NS-07"}
+  F3 {"v":"Порт выгрузки: ALEXANDRIA"}
+row 4
+  A4 {"v":"Статус: открыт"}
+  F4 {"v":"Сформирован: <STAMP>"}
+row 6
+  A6 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Трюм"}
+  B6 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Груз / протеин"}
+  C6 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"УПО (SF)"}
+  D6 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Объём м³"}
+  E6 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Погружено"}
+  F6 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Выгружено"}
+  G6 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Остаток"}
+  H6 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Вместимость 98%"}
+  I6 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Свободно 98%"}
+  J6 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Свободный объём %"}
+row 7
+  A7 {"v":"№1"}
+  B7 {"v":"SFM"}
+  C7 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":1.44}
+  D7 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":10340.5}
+  E7 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":4132}
+  F7 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":100.25}
+  G7 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":4031.75}
+  H7 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":7037.284722222223}
+  I7 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":3005.5347222222226}
+  J7 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.0","v":43.854552487790734}
+row 8
+  A8 {"v":"№2"}
+  B8 {"v":"WHEAT 12.5%"}
+  C8 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":1.226}
+  D8 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":11187.3}
+  E8 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":7103}
+  F8 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":0}
+  G8 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":7103}
+  H8 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":8942.539967373572}
+  I8 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":1839.539967373572}
+  J8 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.0","v":22.15925200897445}
+row 9
+  A9 {"v":"№3"}
+  B9 {"v":"SFM"}
+  C9 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":1.44}
+  D9 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":10749.8}
+  E9 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":4002}
+  F9 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":1177}
+  G9 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":2825}
+  H9 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":7315.83611111111}
+  I9 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":4490.83611111111}
+  J9 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.0","v":62.15743548717185}
+row 10
+  A10 {"v":"№4"}
+  B10 {"v":"WHEAT"}
+  C10 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":1.226}
+  D10 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":11187.3}
+  E10 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":6365}
+  F10 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":0}
+  G10 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":6365}
+  H10 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":8942.539967373572}
+  I10 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":2577.539967373572}
+  J10 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.0","v":30.246887095188285}
+row 11
+  A11 {"v":"№5"}
+  B11 {"v":"SFM"}
+  C11 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":1.44}
+  D11 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":10767.2}
+  E11 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":4162.955}
+  F11 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":824}
+  G11 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":3338.955}
+  H11 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":7327.677777777778}
+  I11 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":3988.722777777778}
+  J11 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.0","v":55.34498105357011}
+row 12
+  A12 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"ИТОГО"}
+  E12 {"alignment":{"horizontal":"right"},"border":{"top":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"numFmt":"0.000","v":25764.955}
+  F12 {"alignment":{"horizontal":"right"},"border":{"top":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"numFmt":"0.000","v":2101.25}
+  G12 {"alignment":{"horizontal":"right"},"border":{"top":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"numFmt":"0.000","v":23663.705}
+  H12 {"border":{"top":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":null}
+  I12 {"alignment":{"horizontal":"right"},"border":{"top":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"numFmt":"0.000","v":15902.173545858255}
+row 14
+  A14 {"v":"На борту"}
+  B14 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":23663.705}
+row 15
+  A15 {"v":"Выгружено"}
+  B15 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":2101.25}
+row 16
+  A16 {"v":"Свободно всего 100%"}
+  B16 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":16709.640454957404}
+row 17
+  A17 {"v":"Свободно всего 98%"}
+  B17 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":15902.173545858255}
+row 19
+  A19 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"Партии груза"}
+row 20
+  A20 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Трюм"}
+  B20 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Слой"}
+  C20 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Судно-источник"}
+  D20 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Коносамент"}
+  E20 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Груз"}
+  F20 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Протеин"}
+  G20 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Погружено"}
+  H20 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Остаток"}
+row 21
+  A21 {"v":"№1"}
+  B21 {"v":"2"}
+  C21 {"v":"VELES"}
+  D21 {"v":"BL-77"}
+  E21 {"v":"SFM"}
+  F21 {"v":""}
+  G21 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":50}
+  H21 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":50}
+row 22
+  A22 {"v":"№1"}
+  B22 {"v":"1"}
+  C22 {"v":"DIANA MARIA"}
+  D22 {"v":""}
+  E22 {"v":"SFM"}
+  F22 {"v":""}
+  G22 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":4082}
+  H22 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":3981.75}
+row 23
+  A23 {"v":"№2"}
+  B23 {"v":"2"}
+  C23 {"v":"DIANA MARIA"}
+  D23 {"v":""}
+  E23 {"v":"WHEAT"}
+  F23 {"v":"12.5%"}
+  G23 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":30}
+  H23 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":30}
+row 24
+  A24 {"v":"№2"}
+  B24 {"v":"1"}
+  C24 {"v":"VELES"}
+  D24 {"v":""}
+  E24 {"v":"WHEAT"}
+  F24 {"v":""}
+  G24 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":7073}
+  H24 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":7073}
+row 25
+  A25 {"v":"№3"}
+  B25 {"v":"1"}
+  C25 {"v":"DIANA MARIA"}
+  D25 {"v":""}
+  E25 {"v":"SFM"}
+  F25 {"v":""}
+  G25 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":4002}
+  H25 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":2825}
+row 26
+  A26 {"v":"№4"}
+  B26 {"v":"1"}
+  C26 {"v":"VELES"}
+  D26 {"v":""}
+  E26 {"v":"WHEAT"}
+  F26 {"v":""}
+  G26 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":6365}
+  H26 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":6365}
+row 27
+  A27 {"v":"№5"}
+  B27 {"v":"1"}
+  C27 {"v":"DIANA MARIA"}
+  D27 {"v":""}
+  E27 {"v":"SFM"}
+  F27 {"v":""}
+  G27 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":4162.955}
+  H27 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":3338.955}
+== sheet SOF
+columns [12,8,8,22,40,12,12]
+merges ["A10:C10","A11:C11","A12:C12","A13:C13","A14:C14","A15:C15","A16:C16","A17:C17","A18:C18","A19:C19","A1:G1","A20:C20","A21:C21","A22:G22","A2:G2","A34:G36","A3:G3","A5:C5","A6:C6","A7:C7","A8:C8","A9:C9","D10:G10","D11:G11","D12:G12","D13:G13","D14:G14","D15:G15","D16:G16","D17:G17","D18:G18","D19:G19","D20:G20","D21:G21","D5:G5","D6:G6","D7:G7","D8:G8","D9:G9"]
+pageSetup {"blackAndWhite":false,"cellComments":"None","copies":1,"draft":false,"errors":"displayed","firstPageNumber":1,"fitToHeight":0,"fitToPage":true,"fitToWidth":1,"horizontalCentered":true,"horizontalDpi":4294967295,"margins":{"bottom":0.7,"footer":0.3,"header":0.3,"left":0.5,"right":0.5,"top":0.6},"orientation":"portrait","pageOrder":"downThenOver","paperSize":9,"printTitlesRow":"24:24","scale":100,"showGridLines":false,"showRowColHeaders":false,"useFirstPageNumber":false,"usePrinterDefaults":false,"verticalCentered":false,"verticalDpi":4294967295}
+headerFooter {"oddFooter":"&LСформирован: <STAMP>&RСтр. &P из &N"}
+row 1
+  A1 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true,"size":14},"v":"АКТ УЧЁТА СТОЯНОЧНОГО ВРЕМЕНИ (STATEMENT OF FACTS / STANDARD TIME SHEET)"}
+  B1 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true,"size":14},"v":"АКТ УЧЁТА СТОЯНОЧНОГО ВРЕМЕНИ (STATEMENT OF FACTS / STANDARD TIME SHEET)"}
+  C1 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true,"size":14},"v":"АКТ УЧЁТА СТОЯНОЧНОГО ВРЕМЕНИ (STATEMENT OF FACTS / STANDARD TIME SHEET)"}
+  D1 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true,"size":14},"v":"АКТ УЧЁТА СТОЯНОЧНОГО ВРЕМЕНИ (STATEMENT OF FACTS / STANDARD TIME SHEET)"}
+  E1 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true,"size":14},"v":"АКТ УЧЁТА СТОЯНОЧНОГО ВРЕМЕНИ (STATEMENT OF FACTS / STANDARD TIME SHEET)"}
+  F1 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true,"size":14},"v":"АКТ УЧЁТА СТОЯНОЧНОГО ВРЕМЕНИ (STATEMENT OF FACTS / STANDARD TIME SHEET)"}
+  G1 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true,"size":14},"v":"АКТ УЧЁТА СТОЯНОЧНОГО ВРЕМЕНИ (STATEMENT OF FACTS / STANDARD TIME SHEET)"}
+row 2
+  A2 {"v":"т/х NORD STAR · рейс № NS-07"}
+  B2 {"v":"т/х NORD STAR · рейс № NS-07"}
+  C2 {"v":"т/х NORD STAR · рейс № NS-07"}
+  D2 {"v":"т/х NORD STAR · рейс № NS-07"}
+  E2 {"v":"т/х NORD STAR · рейс № NS-07"}
+  F2 {"v":"т/х NORD STAR · рейс № NS-07"}
+  G2 {"v":"т/х NORD STAR · рейс № NS-07"}
+row 3
+  A3 {"v":"Сформирован: <STAMP>"}
+  B3 {"v":"Сформирован: <STAMP>"}
+  C3 {"v":"Сформирован: <STAMP>"}
+  D3 {"v":"Сформирован: <STAMP>"}
+  E3 {"v":"Сформирован: <STAMP>"}
+  F3 {"v":"Сформирован: <STAMP>"}
+  G3 {"v":"Сформирован: <STAMP>"}
+row 5
+  A5 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"1. Судоходная компания"}
+  B5 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"1. Судоходная компания"}
+  C5 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"1. Судоходная компания"}
+  D5 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"BLACK SEA AGENCY"}
+  E5 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"BLACK SEA AGENCY"}
+  F5 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"BLACK SEA AGENCY"}
+  G5 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"BLACK SEA AGENCY"}
+row 6
+  A6 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"2. Название судна"}
+  B6 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"2. Название судна"}
+  C6 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"2. Название судна"}
+  D6 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"NORD STAR"}
+  E6 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"NORD STAR"}
+  F6 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"NORD STAR"}
+  G6 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"NORD STAR"}
+row 7
+  A7 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"3. Порт"}
+  B7 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"3. Порт"}
+  C7 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"3. Порт"}
+  D7 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"KAVKAZ ROAD"}
+  E7 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"KAVKAZ ROAD"}
+  F7 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"KAVKAZ ROAD"}
+  G7 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"KAVKAZ ROAD"}
+row 8
+  A8 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"4. Владельцы"}
+  B8 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"4. Владельцы"}
+  C8 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"4. Владельцы"}
+  D8 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"NORD SHIPPING LTD"}
+  E8 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"NORD SHIPPING LTD"}
+  F8 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"NORD SHIPPING LTD"}
+  G8 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"NORD SHIPPING LTD"}
+row 9
+  A9 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"8. Груз"}
+  B9 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"8. Груз"}
+  C9 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"8. Груз"}
+  D9 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"SFM · WHEAT"}
+  E9 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"SFM · WHEAT"}
+  F9 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"SFM · WHEAT"}
+  G9 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"SFM · WHEAT"}
+row 10
+  A10 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"13. Charter Party"}
+  B10 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"13. Charter Party"}
+  C10 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"13. Charter Party"}
+  D10 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"GENCON 1994 dd 2026-04-01"}
+  E10 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"GENCON 1994 dd 2026-04-01"}
+  F10 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"GENCON 1994 dd 2026-04-01"}
+  G10 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"GENCON 1994 dd 2026-04-01"}
+row 11
+  A11 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"14. Bill of discharge weight"}
+  B11 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"14. Bill of discharge weight"}
+  C11 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"14. Bill of discharge weight"}
+  D11 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":2001.5}
+  E11 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":2001.5}
+  F11 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":2001.5}
+  G11 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":2001.5}
+row 12
+  A12 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"16. Прибытие на рейд"}
+  B12 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"16. Прибытие на рейд"}
+  C12 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"16. Прибытие на рейд"}
+  D12 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-04-30 18:00"}
+  E12 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-04-30 18:00"}
+  F12 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-04-30 18:00"}
+  G12 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-04-30 18:00"}
+row 13
+  A13 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"15. NOR вручён"}
+  B13 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"15. NOR вручён"}
+  C13 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"15. NOR вручён"}
+  D13 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-05-01 06:00"}
+  E13 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-05-01 06:00"}
+  F13 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-05-01 06:00"}
+  G13 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-05-01 06:00"}
+row 14
+  A14 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"18. NOR принят"}
+  B14 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"18. NOR принят"}
+  C14 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"18. NOR принят"}
+  D14 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-05-01 08:00 — as per C/P"}
+  E14 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-05-01 08:00 — as per C/P"}
+  F14 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-05-01 08:00 — as per C/P"}
+  G14 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-05-01 08:00 — as per C/P"}
+row 15
+  A15 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"5. Ошвартован"}
+  B15 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"5. Ошвартован"}
+  C15 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"5. Ошвартован"}
+  D15 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":""}
+  E15 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":""}
+  F15 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":""}
+  G15 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":""}
+row 16
+  A16 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"6. Погрузка начата"}
+  B16 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"6. Погрузка начата"}
+  C16 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"6. Погрузка начата"}
+  D16 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-05-01 22:00"}
+  E16 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-05-01 22:00"}
+  F16 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-05-01 22:00"}
+  G16 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-05-01 22:00"}
+row 17
+  A17 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"7. Погрузка окончена"}
+  B17 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"7. Погрузка окончена"}
+  C17 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"7. Погрузка окончена"}
+  D17 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-05-02 04:00"}
+  E17 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-05-02 04:00"}
+  F17 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-05-02 04:00"}
+  G17 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-05-02 04:00"}
+row 18
+  A18 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"9. Выгрузка начата"}
+  B18 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"9. Выгрузка начата"}
+  C18 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"9. Выгрузка начата"}
+  D18 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":""}
+  E18 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":""}
+  F18 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":""}
+  G18 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":""}
+row 19
+  A19 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"10. Выгрузка окончена"}
+  B19 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"10. Выгрузка окончена"}
+  C19 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"10. Выгрузка окончена"}
+  D19 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":""}
+  E19 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":""}
+  F19 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":""}
+  G19 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":""}
+row 20
+  A20 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"11. Документы на борту"}
+  B20 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"11. Документы на борту"}
+  C20 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"11. Документы на борту"}
+  D20 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-05-02 10:00"}
+  E20 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-05-02 10:00"}
+  F20 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-05-02 10:00"}
+  G20 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2026-05-02 10:00"}
+row 21
+  A21 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"12. Судно отошло"}
+  B21 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"12. Судно отошло"}
+  C21 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"12. Судно отошло"}
+  D21 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":""}
+  E21 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":""}
+  F21 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":""}
+  G21 {"alignment":{"horizontal":"left","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":""}
+row 22
+  A22 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"italic":true},"v":"Всё время — местное время порта, как записано в журнале; пересчёта часовых поясов нет."}
+  B22 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"italic":true},"v":"Всё время — местное время порта, как записано в журнале; пересчёта часовых поясов нет."}
+  C22 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"italic":true},"v":"Всё время — местное время порта, как записано в журнале; пересчёта часовых поясов нет."}
+  D22 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"italic":true},"v":"Всё время — местное время порта, как записано в журнале; пересчёта часовых поясов нет."}
+  E22 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"italic":true},"v":"Всё время — местное время порта, как записано в журнале; пересчёта часовых поясов нет."}
+  F22 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"italic":true},"v":"Всё время — местное время порта, как записано в журнале; пересчёта часовых поясов нет."}
+  G22 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"italic":true},"v":"Всё время — местное время порта, как записано в журнале; пересчёта часовых поясов нет."}
+row 24
+  A24 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Дата"}
+  B24 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"С"}
+  C24 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"По"}
+  D24 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Событие"}
+  E24 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Описание"}
+  F24 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"За сутки, т"}
+  G24 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Всего, т"}
+row 25
+  A25 {"v":"2026-04-30"}
+  B25 {"v":"18:00"}
+  C25 {"v":""}
+  D25 {"v":"Прибытие"}
+  E25 {"alignment":{"vertical":"top","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":""}
+row 26
+  A26 {"v":"2026-05-01"}
+  B26 {"v":"06:00"}
+  C26 {"v":""}
+  D26 {"v":"NOR подан"}
+  E26 {"alignment":{"vertical":"top","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"Notice of Readiness tendered"}
+row 27
+  A27 {"v":"2026-05-01"}
+  B27 {"v":"08:00"}
+  C27 {"v":""}
+  D27 {"v":"NOR принят"}
+  E27 {"alignment":{"vertical":"top","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":""}
+row 28
+  A28 {"v":"2026-05-01"}
+  B28 {"v":"22:00"}
+  C28 {"v":"24:00"}
+  D28 {"v":"Начало погрузки"}
+  E28 {"alignment":{"vertical":"top","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"Loading operations commenced"}
+  F28 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":1177}
+  G28 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":1177}
+row 29
+  A29 {"v":"2026-05-02"}
+  B29 {"v":"00:00"}
+  C29 {"v":"04:00"}
+  D29 {"v":"Начало погрузки"}
+  E29 {"alignment":{"vertical":"top","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"Loading operations commenced"}
+  F29 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":824}
+  G29 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":2001}
+row 30
+  A30 {"v":"2026-05-02"}
+  B30 {"v":"04:00"}
+  C30 {"v":"06:00"}
+  D30 {"v":"Rain stop"}
+  E30 {"alignment":{"vertical":"top","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"Hatches closed"}
+row 31
+  A31 {"v":"2026-05-02"}
+  B31 {"v":""}
+  C31 {"v":""}
+  D31 {"v":"own_note_type"}
+  E31 {"alignment":{"vertical":"top","wrapText":true},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"Draft survey"}
+row 33
+  A33 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"Замечания"}
+row 34
+  A34 {"border":{"bottom":{"style":"thin"},"left":{"style":"thin"},"right":{"style":"thin"},"top":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  B34 {"border":{"bottom":{"style":"thin"},"left":{"style":"thin"},"right":{"style":"thin"},"top":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  C34 {"border":{"bottom":{"style":"thin"},"left":{"style":"thin"},"right":{"style":"thin"},"top":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  D34 {"border":{"bottom":{"style":"thin"},"left":{"style":"thin"},"right":{"style":"thin"},"top":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  E34 {"border":{"bottom":{"style":"thin"},"left":{"style":"thin"},"right":{"style":"thin"},"top":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  F34 {"border":{"bottom":{"style":"thin"},"left":{"style":"thin"},"right":{"style":"thin"},"top":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  G34 {"border":{"bottom":{"style":"thin"},"left":{"style":"thin"},"right":{"style":"thin"},"top":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+row 35
+  A35 {"border":{"bottom":{"style":"thin"},"left":{"style":"thin"},"right":{"style":"thin"},"top":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  B35 {"border":{"bottom":{"style":"thin"},"left":{"style":"thin"},"right":{"style":"thin"},"top":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  C35 {"border":{"bottom":{"style":"thin"},"left":{"style":"thin"},"right":{"style":"thin"},"top":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  D35 {"border":{"bottom":{"style":"thin"},"left":{"style":"thin"},"right":{"style":"thin"},"top":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  E35 {"border":{"bottom":{"style":"thin"},"left":{"style":"thin"},"right":{"style":"thin"},"top":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  F35 {"border":{"bottom":{"style":"thin"},"left":{"style":"thin"},"right":{"style":"thin"},"top":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  G35 {"border":{"bottom":{"style":"thin"},"left":{"style":"thin"},"right":{"style":"thin"},"top":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+row 36
+  A36 {"border":{"bottom":{"style":"thin"},"left":{"style":"thin"},"right":{"style":"thin"},"top":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  B36 {"border":{"bottom":{"style":"thin"},"left":{"style":"thin"},"right":{"style":"thin"},"top":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  C36 {"border":{"bottom":{"style":"thin"},"left":{"style":"thin"},"right":{"style":"thin"},"top":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  D36 {"border":{"bottom":{"style":"thin"},"left":{"style":"thin"},"right":{"style":"thin"},"top":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  E36 {"border":{"bottom":{"style":"thin"},"left":{"style":"thin"},"right":{"style":"thin"},"top":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  F36 {"border":{"bottom":{"style":"thin"},"left":{"style":"thin"},"right":{"style":"thin"},"top":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  G36 {"border":{"bottom":{"style":"thin"},"left":{"style":"thin"},"right":{"style":"thin"},"top":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+row 38
+  A38 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"Капитан"}
+  E38 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"Агент"}
+row 39 height=24
+  A39 {"v":"Ф. И. О.:"}
+  B39 {"border":{"bottom":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  C39 {"border":{"bottom":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  E39 {"v":"Ф. И. О.:"}
+  F39 {"border":{"bottom":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  G39 {"border":{"bottom":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+row 40 height=24
+  A40 {"v":"Подпись:"}
+  B40 {"border":{"bottom":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  C40 {"border":{"bottom":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  E40 {"v":"Подпись:"}
+  F40 {"border":{"bottom":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  G40 {"border":{"bottom":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+row 41 height=24
+  A41 {"v":"Дата:"}
+  B41 {"border":{"bottom":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  C41 {"border":{"bottom":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  E41 {"v":"Дата:"}
+  F41 {"border":{"bottom":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  G41 {"border":{"bottom":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+row 42 height=24
+  A42 {"v":"Печать:"}
+  B42 {"border":{"bottom":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  C42 {"border":{"bottom":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  E42 {"v":"Печать:"}
+  F42 {"border":{"bottom":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+  G42 {"border":{"bottom":{"style":"thin"}},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":null}
+== sheet OGV
+columns [12,10,10,20,8,16]
+merges []
+pageSetup {"blackAndWhite":false,"cellComments":"None","copies":1,"draft":false,"errors":"displayed","firstPageNumber":1,"fitToHeight":0,"fitToPage":true,"fitToWidth":1,"horizontalCentered":true,"horizontalDpi":4294967295,"margins":{"bottom":0.7,"footer":0.3,"header":0.3,"left":0.5,"right":0.5,"top":0.6},"orientation":"portrait","pageOrder":"downThenOver","paperSize":9,"printTitlesRow":"1:1","scale":100,"showGridLines":false,"showRowColHeaders":false,"useFirstPageNumber":false,"usePrinterDefaults":false,"verticalCentered":false,"verticalDpi":4294967295}
+headerFooter {"oddFooter":"&LСформирован: <STAMP>&RСтр. &P из &N"}
+row 1
+  A1 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Дата"}
+  B1 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"С"}
+  C1 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"По"}
+  D1 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Судно-источник"}
+  E1 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Трюм №"}
+  F1 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Выгружено, т"}
+row 2
+  A2 {"v":"2026-05-01"}
+  B2 {"v":""}
+  C2 {"v":""}
+  D2 {"v":"DIANA MARIA"}
+  E2 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0","v":3}
+  F2 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":1177}
+row 3
+  A3 {"v":"2026-05-01"}
+  B3 {"v":""}
+  C3 {"v":""}
+  D3 {"v":"DIANA MARIA"}
+  E3 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0","v":5}
+  F3 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":824}
+row 4
+  A4 {"v":"2026-05-04"}
+  B4 {"v":"06:00"}
+  C4 {"v":"08:30"}
+  D4 {"v":"DIANA MARIA"}
+  E4 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0","v":1}
+  F4 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":100.25}
+row 5
+  A5 {"border":{},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"ИТОГО"}
+  F5 {"alignment":{"horizontal":"right"},"border":{},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"numFmt":"0.000","v":2101.25}
+== sheet CRANE CORR.
+columns [12,26,14,14,13,16,14,26,22]
+merges []
+pageSetup {"blackAndWhite":false,"cellComments":"None","copies":1,"draft":false,"errors":"displayed","firstPageNumber":1,"fitToHeight":0,"fitToPage":true,"fitToWidth":1,"horizontalCentered":true,"horizontalDpi":4294967295,"margins":{"bottom":0.7,"footer":0.3,"header":0.3,"left":0.5,"right":0.5,"top":0.6},"orientation":"landscape","pageOrder":"downThenOver","paperSize":9,"printTitlesRow":"1:1","scale":100,"showGridLines":false,"showRowColHeaders":false,"useFirstPageNumber":false,"usePrinterDefaults":false,"verticalCentered":false,"verticalDpi":4294967295}
+headerFooter {"oddFooter":"&LСформирован: <STAMP>&RСтр. &P из &N"}
+row 1
+  A1 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Дата"}
+  B1 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Режим"}
+  C1 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Кран"}
+  D1 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"По весам, т"}
+  E1 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Коэффициент"}
+  F1 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"С поправкой, т"}
+  G1 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Разница, т"}
+  H1 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Операция"}
+  I1 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Примечание"}
+row 2
+  A2 {"v":"2026-05-03"}
+  B2 {"v":"ИЗ СЕБЯ"}
+  C2 {"v":"CRANE # 2"}
+  D2 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":824}
+  E2 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":0.96}
+  F2 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":858.3333333333334}
+  G2 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":34.33333333333337}
+  H2 {"v":""}
+  I2 {"v":""}
+row 3
+  A3 {"v":"2026-05-03"}
+  B3 {"v":"ПРЯМОЙ ВАРИАНТ"}
+  C3 {"v":"CRANE # 1"}
+  D3 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":2154}
+  E3 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":1.13}
+  F3 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":1906.194690265487}
+  G3 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":-247.805309734513}
+  H3 {"v":""}
+  I3 {"v":""}
+row 4
+  A4 {"border":{},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"2026-05-03"}
+  B4 {"border":{},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"ИТОГО"}
+  D4 {"alignment":{"horizontal":"right"},"border":{},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"numFmt":"0.000","v":2978}
+  F4 {"alignment":{"horizontal":"right"},"border":{},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"numFmt":"0.000","v":2764.5280235988203}
+  G4 {"alignment":{"horizontal":"right"},"border":{},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"numFmt":"0.000","v":-213.47197640117975}
+row 5
+  A5 {"v":"2026-05-04"}
+  B5 {"v":"ПРЯМОЙ ВАРИАНТ"}
+  C5 {"v":"CRANE # 1"}
+  D5 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":100.25}
+  E5 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":1.1}
+  F5 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":91.13636363636363}
+  G5 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":-9.113636363636374}
+  H5 {"v":"2026-05-04 · 06:00 · Трюм 1"}
+  I5 {"v":""}
+row 6
+  A6 {"border":{},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"2026-05-04"}
+  B6 {"border":{},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"ИТОГО"}
+  D6 {"alignment":{"horizontal":"right"},"border":{},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"numFmt":"0.000","v":100.25}
+  F6 {"alignment":{"horizontal":"right"},"border":{},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"numFmt":"0.000","v":91.13636363636363}
+  G6 {"alignment":{"horizontal":"right"},"border":{},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"numFmt":"0.000","v":-9.113636363636374}
+row 7
+  A7 {"v":"2026-05-05"}
+  B7 {"v":"ИЗ СЕБЯ"}
+  C7 {"v":"CRANE # 2"}
+  D7 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":50}
+  E7 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":0.96}
+  F7 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":52.083333333333336}
+  G7 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":2.0833333333333357}
+  H7 {"v":""}
+  I7 {"v":"top-up"}
+row 8
+  A8 {"border":{},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"2026-05-05"}
+  B8 {"border":{},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"ИТОГО"}
+  D8 {"alignment":{"horizontal":"right"},"border":{},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"numFmt":"0.000","v":50}
+  F8 {"alignment":{"horizontal":"right"},"border":{},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"numFmt":"0.000","v":52.083333333333336}
+  G8 {"alignment":{"horizontal":"right"},"border":{},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"numFmt":"0.000","v":2.0833333333333357}
+row 10
+  A10 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Кран"}
+  B10 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Режим"}
+  C10 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Коэффициент"}
+  D10 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Действует с"}
+  E10 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Среднее"}
+  F10 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Замеры"}
+row 11
+  A11 {"v":"CRANE # 1"}
+  B11 {"v":"ПРЯМОЙ ВАРИАНТ"}
+  C11 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":1.1}
+  D11 {"v":"2026-01-10"}
+  E11 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":1.13}
+  F11 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"1 / 1"}
+row 12
+  A12 {"v":"CRANE # 1"}
+  B12 {"v":"ПРЯМОЙ ВАРИАНТ"}
+  C12 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":1.13}
+  D12 {"v":"2025-10-19"}
+  E12 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":1.13}
+  F12 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"1 / 1"}
+row 13
+  A13 {"v":"CRANE # 2"}
+  B13 {"v":"ИЗ СЕБЯ"}
+  C13 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":0.96}
+  D13 {"v":"2025-11-17"}
+  E13 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":0.96}
+  F13 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"2 / 3"}
+row 14
+  A14 {"v":"CRANE # 2"}
+  B14 {"v":"ПРЯМОЙ ВАРИАНТ"}
+  C14 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":1.05}
+  D14 {"v":"2026-02-01"}
+  F14 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"v":"0 / 0"}
