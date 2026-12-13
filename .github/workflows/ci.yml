@@ -21,19 +21,35 @@ jobs:
     outputs:
       rust: ${{ steps.filter.outputs.rust }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # workflow_dispatch runs rust/windows-smoke unconditionally; skipping the filter there
       # keeps it from failing on a payload with no base commit (dorny/paths-filter#100) and
       # thereby skipping both dependents via the implicit success().
       # predicate-quantifier below must be 'every': the default 'some' matches a file if
       # ANY pattern does, so '**' alone always wins and the '!' lines never exclude it.
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
         if: github.event_name == 'pull_request' || github.event_name == 'push'
         id: filter
         with:
           predicate-quantifier: 'every'
           filters: |
-            rust:
+            # Supply chain: no high npm advisory in the shipped dependency tree, no RustSec
+  # vulnerability in src-tauri/Cargo.lock. cargo-audit comes as a prebuilt binary
+  # (taiki-e/install-action), so nothing is compiled and nothing is installed locally.
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm audit --omit=dev --audit-level=high
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-audit
+      - run: cargo audit --file src-tauri/Cargo.lock
+
+  rust:
               - '**'
               - '!**/*.md'
               - '!.claude/**'
@@ -43,8 +59,8 @@ jobs:
   web:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -65,13 +81,15 @@ jobs:
     if: needs.changes.outputs.rust == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install webkit2gtk (Tauri build-time dependency, even for cargo test)
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable branch, 2026-12
+        with:
+          toolchain: stable
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: ./src-tauri -> target
       # cargo test does not need dist/ (measured at У4 step 22: renaming dist/ away left
@@ -91,7 +109,7 @@ jobs:
     steps:
       # Full history + tags: `git fetch --depth=1 origin <sha>` rejects an abbreviated
       # SHA ("couldn't find remote ref"), so capabilities_ref is resolved locally instead.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       - name: Check out capabilities from capabilities_ref (hypothesis 10 measurement)
@@ -109,12 +127,14 @@ jobs:
             exit 1
           fi
           git checkout "$ref" -- src-tauri/capabilities/default.json
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable branch, 2026-12
+        with:
+          toolchain: stable
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: ./src-tauri -> target
       - run: npm ci
@@ -136,4 +156,17 @@ jobs:
       # without tauri/custom-protocol, and that binary loads devUrl instead of the bundled UI.
       - run: cargo test --manifest-path src-tauri/Cargo.toml
       - run: npm run tauri build -- --debug --no-bundle
+      # User-file targets for smoke steps 9-11, both outside $HOME and outside every static fs
+      # scope: a folder on D: (the runner's second volume, standing in for a USB drive) and a
+      # loopback SMB share. A real removable drive cannot be attached to a hosted runner.
+      - name: Prepare a second-volume folder and a loopback SMB share
+        shell: pwsh
+        run: |
+          $local = Join-Path $env:RUNNER_TEMP 'va-smoke-local'
+          $share = Join-Path $env:RUNNER_TEMP 'va-smoke-share'
+          New-Item -ItemType Directory -Force $local, $share | Out-Null
+          New-SmbShare -Name vasmoke -Path $share -FullAccess Everyone | Format-List Name, Path
+          Get-Item \\localhost\vasmoke | Format-List FullName
+          "VA_SMOKE_LOCAL_DIR=$local" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "VA_SMOKE_SHARE_DIR=\\localhost\vasmoke" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - run: npm run test:smoke
