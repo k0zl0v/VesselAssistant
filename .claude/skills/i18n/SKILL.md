@@ -72,9 +72,9 @@ This is a deliberate simplification — full ICU MessageFormat would be overkill
 
 ## SOF event categories — special case
 
-The 17 SOF categories live in `src/services/sofCategories.ts` as canonical objects with `key` + `defaultDescription`. They have a `label` field for the original English, but **the UI ignores `label`** and looks up `t(\`sof.category.\${cat.key}\`)` instead. When you add a new category:
+The typical SOF events are a reference table, `sof_event_types` (migration `0013`, FR-02), edited on the reference screen (`SofEventTypeService`). The 17 built-in rows are seeded from `src/services/sofCategories.ts` (`SOF_EVENT_TYPE_SEED`) with `name = NULL`: their label is `t(\`sof.category.\${key}\`)`. An operator's own type (`custom_<id>`) or a renamed built-in one carries its `name`, shown as stored in both languages. Every label goes through `typeLabel(key)` / `categoryLabel(key)` in `src/components/sof/labels.ts`, which reads the reference cached by `useSofEventTypes`. When you add a built-in category:
 
-1. Add it to `sofCategories.ts` with the English fallback label.
+1. Add it to `sofCategories.ts` and seed it in a new migration (the seed test compares `0013` with the constant).
 2. Add `sof.category.<key>` to BOTH `en.ts` and `ru.ts`.
 3. Exported documents (DocumentEngine, XLSX and PDF) print the category as words in the **document** language: `sofCategoryText(lang, key)` → `sof.category.<key>` (a free-text category is printed as stored). A raw key like `nor_tendered` in a signed SOF was a defect (Research/06 H-24).
 

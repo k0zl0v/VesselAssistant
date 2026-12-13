@@ -1,4 +1,4 @@
--- FR-04 (PROJ-0021/10, ADR-0008):
+-- FR-04 (PROJ-0021/10, ADR-0011):
 --  * operations.cargo_lot_id — a `loading` operation is recorded with each lot; the operations audit
 --    triggers are rewritten to carry the new column.
 --  * shift_allocations — a `shifting` operation moves tons hold → hold: LIFO off the source, a new

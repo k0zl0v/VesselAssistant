@@ -113,5 +113,16 @@ When extending the export (new column, new sheet, new format), add a test in thi
 - **Naming the export file `Load Plan KAVKAZ IV.xlsx` regardless of vessel.** Use `Load Plan ${vesselName} ${voyageNo}.xlsx` (helper `sanitize` in `ExportButton`).
 - **Eager `exceljs` import** somewhere on the cold path. Run `npm run build` and check chunk sizes after any new export feature.
 - **Putting SOF first.** Don't.
-- **Forgetting to mirror new SOF event categories** in `sofCategories.ts` and `sof.category.<key>` (en + ru) — the export prints `sofCategoryText(lang, key)`; a key outside `SOF_CATEGORIES` is printed as stored.
+- **Forgetting to mirror new SOF event categories** — the typical events are the `sof_event_types` reference (FR-02, `0014`); the export prints `sofCategoryText(lang, key, names)`: the operator's own name from the reference, else `sof.category.<key>` (en + ru) of a built-in key, else the key as stored.
+- **Reading protein from column N of the load plan.** N is the SF in ft³/t (51, 44), the pair of O in m³/t. Protein comes only from the «Груз / Протеин» cell T when it carries one (`WHEAT / 12.5`); the operators' working file has none (PROJ-0021/10).
+
+## Import of the working file (`ImportService`, `importSheets.ts`)
+
+All four sheets are read; the layout is in `docs/ui/excel-reference.md`. The load plan sheet is found by content (`P4` hold number, `O4` SF), the others by name (`SOF`, `OGV`, `CRANE*`).
+
+- **SOF** — rows under the `Date: / From: / To:` header with a description in F; the date in B carries down; D and E as the file has them (an event with only a To is common further down), `20.10` and an Excel time read, an end of `00:00` read as `24:00`.
+- **OGV** — `Hold № N` columns of row 2; the barge block and the «From Cargo Holds» block give one part per hold cell; Commenced (I) is the discharge date; «TOTAL NEED TO LOAD ACCORDING SEQUENCE PLAN» the plan; `m/v "…"` next to «CARGO PLAN» the vessel.
+- **CRANE CORR.** — a block per mode (`ИЗ СЕБЯ`, `ПРЯМАЯ`, `В СЕБЯ` + `port side`/`st. side` in A), vessel names in the row above the dates, a red coefficient (`FFFF0000`) is excluded; C scale weight, F the coefficient in work.
+- Limits before ExcelJS inflates the bytes: 20 MB packed, 100 MB declared unpacked (zip central directory), 20 000 rows per sheet (`src/services/xlsxLimits.ts`).
+- The committed fixture `appendix-c-load-plan.xlsx` rebuilds the layout of all four sheets from `src/fixtures/kavkaz-iv.ts` and `build-load-plan.ts`; the working file itself is not committed (public repository, third-party business data).
 - **A glyph the font lacks** — `PdfLayout` prints `?` instead of a blank box; IBM Plex Sans covers Latin, Cyrillic, `№`, `·`, `—`, `³`.

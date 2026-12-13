@@ -22,9 +22,9 @@ Offline-first desktop-приложение для расчётов погруз�
 | FR | Возможность | Где реализовано |
 |---|---|---|
 | FR-01 | Управление рейсами | `VoyageService`, `VoyagePage`, `NewVoyageForm` |
-| FR-02 | Справочники (vessels/holds/cargoes/cranes) | `ReferenceService` (создание и правка с причиной), `ReferencePage` |
+| FR-02 | Справочники (суда, трюмы, грузы, краны, порты, типовые события SOF) | `ReferenceService` (создание и правка с причиной), `PortService` (порты с часовым поясом), `SofEventTypeService` (типовые события, отключение и удаление неиспользуемых), `ReferencePage` |
 | FR-03 | План погрузки | `CargoLotService.add` (lot + layer + auto SF в `hold_cargo_parameters`), `correct`/`reverse` — правка и сторно с причиной (ADR-0007) |
-| FR-04 | Факт операций (loading/discharging/SOF) | `CargoLotService`, `OgvService.discharge`, `SofService` |
+| FR-04 | Факт операций (loading/discharging/shifting) | `CargoLotService.add` (операция погрузки с партией), `OgvService.discharge`, `OperationService.shift` (перештивка трюм → трюм, ADR-0011) и `history`, журнал операций на экране слоёв |
 | FR-05 | Расчёты Load Plan + регрессия | `CalculationService` (single SQL + pure formulas), `fixtures/kavkaz-iv.ts` |
 | FR-06 | Крановые поправки | `CraneCorrectionService.findCoefficient/correctWeight`, `CraneCorrectionPanel` |
 | FR-07 | SOF | `SofService` (24:00 как конец суток, валидация интервалов), `SofPanel` |
@@ -32,10 +32,10 @@ Offline-first desktop-приложение для расчётов погруз�
 | FR-09 | Отчёты XLSX и PDF | `DocumentEngine.generateLoadPlan` — 4 листа: vessel / SOF (Standard Time Sheet под подпись) / OGV / CRANE CORR.; `generatePdf` — те же четыре документа в PDF (pdf-lib в webview, встроенный IBM Plex, ADR-0009); язык документа RU/EN; DOCX нет |
 | FR-10 | Аудит изменений | SQL триггеры (`0002_audit_triggers.sql`, справочники — `0011_reference_audit.sql`), причина исправления в `audit_log.reason`, `AuditLogService`, `AuditLogPanel`; сводка вахты после входа — `ShiftHandoverService` |
 | FR-11 | Многоязычность RU/EN | `src/i18n/`, `LanguageSwitcher`, ~190 ключей с en/ru parity; документы — RU/EN по выбору при экспорте (`docT`, `src/i18n/parts/docExport.ts`) |
-| FR-12 | Импорт Excel | `ImportService.parseLoadPlan/applyImport` (одним пакетом, партии с судами-источниками), `ImportPanel` |
+| FR-12 | Импорт Excel | `ImportService.parseLoadPlan/applyImport` — грузовой план, SOF, OGV, CRANE CORR. одним пакетом; даты выгрузок из листа OGV; лимиты размера и строк; `ImportPanel` с числом строк по листам |
 | FR-13 | Офлайн-режим | вся бизнес-логика и БД локально, без backend |
-| FR-14 | Локальные бэкапы | `BackupService` JSON envelope (22 таблицы, журнал аудита переносится без подмены — ADR-0006), `AutoBackupService`, `BackupPanel`; копия файла базы перед миграциями (`src-tauri/src/premigrate.rs`) |
-| FR-15 | Импорт/экспорт проекта | `BackupService.exportToJson/importFromJson` |
+| FR-14 | Локальные бэкапы | `BackupService` JSON envelope (24 таблицы, журнал аудита переносится без подмены — ADR-0006), `AutoBackupService`, `BackupPanel`; копия файла базы перед миграциями (`src-tauri/src/premigrate.rs`) |
+| FR-15 | Импорт/экспорт проекта | файл одного рейса — `BackupService.exportVoyageToJson/importVoyageFromJson`, `ProjectFilePanel`; рейс, который уже есть в базе, отклоняется целиком |
 | FR-16 | Настраиваемое название судна | sheet name берётся из `vessels.name`, проверено тестом |
 | FR-17 | LIFO выгрузка | pure `dischargeFromHold` + `OgvService.discharge` (транзакционно); сторно — `OgvService.reverse`, последней выгрузкой трюма первой |
 | FR-18 | Отчёт по происхождению груза | `OgvService.availableBySource`, экран «Слои груза»; экспорт XLSX/PDF — `DocumentEngine.generateCargoOriginXlsx/Pdf` (остатки по источникам, слои, списания по операциям) |
@@ -44,7 +44,7 @@ Offline-first desktop-приложение для расчётов погруз�
 | FR-21 | OGV ↔ основной модуль | `OgvService.discharge` транзакционно обновляет `cargo_layers` |
 | FR-22 | Разделение ввода и расчёта | формулы только в `src/calc/`, экспорт без формул Excel |
 
-Таблица показывает, где живёт каждое требование, а не что оно закрыто целиком. Частично реализованы FR-02, FR-04, FR-08, FR-09, FR-10, FR-11, FR-12, FR-15: нет деактивации записей справочников, DOCX, импорта листов SOF/OGV/CRANE CORR. и файла одного рейса. В AT-13 «Empty Vol %» (процент, `0.0`) и «Hold #» (номер, `0`) оставлены вне формата `0.000` — решение по умолчанию, `docs/testing/scenario-traceability.md`.
+Таблица показывает, где живёт каждое требование, а не что оно закрыто целиком. Частично реализованы FR-02, FR-08, FR-09, FR-10, FR-11: нет DOCX; суда, трюмы, грузы и краны правятся, но не удаляются и не отключаются (удаляются только неиспользуемые типовые события SOF). В AT-13 «Empty Vol %» (процент, `0.0`) и «Hold #» (номер, `0`) оставлены вне формата `0.000` — решение по умолчанию, `docs/testing/scenario-traceability.md`.
 
 ## Ключевые возможности (MVP)
 
