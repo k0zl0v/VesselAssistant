@@ -372,6 +372,14 @@ export class BackupService {
    * sources via UUID collision is bug-prone — the explicit, safe default
    * is "this backup replaces the project state". Pass `wipeFirst: false`
    * only if you know the two datasets are disjoint.
+   *
+   * The audit log of the snapshot is carried over verbatim (FR-10, S-10/S-11,
+   * `docs/adr/0006-restore-keeps-the-audit-log.md`): the wipe is audited under the
+   * current operator, then the audit triggers of the business tables are dropped
+   * for the inserts and recreated from their own `sqlite_master` text in the same
+   * batch, so the inserts write no synthetic rows of their own. Snapshot rows keep
+   * their ids when the target log is empty; otherwise they follow the target's own
+   * rows in the snapshot's order — the target's history is immutable and stays.
    */
   async importFromJson(
     json: string,
@@ -393,32 +401,53 @@ export class BackupService {
     await assertCanWrite(this.db);
     await this.autoBackup.snapshot('restore');
 
+    const auditTriggers = await this.db.select<{ name: string; sql: string; tbl_name: string }>(
+      `SELECT name, sql, tbl_name FROM sqlite_master
+        WHERE type = 'trigger' AND tbl_name <> 'audit_log' AND name LIKE 'audit\\_%' ESCAPE '\\'
+        ORDER BY name`,
+    );
+    const keepAuditIds = await this.auditIsEmpty(auditTriggers.map((tr) => tr.tbl_name));
+
     const batch: BatchStatement[] = [];
     if (wipeFirst) {
       // Reverse FK dependency order so children go first. audit_log is
-      // append-only (0004 aborts DELETE): snapshot rows merge in by explicit id.
+      // append-only (0004 aborts DELETE); the deletes are audited as usual.
       for (let i = TABLES.length - 1; i >= 0; i--) {
         if (TABLES[i]!.name === 'audit_log') continue;
         batch.push({ sql: `DELETE FROM ${TABLES[i]!.name}`, params: [] });
       }
     }
+    for (const tr of auditTriggers) batch.push({ sql: `DROP TRIGGER "${tr.name}"`, params: [] });
 
     for (const spec of TABLES) {
       const rows = envelope.tables[spec.name];
       if (!rows || rows.length === 0) continue;
 
-      const colList = spec.columns.map((c) => `"${c}"`).join(', ');
-      const placeholders = spec.columns.map(() => '?').join(', ');
+      const columns = spec.name === 'audit_log' && !keepAuditIds ? spec.columns.filter((c) => c !== 'id') : spec.columns;
+      const colList = columns.map((c) => `"${c}"`).join(', ');
+      const placeholders = columns.map(() => '?').join(', ');
       const sql = `INSERT INTO ${spec.name} (${colList}) VALUES (${placeholders})`;
 
-      for (const row of rows) {
-        const params: SqlValue[] = spec.columns.map((c) => {
+      const ordered = spec.name === 'audit_log' ? [...rows].sort((a, b) => Number(a.id) - Number(b.id)) : rows;
+      for (const row of ordered) {
+        const params: SqlValue[] = columns.map((c) => {
           const v = row[c];
           return v === undefined ? null : (v as SqlValue);
         });
         batch.push({ sql, params });
       }
     }
+    for (const tr of auditTriggers) batch.push({ sql: tr.sql, params: [] });
     if (batch.length > 0) await this.db.executeBatch(batch);
+  }
+
+  /** True when the log has no row and no audited table has a row whose wipe would write one. */
+  private async auditIsEmpty(auditedTables: readonly string[]): Promise<boolean> {
+    const tables = [...new Set(auditedTables)];
+    const probes = ['SELECT 1 FROM audit_log', ...tables.map((tbl) => `SELECT 1 FROM "${tbl}"`)];
+    const rows = await this.db.select<{ any: number }>(
+      `SELECT ${probes.map((q) => `EXISTS (${q})`).join(' OR ')} AS any`,
+    );
+    return !rows[0]?.any;
   }
 }

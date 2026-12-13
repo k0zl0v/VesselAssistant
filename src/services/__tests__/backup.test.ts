@@ -536,6 +536,41 @@ describe('BackupService — S-10 / S-11 on the scenario state (end of S-5 plus t
     ]);
   });
 
+  it('S-10: the audit log on PC B equals PC A field for field — id, entity, values, operator, role, reason, time', async () => {
+    const auditOfA = await allRows(dbA, 'audit_log');
+    expect(auditOfA.length).toBeGreaterThan(10);
+    expect(new Set(auditOfA.map((r) => r.user_id))).toEqual(new Set(['test-operator']));
+    const json = await new BackupService(dbA, NOOP_AUTO_BACKUP).exportToJson();
+
+    await new BackupService(dbB, NOOP_AUTO_BACKUP).importFromJson(json);
+
+    expect(await allRows(dbB, 'audit_log')).toEqual(auditOfA);
+  });
+
+  it('S-11: after the restore B keeps its own audit history, records the wipe as office, and carries the log of A verbatim', async () => {
+    await seedOwnDataOnB();
+    const ownHistoryOfB = await allRows(dbB, 'audit_log');
+    expect(ownHistoryOfB.length).toBeGreaterThan(0);
+    const auditOfA = await allRows(dbA, 'audit_log');
+    const backupOfA = await new BackupService(dbA, NOOP_AUTO_BACKUP).exportToJson();
+
+    await new BackupService(dbB, NOOP_AUTO_BACKUP).importFromJson(backupOfA, { wipeFirst: true });
+
+    const after = await allRows(dbB, 'audit_log');
+    // Immutable log (FR-10): the former rows of B stay as they were.
+    expect(after.slice(0, ownHistoryOfB.length)).toEqual(ownHistoryOfB);
+    // The wipe of B's own voyage is audited on B under B's operator.
+    const wipe = after.slice(ownHistoryOfB.length, after.length - auditOfA.length);
+    expect(wipe.length).toBeGreaterThan(0);
+    expect(wipe.every((r) => r.action === 'delete' && r.user_id === 'office')).toBe(true);
+    // The trail of A follows field for field; only the row numbers move past B's own.
+    const withoutId = (rows: Record<string, SqlValue>[]) => rows.map(({ id: _id, ...rest }) => rest);
+    expect(withoutId(after.slice(after.length - auditOfA.length))).toEqual(withoutId(auditOfA));
+    expect(after.filter((r) => r.action === 'insert' && r.user_id === 'office').length).toBe(
+      ownHistoryOfB.filter((r) => r.action === 'insert').length,
+    );
+  });
+
   it('S-11: the restore replaces a database with data of its own; the auto-copy holds the former B, every table of B but audit_log equals A by dump', async () => {
     await seedOwnDataOnB();
     const backupOfA = await new BackupService(dbA, NOOP_AUTO_BACKUP).exportToJson();
@@ -613,6 +648,48 @@ describe('BackupService.importFromJson — atomic write (ADR-0002)', () => {
     });
     spy.mockRestore();
     expect(await dbB.select('SELECT id, name FROM vessels ORDER BY id')).toEqual(before);
+  });
+});
+
+describe('BackupService.importFromJson — audit triggers around the restore', () => {
+  const triggers = (db: NodeDb) =>
+    db.select<{ name: string; sql: string }>(`SELECT name, sql FROM sqlite_master WHERE type = 'trigger' ORDER BY name`);
+
+  it('every trigger is back with its exact text, and the next mutation is audited again', async () => {
+    const dbA = await openTestDb();
+    const dbB = await openTestDb();
+    try {
+      const seeded = await seedFullProject(dbA);
+      const before = await triggers(dbB);
+      await new BackupService(dbB, NOOP_AUTO_BACKUP).importFromJson(await new BackupService(dbA, NOOP_AUTO_BACKUP).exportToJson());
+      expect(await triggers(dbB)).toEqual(before);
+
+      const n = await rowCount(dbB, 'audit_log');
+      await new SofService(dbB).create({ voyage_id: seeded.voyageId, event_date: '2026-05-02', category: 'other', description: 'after restore' });
+      expect(await rowCount(dbB, 'audit_log')).toBe(n + 1);
+    } finally {
+      dbA.close();
+      dbB.close();
+    }
+  });
+
+  it('a failed restore leaves every trigger in place', async () => {
+    const dbA = await openTestDb();
+    const dbB = await openTestDb();
+    try {
+      await seedFullProject(dbA);
+      const json = await new BackupService(dbA, NOOP_AUTO_BACKUP).exportToJson();
+      const before = await triggers(dbB);
+      const realExecuteBatch = dbB.executeBatch.bind(dbB);
+      vi.spyOn(dbB, 'executeBatch').mockImplementation(async (b) =>
+        realExecuteBatch(b.map((stmt, i) => (i === b.length - 1 ? { ...stmt, sql: 'SELECT no_such_column FROM vessels' } : stmt))),
+      );
+      await expect(new BackupService(dbB, NOOP_AUTO_BACKUP).importFromJson(json)).rejects.toThrow(/no_such_column/);
+      expect(await triggers(dbB)).toEqual(before);
+    } finally {
+      dbA.close();
+      dbB.close();
+    }
   });
 });
 

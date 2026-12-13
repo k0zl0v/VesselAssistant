@@ -80,3 +80,40 @@ async fn fk_failure_rolls_back_whole_batch() {
 async fn stale_remaining_tons_rolls_back() {
     check(&cases()[2]).await;
 }
+
+fn stmt(sql: &str) -> BatchStatement {
+    BatchStatement { sql: sql.to_string(), params: vec![], expect_rows_affected: None }
+}
+
+/// The restore of BackupService.importFromJson: drop an audit trigger, insert, recreate it — one batch.
+#[tokio::test]
+async fn restore_batch_drops_and_recreates_an_audit_trigger_on_one_connection() {
+    let mut conn = common::fresh_db().await;
+    common::exec(&mut conn, "INSERT INTO vessels (id, name) VALUES ('v-1', 'NORD STAR')").await.unwrap();
+    let trigger_sql = |rows: Vec<serde_json::Value>| rows[0]["sql"].as_str().unwrap().to_string();
+    let original = trigger_sql(
+        common::select_json(&mut conn, "SELECT sql FROM sqlite_master WHERE name = 'audit_voyages_insert'").await,
+    );
+
+    run_batch(
+        &mut conn,
+        &[
+            stmt("DROP TRIGGER \"audit_voyages_insert\""),
+            stmt("INSERT INTO voyages (id, vessel_id, voyage_no) VALUES ('voy-1', 'v-1', 'B-1')"),
+            stmt(
+                "INSERT INTO audit_log (id, entity_type, entity_id, action, user_id) VALUES (7, 'voyages', 'voy-1', 'insert', 'SHIP-OP')",
+            ),
+            stmt(&original),
+        ],
+    )
+    .await
+    .expect("restore batch commits");
+
+    let log = common::select_json(&mut conn, "SELECT id, user_id FROM audit_log").await;
+    assert_eq!(log, [serde_json::json!({ "id": 7, "user_id": "SHIP-OP" })]);
+    let after = common::select_json(&mut conn, "SELECT sql FROM sqlite_master WHERE name = 'audit_voyages_insert'").await;
+    assert_eq!(trigger_sql(after), original);
+    common::exec(&mut conn, "INSERT INTO voyages (id, vessel_id, voyage_no) VALUES ('voy-2', 'v-1', 'B-2')").await.unwrap();
+    let audited = common::select_json(&mut conn, "SELECT entity_id FROM audit_log WHERE id > 7").await;
+    assert_eq!(audited, [serde_json::json!({ "entity_id": "voy-2" })]);
+}
