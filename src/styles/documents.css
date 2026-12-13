@@ -386,3 +386,52 @@
   width: 100%;
   justify-content: center;
 }
+
+/* ---- «Печатные формы и отчёты»: document language + PDF / report exports ---- */
+
+.doc-exports {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 12px var(--space-4);
+}
+
+.doc-exports-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.doc-exports-head .card-title {
+  margin: 0;
+}
+
+.doc-exports-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.doc-export-action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.doc-exports-note {
+  margin: 0;
+  font-size: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.doc-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.doc-lang-label {
+  font-size: var(--text-caption);
+  color: var(--ink-muted);
+}

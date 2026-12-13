@@ -108,7 +108,8 @@ test('S-13: closing asks first, snapshots, audits, and leaves the voyage read-on
   await wb.xlsx.load(Buffer.from(host.fs.files.get(exportPath)!));
   expect(wb.worksheets.map((s) => s.name)).toEqual(['NORD STAR', 'SOF', 'OGV', 'CRANE CORR.']);
   const totals = wb.getWorksheet('NORD STAR')!.getRow(12);
-  expect(totals.getCell(1).value).toBe('TOTAL');
+  // NFR-13: the document follows the UI language (ru) unless the Documents screen picks another.
+  expect(totals.getCell(1).value).toBe(ru['doc.total']);
   expect(totals.getCell(7).value).toBeCloseTo(23683.955, 3);
   expect(totals.getCell(9).value).toBeCloseTo(15881.924, 3);
 });

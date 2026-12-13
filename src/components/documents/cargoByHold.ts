@@ -1,21 +1,10 @@
 import type { Db } from '../../services/db';
+import { loadCargoLabels } from '../../services/documents/model';
 
 /**
- * Per-hold cargo label exactly as the Load Plan sheet writes it ("WHEAT 12.5%").
- * Mirrors DocumentEngine.loadCargoByHold (private there) so the preview shows the export's text.
+ * Per-hold cargo label exactly as the Load Plan sheet writes it ("WHEAT 11.5% / 12.5%"): the same
+ * read model as DocumentEngine, so the preview shows the export's text. No ExcelJS on this path.
  */
-export async function loadCargoByHold(db: Db, voyage_id: string): Promise<Map<string, string>> {
-  const rows = await db.select<{ hold_id: string; cargo_name: string; protein_percent: number | null }>(
-    `SELECT hp.hold_id AS hold_id, c.name AS cargo_name, hp.protein_percent
-       FROM hold_cargo_parameters hp
-       JOIN cargoes c ON c.id = hp.cargo_id
-      WHERE hp.voyage_id = ?`,
-    [voyage_id],
-  );
-  const out = new Map<string, string>();
-  for (const r of rows) {
-    const suffix = r.protein_percent === null ? '' : ` ${r.protein_percent.toFixed(1)}%`;
-    out.set(r.hold_id, `${r.cargo_name}${suffix}`);
-  }
-  return out;
+export function loadCargoByHold(db: Db, voyage_id: string): Promise<Map<string, string>> {
+  return loadCargoLabels(db, voyage_id);
 }

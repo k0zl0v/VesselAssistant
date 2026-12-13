@@ -5,11 +5,13 @@ import { LoadPlanPreview } from '../components/documents/LoadPlanPreview';
 import { RevisionHistory } from '../components/documents/RevisionHistory';
 import { workbookSheets } from '../components/documents/sheets';
 import { defaultExportFileName, useWorkbookExport } from '../components/documents/useWorkbookExport';
+import { DocumentExports } from '../components/documents/DocumentExports';
 import { WorkbookContents } from '../components/documents/WorkbookContents';
 import { Icon } from '../components/ui/Icon';
 import { ErrorState } from '../components/ui/states';
 import { getDb } from '../db';
-import { useT } from '../i18n';
+import { useLang, useT } from '../i18n';
+import type { DocLang } from '../services/documents/text';
 import { describeError } from '../i18n/errors';
 import { DocumentRevisionService, type DocumentRevision } from '../services/DocumentRevisionService';
 import { formatDate } from '../shell/format';
@@ -32,6 +34,10 @@ export function DocumentsPage() {
   const [revisionsError, setRevisionsError] = useState<string | null>(null);
   const [revealError, setRevealError] = useState<string | null>(null);
   const [freshId, setFreshId] = useState<string | null>(null);
+  // NFR-13: the document language follows the UI until the operator picks one here.
+  const uiLang = useLang();
+  const [pickedLang, setPickedLang] = useState<DocLang | null>(null);
+  const docLang = pickedLang ?? uiLang;
 
   const voyageId = data?.voyage.id ?? '';
   const calculatedAt = data?.calculatedAt;
@@ -74,6 +80,7 @@ export function DocumentsPage() {
     voyage_id: voyageId,
     voyage_no: data?.voyage.voyage_no ?? '',
     vessel_name: vesselName ?? '',
+    lang: docLang,
     onRecorded,
   });
 
@@ -134,6 +141,17 @@ export function DocumentsPage() {
       <div className="page-body documents-body">
         {exporter.error && (
           <ErrorState title={t('shell.action_failed')} message={exporter.error} testId="documents-export-error" />
+        )}
+
+        {data.vessel && (
+          <DocumentExports
+            voyage_id={voyage.id}
+            voyage_no={voyage.voyage_no}
+            vessel_name={data.vessel.name}
+            lang={docLang}
+            onLangChange={setPickedLang}
+            onRecorded={onRecorded}
+          />
         )}
 
         <div className="documents-grid">

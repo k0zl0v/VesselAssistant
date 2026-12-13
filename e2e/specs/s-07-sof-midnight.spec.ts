@@ -99,10 +99,16 @@ test('S-7: SOF events across midnight are entered through the form fields, order
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(Buffer.from(host.fs.files.get(exportPath)!));
   const sof = wb.getWorksheet('SOF')!;
+  // The journal sits under the Standard Time Sheet header; its rows run from the column header to the first blank row.
   const exported: string[][] = [];
+  let header = 0;
   sof.eachRow((row, n) => {
-    if (n > 1) exported.push([1, 2, 3].map((c) => String(row.getCell(c).value)));
+    if (!header && row.getCell(1).value === ru['doc.sof.col.date']) header = n;
   });
+  expect(header).toBeGreaterThan(1);
+  for (let n = header + 1; sof.getRow(n).getCell(1).value; n++) {
+    exported.push([1, 2, 3].map((c) => String(sof.getRow(n).getCell(c).value)));
+  }
   expect(exported).toEqual([
     ['2026-05-01', '22:00', '24:00'],
     ['2026-05-02', '00:00', '04:00'],

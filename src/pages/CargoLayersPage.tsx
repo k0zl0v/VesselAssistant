@@ -4,6 +4,7 @@ import { HoldLotsPanel } from '../components/corrections/HoldLotsPanel';
 import { LotCorrectionDialog } from '../components/corrections/LotCorrectionDialog';
 import { StornoDialog } from '../components/corrections/StornoDialog';
 import { DischargeDialog } from '../components/DischargeDialog';
+import { CargoOriginExport } from '../components/layers/CargoOriginExport';
 import { LayerStacks } from '../components/layers/LayerStacks';
 import { LayersInspector } from '../components/layers/LayersInspector';
 import { buildHistory, buildSources, buildStacks, type HistoryEntry } from '../components/layers/model';
@@ -184,6 +185,11 @@ export function CargoLayersPage() {
               onBoard={calc.totals.on_board}
               history={view.history}
               onReverse={canCorrect ? (op) => setModal({ kind: 'reverse-op', op }) : undefined}
+              exportSlot={
+                vessel && (
+                  <CargoOriginExport voyage_id={voyage.id} voyage_no={voyage.voyage_no} vessel_name={vessel.name} />
+                )
+              }
             />
           </div>
         )}

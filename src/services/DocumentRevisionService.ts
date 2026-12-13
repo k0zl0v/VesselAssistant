@@ -1,6 +1,16 @@
 import type { Db } from './db';
 
-export type DocumentKind = 'load_plan' | 'audit_log';
+/**
+ * What an export saved. `revision` counts per (voyage, kind): the workbook, the PDF pack of the four
+ * documents, the SOF PDF for signature, the cargo origin report in either format, the audit log.
+ */
+export type DocumentKind =
+  | 'load_plan'
+  | 'documents_pdf'
+  | 'sof_pdf'
+  | 'cargo_origin_xlsx'
+  | 'cargo_origin_pdf'
+  | 'audit_log';
 
 /** A row of `documents` (0001 + 0008): one successful export. The file itself stays where it was saved. */
 export interface DocumentRevision {

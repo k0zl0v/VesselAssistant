@@ -1,5 +1,5 @@
 import { useT, type StringKey } from '../../i18n';
-import type { DocumentRevision } from '../../services/DocumentRevisionService';
+import type { DocumentKind, DocumentRevision } from '../../services/DocumentRevisionService';
 import { EmptyState, ErrorState, Skeleton } from '../ui/states';
 
 interface Props {
@@ -27,8 +27,12 @@ function dirOf(path: string): string {
   return i > 0 ? path.slice(0, i) : '';
 }
 
-const KIND_LABEL: Record<string, StringKey> = {
+const KIND_LABEL: Record<DocumentKind, StringKey> = {
   load_plan: 'documents.revisions.kind.load_plan',
+  documents_pdf: 'documents.revisions.kind.documents_pdf',
+  sof_pdf: 'documents.revisions.kind.sof_pdf',
+  cargo_origin_xlsx: 'documents.revisions.kind.cargo_origin_xlsx',
+  cargo_origin_pdf: 'documents.revisions.kind.cargo_origin_pdf',
   audit_log: 'documents.revisions.kind.audit_log',
 };
 
@@ -71,7 +75,7 @@ export function RevisionHistory({ revisions, error, freshId, revealError, onReve
             ]
               .filter(Boolean)
               .join(' · ');
-            const kind = KIND_LABEL[r.document_type];
+            const kind = (KIND_LABEL as Record<string, StringKey | undefined>)[r.document_type];
             return (
               <li
                 key={r.id}

@@ -169,4 +169,65 @@ describe('Documents screen — export and revision history (S-9)', () => {
     expect(screen.getByText(t('documents.revisions.empty.title'))).toBeInTheDocument();
     expect(screen.queryByTestId('documents-export-error')).toBeNull();
   });
+
+  it('S-9: the PDF export saves the four documents in one PDF file and records a documents_pdf revision', async () => {
+    h.save.mockResolvedValue(`${EXPORT_DIR}/Documents NORD STAR NS-01.pdf`);
+    const user = await openScreen();
+
+    await user.click(screen.getByTestId('documents-export-documents_pdf'));
+    const item = await screen.findByTestId('documents-revision');
+
+    expect(h.save.mock.calls[0]![0]).toMatchObject({
+      defaultPath: 'Documents NORD STAR NS-01.pdf',
+      filters: [{ name: 'PDF', extensions: ['pdf'] }],
+    });
+    const [, bytes] = h.writeFile.mock.calls[0]! as [string, Uint8Array];
+    expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe('%PDF-');
+    const [row] = await documentRows();
+    expect(row).toMatchObject({ revision: 1, document_type: 'documents_pdf', byte_size: bytes.byteLength });
+    expect(item).toHaveTextContent(t('documents.revisions.kind.documents_pdf'));
+    expect(within(item).getByTestId('documents-revision-file')).toHaveAttribute('title', `${EXPORT_DIR}/Documents NORD STAR NS-01.pdf`);
+  });
+
+  it('S-9: the SOF PDF for signature and the cargo origin report are their own revision kinds', async () => {
+    h.save
+      .mockResolvedValueOnce(`${EXPORT_DIR}/SOF NORD STAR NS-01.pdf`)
+      .mockResolvedValueOnce(`${EXPORT_DIR}/Cargo Origin NORD STAR NS-01.xlsx`);
+    const user = await openScreen();
+
+    await user.click(screen.getByTestId('documents-export-sof_pdf'));
+    await screen.findByTestId('documents-revision');
+    await user.click(screen.getByTestId('documents-export-cargo_origin_xlsx'));
+    await waitFor(() => expect(screen.getAllByTestId('documents-revision')).toHaveLength(2));
+
+    expect(h.save.mock.calls.map((c) => (c[0] as { defaultPath: string }).defaultPath)).toEqual([
+      'SOF NORD STAR NS-01.pdf',
+      'Cargo Origin NORD STAR NS-01.xlsx',
+    ]);
+    expect((await documentRows()).map((r) => r.document_type).sort()).toEqual(['cargo_origin_xlsx', 'sof_pdf']);
+  });
+
+  it('NFR-13: the document language starts as the UI language; the picker switches the workbook to English', async () => {
+    h.save.mockResolvedValueOnce(`${EXPORT_DIR}/ru.xlsx`).mockResolvedValueOnce(`${EXPORT_DIR}/en.xlsx`);
+    const user = await openScreen();
+    expect(screen.getByTestId('doc-lang-ru')).toHaveAttribute('aria-pressed', 'true');
+
+    const headerOf = async (call: number): Promise<unknown> => {
+      const bytes = h.writeFile.mock.calls[call]![1] as Uint8Array;
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
+      return wb.worksheets[0]!.getCell('A6').value;
+    };
+
+    await user.click(screen.getByTestId('documents-generate'));
+    await screen.findByTestId('documents-revision');
+    expect(await headerOf(0)).toBe('Трюм');
+
+    await user.click(screen.getByTestId('doc-lang-en'));
+    expect(screen.getByTestId('doc-lang-en')).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(screen.getByTestId('documents-generate')).toBeEnabled());
+    await user.click(screen.getByTestId('documents-generate'));
+    await waitFor(() => expect(h.writeFile).toHaveBeenCalledTimes(2));
+    expect(await headerOf(1)).toBe('Hold');
+  });
 });

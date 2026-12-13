@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { MINUS, formatTons } from '../../calc/round';
 import { useT } from '../../i18n';
 import type { CraneMode } from '../../services/CraneShiftService';
@@ -26,12 +26,14 @@ interface Props {
   history: HistoryEntry[];
   /** Present when the session may correct the voyage: «Сторно» on the last discharge of each hold. */
   onReverse?: (op: HistoryEntry) => void;
+  /** FR-18 export controls under the remains (S-6 step 3). */
+  exportSlot?: ReactNode;
 }
 
 const holdList = (nos: number[]): string => nos.map((n) => `№${n}`).join(', ');
 
 /** Right column: FR-18 remains by source vessel and what each discharge wrote off. */
-export function LayersInspector({ sources, onBoard, history, onReverse }: Props) {
+export function LayersInspector({ sources, onBoard, history, onReverse, exportSlot }: Props) {
   const t = useT();
   const unit = t('voyage.totals.unit_t');
 
@@ -70,6 +72,7 @@ export function LayersInspector({ sources, onBoard, history, onReverse }: Props)
             {formatTons(onBoard)} {unit}
           </span>
         </div>
+        {exportSlot}
       </section>
 
       <section className="card layers-panel layers-history" data-testid="layers-history">
