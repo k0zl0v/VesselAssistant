@@ -10,7 +10,7 @@ import type {
   DischargeInput,
   DischargeResult,
 } from './types';
-import { withVoyageGuard, type MutationOptions } from './voyageGuard';
+import { requireReason, withReason, withVoyageGuard, type MutationOptions } from './voyageGuard';
 
 const INSERT_OPERATION = `INSERT INTO operations (
     id, voyage_id, type, event_date, time_from, time_to,
@@ -201,6 +201,54 @@ export class OgvService {
           discharged_tons: a.discharged_tons,
         })),
       };
+    });
+  }
+
+  /**
+   * Storno of a discharge entered by mistake, with a reason: every layer it wrote off gets its tons
+   * back, its allocations, its OGV receipt and its crane-sheet line are removed, then the operation.
+   * One `executeBatch`; the audit log keeps the old and new layer values and every deleted row with
+   * the reason. Only the last discharge of its hold (in the order they were recorded): a later one
+   * was allocated by LIFO against the layers this one left, so reversing under it would leave those
+   * allocations wrong — reverse the later ones first (`discharge.not_last`).
+   */
+  async reverse(operation_id: string, opts: { reason: string }): Promise<void> {
+    const reason = requireReason(opts.reason);
+    const [op] = await this.db.select<{ voyage_id: string; source_hold: string; seq: number }>(
+      `SELECT voyage_id, source_hold, rowid AS seq FROM operations WHERE id = ? AND type = 'discharge'`,
+      [operation_id],
+    );
+    if (!op) throw new AppError('operation.not_found', { operation_id });
+
+    await withVoyageGuard(this.db, op.voyage_id, { closed_voyage_reason: reason }, async () => {
+      const [later] = await this.db.select<{ n: number }>(
+        `SELECT COUNT(*) AS n FROM operations
+          WHERE voyage_id = ? AND source_hold = ? AND type = 'discharge' AND rowid > ?`,
+        [op.voyage_id, op.source_hold, op.seq],
+      );
+      if ((later?.n ?? 0) > 0) throw new AppError('discharge.not_last', { hold_no: await this.holdNo(op.source_hold) });
+
+      const restored = await this.db.select<{ id: string; remaining_tons: number; loaded_tons: number; back: number }>(
+        `SELECT cl.id, cl.remaining_tons, cl.loaded_tons, SUM(da.discharged_tons) AS back
+           FROM discharge_allocations da
+           JOIN cargo_layers cl ON cl.id = da.cargo_layer_id
+          WHERE da.operation_id = ?
+          GROUP BY cl.id`,
+        [operation_id],
+      );
+      await this.db.executeBatch(
+        withReason(reason, [
+          ...restored.map((l) => ({
+            sql: UPDATE_LAYER_IF_UNCHANGED,
+            params: [Math.min(l.loaded_tons, l.remaining_tons + l.back), 'active', l.id, l.remaining_tons],
+            expectRowsAffected: 1,
+          })),
+          { sql: `DELETE FROM discharge_allocations WHERE operation_id = ?`, params: [operation_id] },
+          { sql: `DELETE FROM ogv_receipts WHERE operation_id = ?`, params: [operation_id] },
+          { sql: `DELETE FROM crane_shift_records WHERE operation_id = ?`, params: [operation_id] },
+          { sql: `DELETE FROM operations WHERE id = ?`, params: [operation_id], expectRowsAffected: 1 },
+        ]),
+      );
     });
   }
 

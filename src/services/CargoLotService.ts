@@ -2,7 +2,33 @@ import { wouldOverload } from '../calc/capacity';
 import type { BatchStatement, Db } from './db';
 import { AppError } from './errors';
 import { PROTEIN_ALLOWED, type AddLotInput, type CargoLot } from './types';
-import { withVoyageGuard, type MutationOptions } from './voyageGuard';
+import { requireReason, withReason, withVoyageGuard, type MutationOptions } from './voyageGuard';
+
+/** Fields of a lot an input error can be corrected in; cargo and hold change only by storno + a new lot. */
+export interface LotCorrection {
+  source_vessel?: string;
+  sf?: number;
+  planned_tons?: number;
+  loaded_tons?: number;
+  protein_percent?: number | null;
+  bl_no?: string | null;
+}
+
+export interface CorrectionOptions {
+  /** Mandatory; stored in `audit_log.reason` of every row the correction writes. */
+  reason: string;
+  /** The operator saw the overload panel and confirmed (AT-05), as in `add`. */
+  acknowledge_overload?: boolean;
+}
+
+interface LotState extends CargoLot {
+  hold_no: number;
+  hold_volume_m3: number;
+  layer_id: string;
+  layer_loaded_tons: number;
+  layer_remaining_tons: number;
+  discharges: number;
+}
 
 /**
  * Marker prefix for overload-guard errors (AT-05 / TZ §8 rule 2).
@@ -159,6 +185,126 @@ export class CargoLotService {
       );
       return rows[0]!;
     });
+  }
+
+  /**
+   * Corrects an input error of a lot in place, with a reason (TZ §11 `updateCargoLot`, §8.11):
+   * the load sequence — its place in the LIFO stack — is kept, the layer follows the new tonnage.
+   * Only a lot nothing was discharged from yet: a written-off part is already in the OGV and crane
+   * sheets, so those discharges are reversed first (`lot.has_discharges`). When the lot is the first
+   * of its cargo in the hold, the hold SF and protein it set in `hold_cargo_parameters` follow it.
+   */
+  async correct(lot_id: string, patch: LotCorrection, opts: CorrectionOptions): Promise<CargoLot> {
+    const reason = requireReason(opts.reason);
+    const lot = await this.state(lot_id);
+    const next = {
+      source_vessel: patch.source_vessel?.trim() || lot.source_vessel,
+      sf: patch.sf ?? lot.sf,
+      planned_tons: patch.planned_tons ?? lot.planned_tons,
+      loaded_tons: patch.loaded_tons ?? lot.loaded_tons,
+      protein_percent: patch.protein_percent === undefined ? lot.protein_percent : patch.protein_percent,
+      bl_no: patch.bl_no === undefined ? lot.bl_no : patch.bl_no,
+    };
+    if (next.protein_percent != null && !PROTEIN_ALLOWED.includes(next.protein_percent)) {
+      throw new AppError('protein.invalid', { value: next.protein_percent });
+    }
+    if (!(next.loaded_tons > 0) || !(next.planned_tons >= 0)) throw new AppError('lot.tons_invalid');
+    if (!(next.sf > 0)) throw new AppError('sf.invalid');
+
+    return withVoyageGuard(this.db, lot.voyage_id, { closed_voyage_reason: reason }, async () => {
+      if (lot.discharges > 0) {
+        throw new AppError('lot.has_discharges', { hold_no: lot.hold_no, count: lot.discharges });
+      }
+      const [remain] = await this.db.select<{ remain: number }>(
+        `SELECT COALESCE(SUM(remaining_tons), 0) AS remain FROM cargo_layers WHERE voyage_id = ? AND hold_id = ?`,
+        [lot.voyage_id, lot.hold_id],
+      );
+      const overload = wouldOverload({
+        hold_volume_m3: lot.hold_volume_m3,
+        sf: next.sf,
+        fill_percent: 0.98,
+        current_remain_tons: Number(remain?.remain ?? 0) - lot.layer_remaining_tons,
+        added_tons: next.loaded_tons,
+      });
+      if (overload.overloads && !opts.acknowledge_overload) {
+        throw new AppError('lot.overload', { hold_no: lot.hold_no, overshoot_tons: overload.overshoot_tons });
+      }
+      const [first] = await this.db.select<{ id: string }>(
+        `SELECT id FROM cargo_lots WHERE voyage_id = ? AND hold_id = ? AND cargo_id = ?
+          ORDER BY load_sequence LIMIT 1`,
+        [lot.voyage_id, lot.hold_id, lot.cargo_id],
+      );
+
+      const batch: BatchStatement[] = [
+        {
+          sql: `UPDATE cargo_lots
+                   SET source_vessel = ?, sf = ?, planned_tons = ?, loaded_tons = ?, protein_percent = ?, bl_no = ?
+                 WHERE id = ?`,
+          params: [next.source_vessel, next.sf, next.planned_tons, next.loaded_tons, next.protein_percent, next.bl_no, lot.id],
+          expectRowsAffected: 1,
+        },
+        {
+          // Conditioned on the layer as read: a discharge in between aborts the batch (`batch.stale`).
+          sql: `UPDATE cargo_layers SET loaded_tons = ?, remaining_tons = ?, source_vessel = ?
+                 WHERE id = ? AND remaining_tons = ? AND loaded_tons = ?`,
+          params: [next.loaded_tons, next.loaded_tons, next.source_vessel, lot.layer_id, lot.layer_remaining_tons, lot.layer_loaded_tons],
+          expectRowsAffected: 1,
+        },
+      ];
+      if (first?.id === lot.id && (next.sf !== lot.sf || next.protein_percent !== lot.protein_percent)) {
+        batch.push({
+          sql: `UPDATE hold_cargo_parameters SET sf = ?, protein_percent = ?
+                 WHERE voyage_id = ? AND hold_id = ? AND cargo_id = ? AND sf = ?`,
+          params: [next.sf, next.protein_percent, lot.voyage_id, lot.hold_id, lot.cargo_id, lot.sf],
+        });
+      }
+      await this.db.executeBatch(withReason(reason, batch));
+      const rows = await this.db.select<CargoLot>(`SELECT * FROM cargo_lots WHERE id = ?`, [lot.id]);
+      return rows[0]!;
+    });
+  }
+
+  /**
+   * Storno of a lot entered by mistake, with a reason: the lot and its layer leave the LIFO stack;
+   * the audit log keeps every deleted value with the reason and the operator (it is immutable, 0004).
+   * A lot something was discharged from is refused (`lot.has_discharges`) — reverse those discharges
+   * first, last one first (`OgvService.reverse`). The hold SF stays: it belongs to the hold and is
+   * edited on the hold itself.
+   */
+  async reverse(lot_id: string, opts: { reason: string }): Promise<void> {
+    const reason = requireReason(opts.reason);
+    const lot = await this.state(lot_id);
+    await withVoyageGuard(this.db, lot.voyage_id, { closed_voyage_reason: reason }, async () => {
+      if (lot.discharges > 0) {
+        throw new AppError('lot.has_discharges', { hold_no: lot.hold_no, count: lot.discharges });
+      }
+      await this.db.executeBatch(
+        withReason(reason, [
+          {
+            sql: `DELETE FROM cargo_layers WHERE id = ? AND remaining_tons = ? AND loaded_tons = ?`,
+            params: [lot.layer_id, lot.layer_remaining_tons, lot.layer_loaded_tons],
+            expectRowsAffected: 1,
+          },
+          { sql: `DELETE FROM cargo_lots WHERE id = ?`, params: [lot.id], expectRowsAffected: 1 },
+        ]),
+      );
+    });
+  }
+
+  /** The lot with its hold, its layer and how many discharges wrote it off. */
+  private async state(lot_id: string): Promise<LotState> {
+    const [lot] = await this.db.select<LotState>(
+      `SELECT lot.*, h.hold_no AS hold_no, h.volume_m3 AS hold_volume_m3,
+              cl.id AS layer_id, cl.loaded_tons AS layer_loaded_tons, cl.remaining_tons AS layer_remaining_tons,
+              (SELECT COUNT(DISTINCT da.operation_id) FROM discharge_allocations da WHERE da.cargo_lot_id = lot.id) AS discharges
+         FROM cargo_lots lot
+         JOIN holds h ON h.id = lot.hold_id
+         JOIN cargo_layers cl ON cl.cargo_lot_id = lot.id
+        WHERE lot.id = ?`,
+      [lot_id],
+    );
+    if (!lot) throw new AppError('lot.not_found', { lot_id });
+    return lot;
   }
 
   async listByVoyage(voyage_id: string): Promise<CargoLot[]> {

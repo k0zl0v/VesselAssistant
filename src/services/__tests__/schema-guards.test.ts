@@ -65,6 +65,10 @@ describe('schema guards — operator context in audit_log (FR-10)', () => {
     const actions = new Set(actors.map((a) => `${a.entity_type}.${a.action}`));
     expect(actions).toEqual(
       new Set([
+        // 0010: the reference rows the seed writes are audited too
+        'vessels.insert',
+        'holds.insert',
+        'cargoes.insert',
         'voyages.insert',
         'cargo_lots.insert',
         'cargo_layers.insert',

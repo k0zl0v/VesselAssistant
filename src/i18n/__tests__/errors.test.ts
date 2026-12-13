@@ -106,3 +106,45 @@ describe('describeError', () => {
     expect(reportError).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('error codes of storno and corrections (PROJ-0021/03)', () => {
+  const CODES = [
+    'correction.reason_required',
+    'lot.not_found',
+    'lot.has_discharges',
+    'lot.overload',
+    'lot.tons_invalid',
+    'operation.not_found',
+    'discharge.not_last',
+    'reference.not_found',
+    'reference.name_required',
+    'reference.used_by_closed',
+    'hold.volume_invalid',
+    'hold.no_taken',
+    'hold.no_invalid',
+    'hold.cargo_has_lots',
+    'sf.invalid',
+  ] as const;
+
+  beforeEach(() => {
+    __resetForTests();
+    vi.mocked(reportError).mockClear();
+  });
+
+  it.each(CODES)('error.%s: en and ru exist, use the same placeholders, ru has no Latin', (code) => {
+    const placeholders = (s: string) => s.match(/\{[a-z_]+\}/g)?.sort() ?? [];
+    const enText = (en as Record<string, string>)[`error.${code}`]!;
+    const ruText = (ru as Record<string, string>)[`error.${code}`]!;
+    expect(enText).toBeTruthy();
+    expect(placeholders(ruText)).toEqual(placeholders(enText));
+    expect(ruText.replace(/\{[a-z_]+\}/g, '')).not.toMatch(/[A-Za-z]/);
+  });
+
+  it('renders the overshoot of a corrected lot with three decimals', () => {
+    setLang('ru');
+    expect(describeError(new AppError('lot.overload', { hold_no: 1, overshoot_tons: 360 }))).toBe(
+      'Исправленная партия переполняет трюм 1 на 360.000 т. Подтвердите перегруз.',
+    );
+    expect(reportError).not.toHaveBeenCalled();
+  });
+});

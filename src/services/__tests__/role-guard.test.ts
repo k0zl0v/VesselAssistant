@@ -8,6 +8,7 @@ import { CargoLotService } from '../CargoLotService';
 import { CraneShiftService } from '../CraneShiftService';
 import { DocumentEngine } from '../DocumentEngine';
 import { DocumentRevisionService } from '../DocumentRevisionService';
+import { HoldParametersService } from '../HoldParametersService';
 import { ImportService } from '../ImportService';
 import { OgvService } from '../OgvService';
 import { OgvVesselService } from '../OgvVesselService';
@@ -36,6 +37,8 @@ interface Ids {
   sofEvent: string;
   measurement: string;
   shiftRecord: string;
+  lot: string;
+  operation: string;
 }
 
 /** Every mutating entry point of the service layer, with arguments that are valid for an operator. */
@@ -60,6 +63,17 @@ const MUTATIONS: readonly [string, (db: NodeDb, ids: Ids) => Promise<unknown>][]
         planned_tons: 10,
         loaded_tons: 10,
       }),
+  ],
+  ['CargoLotService.correct', (db, i) => new CargoLotService(db).correct(i.lot, { bl_no: 'RO-BL' }, { reason: 'RO' })],
+  ['CargoLotService.reverse', (db, i) => new CargoLotService(db).reverse(i.lot, { reason: 'RO' })],
+  ['OgvService.reverse', (db, i) => new OgvService(db).reverse(i.operation, { reason: 'RO' })],
+  ['ReferenceService.updateVessel', (db, i) => new ReferenceService(db).updateVessel(i.vessel, { owner: 'RO' }, { reason: 'RO' })],
+  ['ReferenceService.updateHold', (db, i) => new ReferenceService(db).updateHold(i.hold, { notes: 'RO' }, { reason: 'RO' })],
+  ['ReferenceService.updateCargo', (db, i) => new ReferenceService(db).updateCargo(i.cargo, { name: 'SFM' }, { reason: 'RO' })],
+  ['ReferenceService.updateCrane', (db, i) => new ReferenceService(db).updateCrane(i.crane, { notes: 'RO' }, { reason: 'RO' })],
+  [
+    'HoldParametersService.set',
+    (db, i) => new HoldParametersService(db).set({ voyage_id: i.voyage, hold_id: i.hold, cargo_id: i.cargo, sf: 1.44 }, { reason: 'RO' }),
   ],
   ['OgvService.discharge', (db, i) => new OgvService(db).discharge({ voyage_id: i.voyage, hold_id: i.hold, tons: 10, event_date: '2026-05-02' })],
   ['SofService.create', (db, i) => new SofService(db).create({ voyage_id: i.voyage, event_date: '2026-05-02', time_from: '10:00', time_to: '11:00' })],
@@ -147,6 +161,8 @@ describe('read-only role (NFR-10): a viewer changes nothing through the service 
       sofEvent: await one(`SELECT id FROM sof_events WHERE voyage_id = ? LIMIT 1`, [voyage_id]),
       measurement: await one(`SELECT id FROM crane_measurements WHERE excluded = 0 LIMIT 1`),
       shiftRecord: await one(`SELECT id FROM crane_shift_records WHERE operation_id IS NULL LIMIT 1`),
+      lot: await one(`SELECT id FROM cargo_lots WHERE voyage_id = ? ORDER BY load_sequence DESC LIMIT 1`, [voyage_id]),
+      operation: await one(`SELECT id FROM operations WHERE voyage_id = ? ORDER BY rowid DESC LIMIT 1`, [voyage_id]),
     };
   });
 

@@ -8,6 +8,10 @@ export interface LayerView extends CargoLayerRow {
   sf: number;
   protein_percent: number | null;
   loaded_at: string;
+  /** Lot fields the correction dialog prefills. */
+  cargo_id: string;
+  planned_tons: number;
+  bl_no: string | null;
 }
 
 /** One OGV discharge operation and the layers it wrote off, top layer first. */
@@ -29,6 +33,8 @@ export interface DischargeOperationView {
   corrected_tons: number | null;
   /** The OGV hold the cargo went into, when recorded. */
   ogv_hold_no: number | null;
+  /** The last discharge of its hold — the only one a storno may reverse (`OgvService.reverse`). */
+  reversible: boolean;
   allocations: {
     cargo_layer_id: string;
     load_sequence: number;
@@ -46,7 +52,8 @@ export interface DischargeOperationView {
 export async function listLayers(db: Db, voyage_id: string, hold_id?: string): Promise<LayerView[]> {
   return await db.select<LayerView>(
     `SELECT cl.*, h.hold_no AS hold_no, c.name AS cargo_name, lot.sf AS sf,
-            lot.protein_percent AS protein_percent, lot.loaded_at AS loaded_at
+            lot.protein_percent AS protein_percent, lot.loaded_at AS loaded_at,
+            lot.cargo_id AS cargo_id, lot.planned_tons AS planned_tons, lot.bl_no AS bl_no
        FROM cargo_layers cl
        JOIN cargo_lots lot ON lot.id = cl.cargo_lot_id
        JOIN cargoes c ON c.id = lot.cargo_id
@@ -73,6 +80,7 @@ interface OperationRow {
   coefficient: number | null;
   corrected_tons: number | null;
   ogv_hold_no: number | null;
+  reversible: number;
 }
 
 interface AllocationRow {
@@ -91,7 +99,10 @@ export async function listDischargeHistory(db: Db, voyage_id: string): Promise<D
       `SELECT op.id AS operation_id, op.event_date, op.time_from, op.time_to,
               op.source_hold AS hold_id, h.hold_no AS hold_no, op.tons, op.description, op.created_at,
               COALESCE(sr.crane_id, op.crane_id) AS crane_id, cr.name AS crane_name, sr.mode AS crane_mode,
-              sr.coefficient AS coefficient, sr.corrected_tons AS corrected_tons, oh.hold_no AS ogv_hold_no
+              sr.coefficient AS coefficient, sr.corrected_tons AS corrected_tons, oh.hold_no AS ogv_hold_no,
+              NOT EXISTS (SELECT 1 FROM operations later
+                           WHERE later.voyage_id = op.voyage_id AND later.source_hold = op.source_hold
+                             AND later.type = 'discharge' AND later.rowid > op.rowid) AS reversible
          FROM operations op
          JOIN holds h ON h.id = op.source_hold
          LEFT JOIN crane_shift_records sr ON sr.id = (SELECT id FROM crane_shift_records WHERE operation_id = op.id LIMIT 1)
@@ -115,6 +126,7 @@ export async function listDischargeHistory(db: Db, voyage_id: string): Promise<D
   ]);
   return ops.map((op) => ({
     ...op,
+    reversible: Boolean(op.reversible),
     allocations: allocs
       .filter((a) => a.operation_id === op.operation_id)
       .map(({ operation_id: _op, ...a }) => a),

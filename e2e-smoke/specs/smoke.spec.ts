@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -57,13 +57,14 @@ describe('Windows smoke: real Tauri host behind a wdio + tauri-driver session', 
     }
   });
 
-  it('step 2: _sqlx_migrations records exactly versions 1..10', async () => {
+  it('step 2: _sqlx_migrations records exactly versions 1..N, one per file in src-tauri/migrations', async () => {
+    const files = readdirSync(path.resolve(here, '../../src-tauri/migrations')).filter((f) => /^\d{4}_.+\.sql$/.test(f));
     const rows = await invokeIpc<{ version: number }[]>('plugin:sql|select', {
       db: DB,
       query: 'SELECT version FROM _sqlx_migrations ORDER BY version',
       values: [],
     });
-    expect(rows.map((r) => r.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(rows.map((r) => r.version)).toEqual(files.map((_, i) => i + 1));
   });
 
   it('step 3 (hypothesis 10): write_text_file / read_text_file round-trip under $APPDATA/backups', async () => {

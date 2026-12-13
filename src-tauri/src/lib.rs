@@ -67,6 +67,12 @@ pub fn migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/0010_drop_crane_coefficients.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 11,
+            description: "reference_audit",
+            sql: include_str!("../migrations/0011_reference_audit.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 

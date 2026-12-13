@@ -15,7 +15,23 @@ export type AppErrorCode =
   | 'export.too_many_rows'
   | 'import.lots_mismatch'
   | 'import.overloaded'
-  | 'import.source_unknown';
+  | 'import.source_unknown'
+  // Storno and corrections with a reason (PROJ-0021/03)
+  | 'correction.reason_required'
+  | 'lot.not_found'
+  | 'lot.has_discharges'
+  | 'lot.overload'
+  | 'lot.tons_invalid'
+  | 'operation.not_found'
+  | 'discharge.not_last'
+  | 'reference.not_found'
+  | 'reference.name_required'
+  | 'reference.used_by_closed'
+  | 'hold.volume_invalid'
+  | 'hold.no_taken'
+  | 'hold.no_invalid'
+  | 'hold.cargo_has_lots'
+  | 'sf.invalid';
 
 /** Service-layer error with a stable code; the UI renders it via i18n, never via `message`. */
 export class AppError extends Error {

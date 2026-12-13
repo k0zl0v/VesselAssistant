@@ -3,7 +3,7 @@ mod common;
 use common::{exec, fresh_db, select_json};
 use serde_json::json;
 
-const AUDITED_TABLES: [&str; 16] = [
+const AUDITED_TABLES: [&str; 20] = [
     "voyages",
     "cargo_lots",
     "cargo_layers",
@@ -21,6 +21,11 @@ const AUDITED_TABLES: [&str; 16] = [
     "ogv_sequence_steps",
     "documents",
     "sof_time_sheets",
+    // 0011: reference data edited with a reason
+    "vessels",
+    "holds",
+    "cargoes",
+    "cranes",
 ];
 
 const GUARD_TRIGGERS: [&str; 8] = [
@@ -62,11 +67,13 @@ fn every_migration_file_is_registered_in_order() {
 }
 
 #[tokio::test]
-async fn migrator_records_versions_one_to_ten() {
+async fn migrator_records_every_registered_version() {
     let mut conn = fresh_db().await;
     let rows = select_json(&mut conn, "SELECT version FROM _sqlx_migrations ORDER BY version").await;
     let versions: Vec<i64> = rows.iter().map(|r| r["version"].as_i64().unwrap()).collect();
-    assert_eq!(versions, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    let registered = vessel_assistant_lib::migrations().len() as i64;
+    assert!(registered >= 11, "0011_reference_audit is registered");
+    assert_eq!(versions, (1..=registered).collect::<Vec<_>>());
 }
 
 #[tokio::test]
@@ -80,7 +87,7 @@ async fn all_named_triggers_exist() {
         .iter()
         .flat_map(|t| ["insert", "update", "delete"].map(|a| format!("audit_{t}_{a}")))
         .collect();
-    assert_eq!(audit.len(), 48);
+    assert_eq!(audit.len(), 60);
     let expected: Vec<String> = audit
         .into_iter()
         .chain(GUARD_TRIGGERS.iter().map(|s| s.to_string()))
