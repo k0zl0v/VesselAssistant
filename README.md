@@ -2,7 +2,7 @@
 
 Offline-first desktop-приложение для расчётов погрузки/разгрузки судов и оформления судовой документации.
 
-**Status (13.12.2026):** MVP. Из 22 FR ТЗ v3.0 реализовано 17, частично 5 (FR-03 и FR-20 закрыты сторно и правкой с причиной, FR-18 — экспортом отчёта о происхождении, FR-04, FR-12, FR-15 — операциями погрузки и перештивки, импортом всех листов рабочего файла и файлом рейса); из 13 AT реализованы все 13 (AT-06, AT-10, AT-13 закрыты SOF под подпись, PDF и protein по партиям, ADR-0009). Тесты: 898 Vitest, 21 Rust, 14 Playwright e2e — зелёные; регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001. Трассировка сценариев — `docs/testing/scenario-traceability.md`. Подписанных релизов пока нет; как собрать, раздать и подписать сборку — [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md).
+**Status (13.12.2026):** MVP. Из 22 FR ТЗ v3.0 реализовано 18, частично 4 (FR-02 закрыт отключением и удалением справочников, ADR-0013; FR-03 и FR-20 закрыты сторно и правкой с причиной, FR-18 — экспортом отчёта о происхождении, FR-04, FR-12, FR-15 — операциями погрузки и перештивки, импортом всех листов рабочего файла и файлом рейса); из 13 AT реализованы все 13 (AT-06, AT-10, AT-13 закрыты SOF под подпись, PDF и protein по партиям, ADR-0009). Тесты: 924 Vitest, 21 Rust, 14 Playwright e2e — зелёные; регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001. Трассировка сценариев — `docs/testing/scenario-traceability.md`. Подписанных релизов пока нет; как собрать, раздать и подписать сборку — [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md).
 
 Версия Node закреплена: `.nvmrc` / `mise.toml` / `engines` в `package.json` — Node 26, её же берут CI и release (`node-version-file: .nvmrc`). После смены Node — `npm rebuild better-sqlite3` (нативный модуль собирается под ABI той Node, что выполнила `npm ci`). Install-скрипты зависимостей npm выполняет только по списку `allowScripts` в `package.json`.
 
@@ -22,9 +22,9 @@ Offline-first desktop-приложение для расчётов погруз�
 | FR | Возможность | Где реализовано |
 |---|---|---|
 | FR-01 | Управление рейсами | `VoyageService`, `VoyagePage`, `NewVoyageForm` |
-| FR-02 | Справочники (суда, трюмы, грузы, краны, порты, типовые события SOF) | `ReferenceService` (создание и правка с причиной), `PortService` (порты с часовым поясом), `SofEventTypeService` (типовые события, отключение и удаление неиспользуемых), `ReferencePage` |
+| FR-02 | Справочники (суда, трюмы, грузы, краны, порты, типовые события SOF) | `ReferenceService` (создание, правка, отключение и удаление неиспользуемых — с причиной), `PortService` (порты с часовым поясом), `SofEventTypeService` (типовые события, отключение и удаление неиспользуемых), `ReferencePage` |
 | FR-03 | План погрузки | `CargoLotService.add` (lot + layer + auto SF в `hold_cargo_parameters`), `correct`/`reverse` — правка и сторно с причиной (ADR-0007) |
-| FR-04 | Факт операций (loading/discharging/shifting) | `CargoLotService.add` (операция погрузки с партией), `OgvService.discharge`, `OperationService.shift` (перештивка трюм → трюм, ADR-0011) и `history`, журнал операций на экране слоёв |
+| FR-04 | Факт операций (loading/discharging/shifting) | `CargoLotService.add` (операция погрузки с партией), `OgvService.discharge`, `OperationService.shift` (перештивка трюм → трюм, ADR-0011), `reverse` (сторно перештивки, ADR-0013) и `history`, журнал операций на экране слоёв |
 | FR-05 | Расчёты Load Plan + регрессия | `CalculationService` (single SQL + pure formulas), `fixtures/kavkaz-iv.ts` |
 | FR-06 | Крановые поправки | `CraneCorrectionService.findCoefficient/correctWeight`, `CraneCorrectionPanel` |
 | FR-07 | SOF | `SofService` (24:00 как конец суток, валидация интервалов), `SofPanel` |
@@ -44,7 +44,7 @@ Offline-first desktop-приложение для расчётов погруз�
 | FR-21 | OGV ↔ основной модуль | `OgvService.discharge` транзакционно обновляет `cargo_layers` |
 | FR-22 | Разделение ввода и расчёта | формулы только в `src/calc/`, экспорт без формул Excel |
 
-Таблица показывает, где живёт каждое требование, а не что оно закрыто целиком. Частично реализованы FR-02, FR-08, FR-09, FR-10, FR-11: нет DOCX; суда, трюмы, грузы и краны правятся, но не удаляются и не отключаются (удаляются только неиспользуемые типовые события SOF). В AT-13 «Empty Vol %» (процент, `0.0`) и «Hold #» (номер, `0`) оставлены вне формата `0.000` — решение по умолчанию, `docs/testing/scenario-traceability.md`.
+Таблица показывает, где живёт каждое требование, а не что оно закрыто целиком. Частично реализованы FR-08, FR-09, FR-10, FR-11: нет DOCX. В AT-13 «Empty Vol %» (процент, `0.0`) и «Hold #» (номер, `0`) оставлены вне формата `0.000` — решение по умолчанию, `docs/testing/scenario-traceability.md`.
 
 ## Ключевые возможности (MVP)
 

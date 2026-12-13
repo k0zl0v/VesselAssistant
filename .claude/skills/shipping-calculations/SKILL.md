@@ -156,9 +156,9 @@ Aggregates that must hold within tolerance 0.001:
 
 ## AT-05 overload guard
 
-`wouldOverload` in `src/calc/capacity.ts` is the predicate for AT-05 / TZ §8 rule 2. It returns `{ capacity_tons, projected_remain_tons, overshoot_tons, overloads }`. `CargoLotService.add` calls it BEFORE inserting the lot and throws `OVERLOAD:<json>` when overshooting unless `acknowledge_overload: true` is set. The 1e-6 fp tolerance prevents false positives on exact-fit lots.
+`wouldOverload` in `src/calc/capacity.ts` is the predicate for AT-05 / TZ §8 rule 2. It returns `{ capacity_tons, projected_remain_tons, overshoot_tons, overloads }`. `CargoLotService.add` calls it BEFORE inserting the lot and throws `AppError('lot.add_overload', {…, overshoot_tons})` when overshooting unless `acknowledge_overload: true` is set. The 1e-6 fp tolerance prevents false positives on exact-fit lots.
 
-UI side: `AddLotForm` runs `wouldOverload` live on every input with the lot SF and shows an inline overload panel (capacity 98 %, on board, free, adding, projection, overshoot). Submit stays disabled until the acknowledgement checkbox is ticked, then sends `acknowledge_overload: true`. If the service still throws `OVERLOAD:<json>`, the same panel is filled from the payload — never a raw string, never `window.confirm`.
+UI side: `AddLotForm` runs `wouldOverload` live on every input with the lot SF and shows an inline overload panel (capacity 98 %, on board, free, adding, projection, overshoot). Submit stays disabled until the acknowledgement checkbox is ticked, then sends `acknowledge_overload: true`. If the service still throws `lot.add_overload`, the same panel is filled from its params — never a raw string, never `window.confirm`.
 
 ## Common pitfalls
 

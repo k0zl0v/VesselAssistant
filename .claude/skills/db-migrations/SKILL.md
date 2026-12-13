@@ -24,6 +24,7 @@ The data model is fixed by TZ §9. Migrations live in `src-tauri/migrations/` an
 | 0014 | `0014_sof_event_types.sql` | The reference of typical SOF events (FR-02), seeded from `sofCategories.ts` before its triggers exist. |
 | 0015 | `0015_operations_loading_shifting.sql` | `operations.cargo_lot_id` (a loading operation per lot, the operations triggers rewritten) and `shift_allocations` (FR-04, ADR-0011) — 23 audited tables in all; backup `schema_version` 6. |
 | 0016 | `0016_role_pins.sql` | `role_pins` (ADR-0012): salted PBKDF2 hash of the supervisor/administrator PIN per `(person_name, role)`, `failed_attempts`/`locked_until` of the lockout. Audit triggers `audit_role_pins_*` log name and role only, never `salt`/`hash`; the update trigger fires only when the hash, name or role changes, so a wrong attempt writes no audit row (24 audited tables in all). |
+| 0017 | `0017_reference_active.sql` | `active INTEGER NOT NULL DEFAULT 1` on `vessels`, `holds`, `cranes`, `ports` (FR-02, ADR-0013; `cargoes.active` exists since 0001); their audit triggers recreated with the column. Backup `schema_version` 8 carries it; an older snapshot restores the rows active. |
 
 ## How to add a new migration (2 steps — both required)
 

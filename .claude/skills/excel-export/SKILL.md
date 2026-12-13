@@ -38,6 +38,8 @@ Both formats render from one read model, `src/services/documents/model.ts` — n
 7. **Every sheet has a print setup**: A4, `fitToWidth: 1`, `fitToHeight: 0`, `printTitlesRow` on the table header, footer «Generated … · Page &P of &N» (`printSetup`).
 8. **SOF is a document for signature**: title, vessel/voyage, the numbered fields of the Standard Time Sheet (1, 2, 3, 4, 8, 13, 14, then 16, 15, 18, 5, 6, 7, 9, 10, 11, 12 from the journal), the local-time note, the journal with categories as words, Remarks, Master and Agent blocks (Name, Signature, Date, Stamp). Real signed SOF samples were not collected yet (Research/06, interview question 2).
 
+9. **Load Plan hold table — eleven columns**: Hold, Cargo / Protein, SF, Volume, Loaded, Discharged, Remain, Capacity 98 %, Empty 98 %, Empty Vol %, then **Shifted ±** (shifted in − shifted out, FR-04). Each hold row holds `Loaded − Discharged + Shifted = Remain`; the vessel total of Shifted is 0. The column is last so columns 1–10 keep their places (ADR-0013); the PDF has the same column set.
+
 ## Defensive sweep at end of generateLoadPlan
 
 The current implementation walks every sheet × every row × every cell at the end and throws if any `cell.value` is an object with a `formula` key. Keep this sweep — it's the last-line defense against an accidental formula leak via copy-paste from the Excel original. There's a test (`contains no formula cells across all sheets`) verifying this.

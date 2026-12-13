@@ -95,7 +95,7 @@ Be cautious — only put plain inline emphasis tags here, never user-derived con
 
 ## What NOT to translate
 
-- **Service-layer error messages** — they go to logs and stay in English. UI catches and either shows raw or wraps in a translated header. The `OVERLOAD:` prefix specifically must NOT be translated; it's a programmatic marker parsed by `AddLotForm`.
+- **Service-layer error messages** — they go to logs and stay in English. UI catches and either shows raw or wraps in a translated header. The old `OVERLOAD:` marker is gone (PROJ-0021/13): the overload is `AppError('lot.add_overload')` with its text in `error.lot.add_overload`.
 - **DB column names, SQL, migration descriptions** — engineering-facing, English only.
 - **XLSX export sheet names** ("SOF", "OGV", "CRANE CORR.") — match the original template, language-neutral.
 - **Numeric formatting** — uses `formatTons`/`toFixed`, locale-neutral. Localizing decimal/thousands separators is out of scope.
@@ -121,4 +121,4 @@ const yes = await confirm(t('backup.import_confirm'), { kind: 'warning' });
 - **Missing key in `ru.ts`** — typecheck catches this *if* you typed `ru` as the structural mirror. Don't loosen that type.
 - **`{` in raw strings** — interpolation scans for `{name}` greedily; a literal `{` will be eaten. Use HTML entity `&#123;` if needed (rare).
 - **Aria-labels unlocalized** — accessibility regression. Always pass `aria-label={t(...)}`.
-- **Translating a programmatic marker** like `OVERLOAD:` — breaks the form's parsing. Programmatic prefixes are NOT user-facing.
+- **Parsing an error message** for data — read `AppError.params` instead (`lot.add_overload` carries the overload numbers).
