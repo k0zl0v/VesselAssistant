@@ -227,3 +227,94 @@ async fn no_snapshot_on_first_launch_nor_on_a_current_database() {
     assert_eq!(snapshot_before_migrations(&db, &backups, latest_version(), at()).await.unwrap(), None);
     assert!(!backups.exists());
 }
+
+// Files written by the stack v0.1.0 shipped with (sqlx 0.8.6 / tauri-plugin-sql 2.4.0), kept as
+// bytes in `tests/fixtures/`: the upgraded stack has to accept what is already on users' disks.
+// `v0.1.0.sqlite` is `V0_1_0_DATA` at migration 2, `v11.sqlite` the empty schema at 11, and
+// `migration-checksums.txt` the `_sqlx_migrations.checksum` sqlx 0.8.6 wrote for 1..=11.
+// The checksum is SHA-384 of the SQL bytes `include_str!` compiled in, so a checkout with CRLF
+// line endings (git `core.autocrlf` on a Windows host) builds other checksums: the `-crlf`
+// files are the same fixtures written by such a build.
+const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures");
+
+/// The line endings this build compiled the migration files with.
+fn crlf_build() -> bool {
+    let crlf = vessel_assistant_lib::migrations()[0].sql.contains("\r\n");
+    eprintln!("migrations compiled with {} line endings", if crlf { "CRLF" } else { "LF" });
+    crlf
+}
+
+fn fixture_name(base: &str, ext: &str) -> String {
+    if crlf_build() { format!("{base}-crlf.{ext}") } else { format!("{base}.{ext}") }
+}
+
+fn fixture_copy(tmp: &TempDir, base: &str) -> PathBuf {
+    let db = tmp.0.join("vessel_assistant.db");
+    std::fs::copy(Path::new(FIXTURES).join(fixture_name(base, "sqlite")), &db).expect("copy fixture");
+    db
+}
+
+fn golden_checksums() -> Vec<(i64, String)> {
+    std::fs::read_to_string(Path::new(FIXTURES).join(fixture_name("migration-checksums", "txt")))
+        .expect("migration-checksums.txt")
+        .lines()
+        .map(|line| {
+            let (version, hex) = line.split_once(' ').expect("<version> <hex>");
+            (version.parse().expect("version"), hex.to_string())
+        })
+        .collect()
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+#[test]
+fn migration_checksums_are_the_ones_sqlx_0_8_wrote() {
+    let golden = golden_checksums();
+    assert_eq!(golden.len(), 11, "the fixture covers migrations 1..=11");
+    let current = migrator(i64::MAX);
+    for (version, expected) in golden {
+        let migration = current.iter().find(|m| m.version == version).expect("migration still registered");
+        assert_eq!(hex(&migration.checksum), expected, "checksum of migration {version}");
+    }
+}
+
+#[tokio::test]
+async fn a_v0_1_0_file_from_the_old_stack_upgrades_on_the_current_one() {
+    let tmp = TempDir::new("fixture-v010");
+    let db = fixture_copy(&tmp, "v0.1.0");
+
+    let copy = snapshot_before_migrations(&db, &tmp.0.join("backups"), latest_version(), at())
+        .await
+        .expect("snapshot")
+        .expect("a v0.1.0 database needs a snapshot");
+    assert!(copy.starts_with(tmp.0.join("backups")));
+
+    let mut conn = open(&db, false).await;
+    // sqlx refuses an applied migration whose stored checksum differs (VersionMismatch).
+    migrator(i64::MAX).run(&mut conn).await.expect("upgrade a file written by sqlx 0.8");
+    let versions = select_json(&mut conn, "SELECT version FROM _sqlx_migrations ORDER BY version").await;
+    let versions: Vec<i64> = versions.iter().map(|r| r["version"].as_i64().unwrap()).collect();
+    assert_eq!(versions, (1..=latest_version()).collect::<Vec<_>>());
+    let old_rows = select_json(&mut conn, "SELECT lower(hex(checksum)) AS c FROM _sqlx_migrations WHERE version <= 2 ORDER BY version").await;
+    let golden = golden_checksums();
+    assert_eq!(old_rows, [json!({ "c": golden[0].1 }), json!({ "c": golden[1].1 })]);
+    let audit = select_json(&mut conn, "SELECT COUNT(*) AS n FROM audit_log").await;
+    assert_eq!(audit, [json!({ "n": 12 })], "v0.1.0 audit rows carried over");
+    let lots = select_json(&mut conn, "SELECT id, loaded_tons FROM cargo_lots ORDER BY id").await;
+    assert_eq!(lots, [json!({ "id": "lot-1", "loaded_tons": 2160.0 }), json!({ "id": "lot-2", "loaded_tons": 1922.0 })]);
+}
+
+#[tokio::test]
+async fn a_current_file_from_the_old_stack_opens_on_the_current_one() {
+    let tmp = TempDir::new("fixture-v11");
+    let db = fixture_copy(&tmp, "v11");
+
+    let mut conn = open(&db, false).await;
+    migrator(i64::MAX).run(&mut conn).await.expect("a file at 11 written by sqlx 0.8 validates");
+    let stored = select_json(&mut conn, "SELECT version, lower(hex(checksum)) AS c FROM _sqlx_migrations WHERE version <= 11 ORDER BY version").await;
+    let golden: Vec<serde_json::Value> =
+        golden_checksums().into_iter().map(|(v, c)| json!({ "version": v, "c": c })).collect();
+    assert_eq!(stored, golden, "no applied checksum was rewritten");
+}
