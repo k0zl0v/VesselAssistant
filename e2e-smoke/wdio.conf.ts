@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { connect } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -27,10 +28,35 @@ let tauriDriver: ChildProcess | undefined;
  * `tauri-driver` proxies WebDriver calls to `msedgedriver` (Windows WebView2) and forwards
  * them to the built app's window; one instance per wdio run, matching maxInstances: 1.
  */
-function onPrepare(): void {
+function portOpen(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = connect({ host: '127.0.0.1', port }, () => {
+      socket.destroy();
+      resolve(true);
+    });
+    socket.on('error', () => resolve(false));
+  });
+}
+
+/**
+ * Starts `tauri-driver` and waits until it listens. wdio's session request gives up after about
+ * 1.5 s of ECONNREFUSED; in run 49158760285 port 4444 refused every attempt and the driver printed
+ * nothing — the session request did not wait for the driver.
+ */
+async function onPrepare(): Promise<void> {
   tauriDriver = spawn('tauri-driver', ['--port', String(TAURI_DRIVER_PORT)], {
     stdio: [null, process.stdout, process.stderr],
   });
+  let exited: string | null = null;
+  tauriDriver.on('error', (e) => (exited = `tauri-driver failed to start: ${e.message}`));
+  tauriDriver.on('exit', (code) => (exited = `tauri-driver exited with ${code} before listening`));
+  const deadline = Date.now() + 60_000;
+  while (Date.now() < deadline) {
+    if (exited) throw new Error(exited);
+    if (await portOpen(TAURI_DRIVER_PORT)) return;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`tauri-driver did not listen on ${TAURI_DRIVER_PORT} within 60 s`);
 }
 
 function onComplete(): void {
