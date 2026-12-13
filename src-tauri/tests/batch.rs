@@ -109,7 +109,8 @@ async fn restore_batch_drops_and_recreates_an_audit_trigger_on_one_connection() 
     .await
     .expect("restore batch commits");
 
-    let log = common::select_json(&mut conn, "SELECT id, user_id FROM audit_log").await;
+    // The seed vessel has its own audit row since 0011_reference_audit; the voyage row is the one under test.
+    let log = common::select_json(&mut conn, "SELECT id, user_id FROM audit_log WHERE entity_type = 'voyages'").await;
     assert_eq!(log, [serde_json::json!({ "id": 7, "user_id": "SHIP-OP" })]);
     let after = common::select_json(&mut conn, "SELECT sql FROM sqlite_master WHERE name = 'audit_voyages_insert'").await;
     assert_eq!(trigger_sql(after), original);
