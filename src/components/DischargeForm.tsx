@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { correctedWeight } from '../calc/capacity';
 import { dischargeFromHold } from '../calc/discharge';
 import { InsufficientCargoError } from '../calc/errors';
+import { parseDecimal, parseTimeInput } from '../calc/input';
 import { formatTons, roundTo3 } from '../calc/round';
 import { reportError } from '../errorReporting';
 import { getLang, useT, type Lang } from '../i18n';
@@ -17,6 +18,8 @@ import { cargoColor } from './ui/cargo';
 import { holdRemainText } from './ogv/format';
 import { Dialog } from './ui/Dialog';
 import { Icon } from './ui/Icon';
+import { NumericInput } from './ui/NumericInput';
+import { TimeInput } from './ui/TimeInput';
 import { EmptyState, ErrorState, Skeleton } from './ui/states';
 import '../styles/discharge.css';
 
@@ -159,8 +162,10 @@ export function DischargeForm({
 
   const active = useMemo(() => (layers ?? []).filter((l) => l.remaining_tons > 0), [layers]);
   const available = active.reduce((s, l) => s + l.remaining_tons, 0);
-  const qty = Number(tons);
-  const qtyValid = tons.trim() !== '' && Number.isFinite(qty) && qty > 0;
+  const qty = parseDecimal(tons);
+  const qtyValid = Number.isFinite(qty) && qty > 0;
+  const timeParsed = parseTimeInput(time);
+  const timeValid = timeParsed !== 'invalid' && timeParsed !== '24:00';
 
   const preview = useMemo<Preview>(() => {
     if (!layers || !qtyValid || active.length === 0) return { kind: 'idle' };
@@ -188,7 +193,7 @@ export function DischargeForm({
   }, [layers, active, holdId, qty, qtyValid]);
 
   const craneReady = !craneId || coef.kind === 'ok';
-  const canSubmit = preview.kind === 'ok' && !busy && !!date && craneReady;
+  const canSubmit = preview.kind === 'ok' && !busy && !!date && craneReady && timeValid;
   const ogvHold = ogvHolds?.find((h) => h.id === ogvHoldId) ?? null;
   const corrected = coef.kind === 'ok' && qtyValid ? correctedWeight(qty, coef.k) : null;
 
@@ -212,7 +217,7 @@ export function DischargeForm({
         hold_id: holdId,
         tons: preview.qty,
         event_date: date,
-        time_from: time || null,
+        time_from: timeParsed === 'invalid' ? null : timeParsed,
         description: description.trim() || null,
         crane_id: craneId || null,
         crane_mode: mode,
@@ -292,16 +297,13 @@ export function DischargeForm({
               <label className="field-label" htmlFor="discharge-tons">
                 {t('discharge.field.tons')}
               </label>
-              <input
+              <NumericInput
                 id="discharge-tons"
-                className="input num discharge-tons"
-                type="number"
-                step="0.001"
-                min="0.001"
-                inputMode="decimal"
+                className="discharge-tons"
+                decimals={3}
                 placeholder="0.000"
                 value={tons}
-                onChange={(e) => setQty(e.target.value)}
+                onChange={setQty}
                 aria-invalid={preview.kind === 'short'}
                 required
                 data-testid="discharge-tons"
@@ -347,14 +349,19 @@ export function DischargeForm({
               <label className="field-label" htmlFor="discharge-time">
                 {t('discharge.field.time')}
               </label>
-              <input
+              <TimeInput
                 id="discharge-time"
-                className="input mono"
-                type="time"
                 value={time}
-                onChange={(e) => setTime(e.target.value)}
+                onChange={setTime}
+                placeholder={t('input.time.placeholder')}
+                aria-invalid={timeValid ? undefined : true}
                 data-testid="discharge-time"
               />
+              {!timeValid && (
+                <div className="field-error" data-testid="discharge-time-error">
+                  {t('input.time.invalid')}
+                </div>
+              )}
             </div>
             <div className="field discharge-field-desc">
               <label className="field-label" htmlFor="discharge-description">
@@ -374,6 +381,11 @@ export function DischargeForm({
         </div>
 
         <div className="discharge-available">
+          {hold?.sf != null && (
+            <span className="discharge-hold-sf mono" data-testid="discharge-hold-sf">
+              {t('discharge.hold_sf', { sf: hold.sf.toFixed(3) })}
+            </span>
+          )}
           <span data-testid="discharge-available">
             {layers &&
               withNumber(

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { parseDecimal } from '../../calc/input';
 import { formatTons } from '../../calc/round';
 import { reportError } from '../../errorReporting';
 import { useT } from '../../i18n';
@@ -6,6 +7,7 @@ import { describeError } from '../../i18n/errors';
 import type { Db } from '../../services/db';
 import { OgvVesselService } from '../../services/OgvVesselService';
 import { Dialog } from '../ui/Dialog';
+import { NumericInput } from '../ui/NumericInput';
 
 const DEFAULT_HOLDS = 7;
 const MAX_HOLDS = 12;
@@ -21,7 +23,8 @@ interface Props {
 export function RegisterOgvDialog({ db, voyage_id, onDone, onClose }: Props) {
   const t = useT();
   const [name, setName] = useState('');
-  const [count, setCount] = useState(DEFAULT_HOLDS);
+  const [countText, setCountText] = useState(String(DEFAULT_HOLDS));
+  const count = Math.min(MAX_HOLDS, Math.max(1, Math.trunc(parseDecimal(countText)) || 1));
   const [plans, setPlans] = useState<string[]>(() => Array.from({ length: MAX_HOLDS }, () => ''));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +34,7 @@ export function RegisterOgvDialog({ db, voyage_id, onDone, onClose }: Props) {
   const nos = Array.from({ length: count }, (_, i) => count - i);
   const parsed = nos.map((no) => {
     const raw = plans[no - 1]!.trim();
-    return raw === '' ? 0 : Number(raw);
+    return raw === '' ? 0 : parseDecimal(raw);
   });
   const plansValid = parsed.every((v) => Number.isFinite(v) && v >= 0);
   const total = plansValid ? parsed.reduce((s, v) => s + v, 0) : null;
@@ -87,15 +90,12 @@ export function RegisterOgvDialog({ db, voyage_id, onDone, onClose }: Props) {
               <label className="field-label" htmlFor="ogv-count">
                 {t('ogv.register.hold_count')}
               </label>
-              <input
+              <NumericInput
                 id="ogv-count"
-                className="input num"
-                type="number"
-                min={1}
-                max={MAX_HOLDS}
-                step={1}
-                value={count}
-                onChange={(e) => setCount(Math.min(MAX_HOLDS, Math.max(1, Math.trunc(Number(e.target.value) || 1))))}
+                integer
+                value={countText}
+                onChange={setCountText}
+                onBlur={() => setCountText(String(count))}
                 data-testid="ogv-register-count"
               />
             </div>
@@ -107,20 +107,18 @@ export function RegisterOgvDialog({ db, voyage_id, onDone, onClose }: Props) {
                 <label className="ogv-plan-hold mono" htmlFor={`ogv-plan-${no}`}>
                   {t('ogv.register.hold', { no })}
                 </label>
-                <input
+                <NumericInput
                   id={`ogv-plan-${no}`}
-                  className="input num"
-                  type="number"
-                  min={0}
-                  step="0.001"
-                  inputMode="decimal"
+                  decimals={3}
                   placeholder="0.000"
-                  value={plans[no - 1]}
-                  onChange={(e) => {
-                    const next = [...plans];
-                    next[no - 1] = e.target.value;
-                    setPlans(next);
-                  }}
+                  value={plans[no - 1]!}
+                  onChange={(v) =>
+                    setPlans((prev) => {
+                      const next = [...prev];
+                      next[no - 1] = v;
+                      return next;
+                    })
+                  }
                   data-testid={`ogv-register-plan-${no}`}
                 />
               </div>

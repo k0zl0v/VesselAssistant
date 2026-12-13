@@ -17,6 +17,7 @@ import type { Crane } from '../../services/ReferenceService';
 import { formatDate } from '../../shell/format';
 import { Dialog } from '../ui/Dialog';
 import { formatK, MODE_META, parseDecimal } from './modes';
+import { NumericInput } from '../ui/NumericInput';
 
 interface Props {
   voyage_id: string;
@@ -126,12 +127,12 @@ export function RecordShiftDialog({ voyage_id, cranes, working, operations, defa
                       </label>
                     </td>
                     <td className="num">
-                      <input
+                      <NumericInput
                         id={id}
-                        className="input mono cranes-shift-scale"
-                        inputMode="decimal"
+                        className="cranes-shift-scale"
+                        decimals={3}
                         value={l.input.scale}
-                        onChange={(e) => set(l.key, { scale: e.target.value })}
+                        onChange={(v) => set(l.key, { scale: v })}
                         aria-invalid={l.scaleError}
                         data-testid={`cranes-shift-scale-${l.mode}-${l.crane.name}`}
                       />

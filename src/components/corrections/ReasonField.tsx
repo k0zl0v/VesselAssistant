@@ -38,8 +38,5 @@ export function ReasonField({ value, onChange, invalid, testId = 'correction-rea
   );
 }
 
-/** Decimal input as typed on a ship PC: a comma is a decimal point, spaces are ignored. */
-export function parseDecimal(value: string): number {
-  const cleaned = value.replace(/[\s ]/g, '').replace(',', '.');
-  return cleaned === '' ? Number.NaN : Number(cleaned);
-}
+/** Decimal input as typed on a ship PC — the one rule of `NumericInput` (PROJ-0021/04). */
+export { parseDecimal } from '../../calc/input';

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { wouldOverload } from '../calc/capacity';
+import { formatDecimalInput, parseDecimal } from '../calc/input';
 import { formatTons } from '../calc/round';
 import { useT } from '../i18n';
 import { describeError } from '../i18n/errors';
@@ -8,6 +9,7 @@ import type { Cargo } from '../services/ReferenceService';
 import { PROTEIN_ALLOWED, type AddLotInput } from '../services/types';
 import { cargoColor } from './ui/cargo';
 import { Icon } from './ui/Icon';
+import { NumericInput } from './ui/NumericInput';
 import '../styles/add-lot.css';
 
 /** The only fill percent of the MVP; CargoLotService checks the same value. */
@@ -82,7 +84,6 @@ function withValue(text: string, value: ReactNode): ReactNode {
   );
 }
 
-const toNumber = (s: string): number => (s.trim() === '' ? NaN : Number(s));
 const isWheat = (c: Cargo | undefined): boolean => !!c && c.name.toLowerCase().includes('wheat');
 
 interface Props {
@@ -137,9 +138,9 @@ export function AddLotForm({
   // Untouched SF follows the hold's fixed SF; untouched plan mirrors the actual tonnage.
   const sfStr = sf ?? holdSf;
   const planStr = plan ?? tons;
-  const sfNum = toNumber(sfStr);
-  const tonsNum = toNumber(tons);
-  const planNum = toNumber(planStr);
+  const sfNum = parseDecimal(sfStr);
+  const tonsNum = parseDecimal(tons);
+  const planNum = parseDecimal(planStr);
 
   const fieldErrors: Partial<Record<FieldKey, string>> = {};
   if (!source.trim()) fieldErrors.source = t('addlot.error.source_required');
@@ -321,14 +322,11 @@ export function AddLotForm({
             <label className="field-label" htmlFor="lot-sf">
               {t('addlot.sf')}
             </label>
-            <input
+            <NumericInput
               id="lot-sf"
-              className="input mono"
-              type="number"
-              step="0.001"
-              min="0.001"
+              decimals={3}
               value={sfStr}
-              onChange={(e) => edit(() => setSf(e.target.value))}
+              onChange={(v) => edit(() => setSf(v))}
               aria-invalid={shown('sf') ? true : undefined}
               data-testid="lot-sf"
             />
@@ -342,14 +340,12 @@ export function AddLotForm({
             <label className="field-label" htmlFor="lot-tons">
               {t('addlot.tons_fact')}
             </label>
-            <input
+            <NumericInput
               id="lot-tons"
-              className={`input mono${overload ? ' add-lot-over' : ''}`}
-              type="number"
-              step="0.001"
-              min="0.001"
+              className={overload ? 'add-lot-over' : undefined}
+              decimals={3}
               value={tons}
-              onChange={(e) => edit(() => setTons(e.target.value))}
+              onChange={(v) => edit(() => setTons(v))}
               aria-invalid={shown('tons') ? true : undefined}
               data-testid="lot-tons"
             />
@@ -362,14 +358,16 @@ export function AddLotForm({
             <label className="field-label" htmlFor="lot-plan">
               {t('addlot.tons_plan')}
             </label>
-            <input
+            <NumericInput
               id="lot-plan"
-              className={`input mono${plan === null ? ' add-lot-mirrored' : ''}`}
-              type="number"
-              step="0.001"
-              min="0"
+              className={plan === null ? 'add-lot-mirrored' : undefined}
+              decimals={3}
               value={planStr}
-              onChange={(e) => setPlan(e.target.value)}
+              onChange={(v) => {
+                // Blur re-formats a mirrored plan too; that must not detach it from the actual tonnage.
+                if (plan === null && v === formatDecimalInput(planStr, 3)) return;
+                setPlan(v);
+              }}
               aria-invalid={shown('plan') ? true : undefined}
               data-testid="lot-plan"
             />

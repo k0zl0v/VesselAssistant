@@ -6,6 +6,7 @@ import { CraneShiftService, type CraneMode } from '../../services/CraneShiftServ
 import type { Crane } from '../../services/ReferenceService';
 import { Dialog } from '../ui/Dialog';
 import { MODE_META, parseDecimal } from './modes';
+import { NumericInput } from '../ui/NumericInput';
 
 interface Props {
   mode: CraneMode;
@@ -79,12 +80,11 @@ export function AddMeasurementDialog({ mode, crane, defaultDate, onClose, onSave
             </div>
             <div className="field">
               <label className="field-label" htmlFor="cranes-nm-k">{t('cranes.measure.k')}</label>
-              <input
+              <NumericInput
                 id="cranes-nm-k"
-                className="input mono"
-                inputMode="decimal"
+                decimals={3}
                 value={k}
-                onChange={(e) => setK(e.target.value)}
+                onChange={setK}
                 aria-invalid={touched && kError !== null}
                 data-testid="cranes-nm-k"
               />

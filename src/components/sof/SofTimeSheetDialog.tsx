@@ -4,6 +4,8 @@ import { useT, type StringKey } from '../../i18n';
 import { describeError } from '../../i18n/errors';
 import type { SofTimeSheet, SofTimeSheetInput } from '../../services/SofTimeSheetService';
 import { Dialog } from '../ui/Dialog';
+import { parseDecimal } from '../../calc/input';
+import { NumericInput } from '../ui/NumericInput';
 
 interface Props {
   sheet: SofTimeSheet | null;
@@ -23,11 +25,11 @@ const TEXT_FIELDS: { key: TextKey; label: StringKey; placeholder?: StringKey; wi
   { key: 'nor_accepted_note', label: 'sof.sheet.dialog.nor_note', placeholder: 'sof.sheet.dialog.nor_note_placeholder' },
 ];
 
-/** `2 001.000`, `2001,5` → number; blank → null; anything else → NaN. */
+/** `2 001.000`, `2001,5` → number; blank → null; anything else → NaN (`NumericInput` rules). */
 function parseTons(raw: string): number | null {
-  const s = raw.replace(/[\s ]/g, '').replace(',', '.');
-  if (s === '') return null;
-  return /^\d+(\.\d+)?$/.test(s) ? Number(s) : Number.NaN;
+  if (raw.trim() === '') return null;
+  const n = parseDecimal(raw);
+  return n >= 0 ? n : Number.NaN;
 }
 
 /** Edits the header fields kept in `sof_time_sheets`; the rest of the header is derived. */
@@ -99,13 +101,11 @@ export function SofTimeSheetDialog({ sheet, dischargedTons, onSubmit, onClose }:
               <label className="field-label" htmlFor={`${id}-weight`}>
                 {t('sof.sheet.field.14')}, {t('sof.sheet.dialog.weight_unit')}
               </label>
-              <input
+              <NumericInput
                 id={`${id}-weight`}
-                type="text"
-                inputMode="decimal"
-                className="input num"
+                decimals={3}
                 value={weight}
-                onChange={(e) => setWeight(e.target.value)}
+                onChange={setWeight}
                 aria-invalid={weightError || undefined}
                 aria-describedby={`${id}-weight-hint`}
                 data-testid="sof-sheet-input-bill_weight_tons"

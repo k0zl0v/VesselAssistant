@@ -7,6 +7,7 @@ import type { LayerView } from '../../services/DischargeHistory';
 import { isAppError } from '../../services/errors';
 import { PROTEIN_ALLOWED } from '../../services/types';
 import { Dialog } from '../ui/Dialog';
+import { NumericInput } from '../ui/NumericInput';
 import { parseDecimal, ReasonField } from './ReasonField';
 
 interface Props {
@@ -72,15 +73,18 @@ export function LotCorrectionDialog({ lot, onSubmit, onClose }: Props) {
       <label className="field-label" htmlFor={`${id}-${key}`}>
         {label}
       </label>
-      <input
-        id={`${id}-${key}`}
-        className={`input${mono ? ' num' : ''}`}
-        type="text"
-        inputMode={mono ? 'decimal' : undefined}
-        value={value}
-        onChange={(e) => set(e.target.value)}
-        data-testid={`lot-correct-${key}`}
-      />
+      {mono ? (
+        <NumericInput id={`${id}-${key}`} decimals={3} value={value} onChange={set} data-testid={`lot-correct-${key}`} />
+      ) : (
+        <input
+          id={`${id}-${key}`}
+          className="input"
+          type="text"
+          value={value}
+          onChange={(e) => set(e.target.value)}
+          data-testid={`lot-correct-${key}`}
+        />
+      )}
     </div>
   );
 

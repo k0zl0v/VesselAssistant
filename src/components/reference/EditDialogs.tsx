@@ -8,6 +8,7 @@ import { ReferenceService, type Cargo, type Crane, type Hold, type Vessel } from
 import { PROTEIN_ALLOWED } from '../../services/types';
 import type { VoyageData } from '../../shell/VoyageContext';
 import { parseDecimal, ReasonField } from '../corrections/ReasonField';
+import { NumericInput } from '../ui/NumericInput';
 import { FormDialog } from './FormDialog';
 
 /** «Изменить» button of a reference row or card; hidden from a viewer by the caller. */
@@ -32,6 +33,8 @@ function TextField({
   value,
   onChange,
   mono,
+  decimals,
+  integer,
   testId,
 }: {
   id: string;
@@ -39,6 +42,9 @@ function TextField({
   value: string;
   onChange: (v: string) => void;
   mono?: boolean;
+  /** Numeric fields only: re-format on blur to this many decimals. */
+  decimals?: number;
+  integer?: boolean;
   testId?: string;
 }) {
   return (
@@ -46,15 +52,11 @@ function TextField({
       <label className="field-label" htmlFor={id}>
         {label}
       </label>
-      <input
-        id={id}
-        className={`input${mono ? ' num' : ''}`}
-        type="text"
-        inputMode={mono ? 'decimal' : undefined}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        data-testid={testId}
-      />
+      {mono ? (
+        <NumericInput id={id} decimals={decimals} integer={integer} value={value} onChange={onChange} data-testid={testId} />
+      ) : (
+        <input id={id} className="input" type="text" value={value} onChange={(e) => onChange(e.target.value)} data-testid={testId} />
+      )}
     </div>
   );
 }
@@ -146,7 +148,7 @@ export function HoldVoyageFields({
             ))}
           </select>
         </div>
-        <TextField id={`${id}-sf`} label={t('corr.hold.sf')} value={sf} onChange={onSf} mono testId="refs-hold-sf" />
+        <TextField id={`${id}-sf`} label={t('corr.hold.sf')} value={sf} onChange={onSf} mono decimals={3} testId="refs-hold-sf" />
       </div>
     </fieldset>
   );
@@ -223,8 +225,8 @@ export function EditHoldDialog({
       }}
     >
       <div className="form-grid">
-        <TextField id={`${id}-no`} label={t('refs.holds.no')} value={no} onChange={setNo} mono testId="refs-eh-no" />
-        <TextField id={`${id}-volume`} label={t('refs.holds.volume')} value={volume} onChange={setVolume} mono testId="refs-eh-volume" />
+        <TextField id={`${id}-no`} label={t('refs.holds.no')} value={no} onChange={setNo} mono integer testId="refs-eh-no" />
+        <TextField id={`${id}-volume`} label={t('refs.holds.volume')} value={volume} onChange={setVolume} mono decimals={3} testId="refs-eh-volume" />
         <div className="span-2">
           <TextField id={`${id}-notes`} label={t('refs.holds.notes')} value={notes} onChange={setNotes} />
         </div>

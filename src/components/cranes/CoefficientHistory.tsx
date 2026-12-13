@@ -15,6 +15,7 @@ import type { Crane } from '../../services/ReferenceService';
 import { formatDate } from '../../shell/format';
 import { AddMeasurementDialog } from './AddMeasurementDialog';
 import { formatK, MODE_META, parseDecimal, today } from './modes';
+import { NumericInput } from '../ui/NumericInput';
 
 interface Props {
   mode: CraneMode;
@@ -134,12 +135,11 @@ export function CoefficientHistory({ mode, crane, measurements, working, refDate
               <label className="field-label" htmlFor="cranes-accept-k">
                 {t('cranes.history.edit_label')}
               </label>
-              <input
+              <NumericInput
                 id="cranes-accept-k"
-                className="input mono"
-                inputMode="decimal"
+                decimals={3}
                 value={editing.k}
-                onChange={(e) => setEditing({ ...editing, k: e.target.value })}
+                onChange={(v) => setEditing({ ...editing, k: v })}
                 autoFocus
                 data-testid="cranes-accept-k"
               />

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { parseDecimal, parseTimeInput } from '../../calc/input';
 import { formatTons, roundTo3 } from '../../calc/round';
 import { reportError } from '../../errorReporting';
 import { useT } from '../../i18n';
@@ -7,6 +8,8 @@ import type { Db } from '../../services/db';
 import { OgvVesselService, type OgvHoldView } from '../../services/OgvVesselService';
 import type { Cargo } from '../../services/ReferenceService';
 import { Dialog } from '../ui/Dialog';
+import { NumericInput } from '../ui/NumericInput';
+import { TimeInput } from '../ui/TimeInput';
 import { holdRemainText, joinStamp, today } from './format';
 
 interface Props {
@@ -36,15 +39,17 @@ export function BargeReceiptDialog({ db, voyage_id, mainVessel, holds, cargoes, 
   const [error, setError] = useState<string | null>(null);
 
   const hold = holds.find((h) => h.id === holdId) ?? null;
-  const qty = Number(tons);
-  const qtyValid = tons.trim() !== '' && Number.isFinite(qty) && qty > 0;
+  const qty = parseDecimal(tons);
+  const qtyValid = Number.isFinite(qty) && qty > 0;
+  const timeParsed = parseTimeInput(time);
+  const timeValid = timeParsed !== 'invalid' && timeParsed !== '24:00';
   const sourceValid = source.trim() !== '';
   const after = hold && qtyValid ? hold.loaded_tons + qty : null;
   const overBy = hold && after !== null ? after - hold.planned_tons : null;
 
   async function submit(): Promise<void> {
     setTouched(true);
-    if (!sourceValid || !qtyValid || !hold) return;
+    if (!sourceValid || !qtyValid || !timeValid || !hold) return;
     setBusy(true);
     setError(null);
     try {
@@ -54,7 +59,7 @@ export function BargeReceiptDialog({ db, voyage_id, mainVessel, holds, cargoes, 
         source_name: source,
         cargo_id: cargoId || null,
         tons: qty,
-        started_at: joinStamp(date, time),
+        started_at: joinStamp(date, timeParsed === 'invalid' ? '' : (timeParsed ?? '')),
       });
     } catch (e) {
       setError(describeError(e));
@@ -118,16 +123,12 @@ export function BargeReceiptDialog({ db, voyage_id, mainVessel, holds, cargoes, 
               <label className="field-label" htmlFor="barge-tons">
                 {t('ogv.barge.tons')}
               </label>
-              <input
+              <NumericInput
                 id="barge-tons"
-                className="input num"
-                type="number"
-                step="0.001"
-                min="0.001"
-                inputMode="decimal"
+                decimals={3}
                 placeholder="0.000"
                 value={tons}
-                onChange={(e) => setTons(e.target.value)}
+                onChange={setTons}
                 aria-invalid={touched && !qtyValid}
                 data-testid="ogv-barge-tons"
               />
@@ -156,7 +157,15 @@ export function BargeReceiptDialog({ db, voyage_id, mainVessel, holds, cargoes, 
               <label className="field-label" htmlFor="barge-time">
                 {t('ogv.barge.time')}
               </label>
-              <input id="barge-time" className="input mono" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+              <TimeInput
+                id="barge-time"
+                value={time}
+                onChange={setTime}
+                placeholder={t('input.time.placeholder')}
+                aria-invalid={touched && !timeValid ? true : undefined}
+                data-testid="ogv-barge-time"
+              />
+              {touched && !timeValid && <span className="field-error">{t('input.time.invalid')}</span>}
             </div>
           </div>
           {hold && after !== null && overBy !== null && (

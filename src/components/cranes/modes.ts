@@ -1,6 +1,7 @@
 import { formatTons } from '../../calc/round';
 import type { StringKey } from '../../i18n';
 import type { CraneMode } from '../../services/CraneShiftService';
+import { parseDecimal as parseNumber } from '../../calc/input';
 
 export interface ModeMeta {
   label: StringKey;
@@ -34,8 +35,5 @@ export function today(): string {
 
 /** `"1,06"` and `"1.06"` both parse — operators type the decimal comma from the Excel habit. */
 export function parseDecimal(raw: string): number | null {
-  const s = raw.trim().replace(',', '.');
-  if (s === '') return null;
-  const n = Number(s);
-  return Number.isFinite(n) ? n : NaN;
+  return raw.trim() === '' ? null : parseNumber(raw);
 }

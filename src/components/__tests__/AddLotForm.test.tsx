@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AddLotDialog } from '../AddLotDialog';
 import { __resetForTests, setLang } from '../../i18n';
@@ -265,5 +265,32 @@ describe('AddLotDialog', () => {
     );
     expect(add).toHaveBeenCalledTimes(2);
     expect(add.mock.calls[1]![0].acknowledge_overload).toBe(true);
+  });
+  it('PROJ-0021/04: tons, SF and plan are one text numeric field — a decimal comma reads, the wheel changes nothing, blur writes 0.000', async () => {
+    await mount(seed.holdIds[1]);
+    const user = await enterLot('H', '100,5');
+    for (const id of ['lot-tons', 'lot-sf', 'lot-plan']) {
+      const input = screen.getByTestId<HTMLInputElement>(id);
+      expect(input.type).toBe('text');
+      expect(input.inputMode).toBe('decimal');
+    }
+    expect(text('lot-check-adding')).toBe('100.500');
+
+    const tons = screen.getByTestId<HTMLInputElement>('lot-tons');
+    tons.focus();
+    fireEvent.wheel(tons, { deltaY: -120 });
+    expect(tons.value).toBe('100,5');
+    await user.tab();
+    expect(tons.value).toBe('100.500');
+
+    await user.click(screen.getByTestId('lot-submit'));
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(await lotsIn(seed.holdIds[1]!)).toEqual([{ source_vessel: 'H', loaded_tons: 100.5 }]);
+  });
+
+  it('PROJ-0021/04: a pasted 1 200.000 with the narrow group space reads as 1200', async () => {
+    await mount(seed.holdIds[1]);
+    await enterLot('I', '1\u202f200.000');
+    expect(text('lot-check-adding')).toBe('1\u202f200.000');
   });
 });

@@ -143,6 +143,36 @@ describe('DischargeForm (D6 on the UI: a short hold is reported in the interface
     expect(screen.getByTestId('discharge-submit')).toBeEnabled();
   });
 
+  it('S-4 step 1: the dialog shows the SF of the picked hold (1.440 for hold 3) next to what is aboard', async () => {
+    const { voyageId, holdIdByNo } = await seedEndOfS3(db);
+    const user = userEvent.setup();
+    await renderForm(db, voyageId, holdIdByNo.get(3)!);
+    expect(screen.getByTestId('discharge-hold-sf').textContent).toBe(ru['discharge.hold_sf'].replace('{sf}', '1.440'));
+    await user.click(screen.getByTestId('discharge-hold-4'));
+    await waitFor(() => expect(screen.getByTestId('discharge-hold-sf').textContent).toContain('1.226'));
+  });
+
+  it('PROJ-0021/04: tons is the text numeric field (1177,5 with a comma), the time takes 0830 without a colon', async () => {
+    const { voyageId, holdIdByNo } = await seedEndOfS3(db);
+    const holdId = holdIdByNo.get(3)!;
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    await renderForm(db, voyageId, holdId, { onClose });
+
+    const tons = screen.getByTestId<HTMLInputElement>('discharge-tons');
+    expect(tons.type).toBe('text');
+    await user.type(tons, '1177,5');
+    expect((await screen.findByTestId('discharge-preview-row-1')).textContent).toContain('−1\u202f177.500');
+    const time = screen.getByTestId<HTMLInputElement>('discharge-time');
+    expect(time.type).toBe('text');
+    await user.type(time, '0830');
+    await user.tab();
+    expect(time.value).toBe('08:30');
+    await user.click(screen.getByTestId('discharge-submit'));
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(await db.select(`SELECT tons, time_from FROM operations`)).toEqual([{ tons: 1177.5, time_from: '08:30' }]);
+  });
+
   it('S-4: SF and cargo are not editable — the dialog has no control for either, and a discharge leaves both as they were', async () => {
     const { voyageId, holdIdByNo } = await seedEndOfS3(db);
     const holdId = holdIdByNo.get(3)!;

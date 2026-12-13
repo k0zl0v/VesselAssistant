@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { parseDecimal } from '../../calc/input';
 import { formatTons } from '../../calc/round';
 import { useT } from '../../i18n';
 import { describeError } from '../../i18n/errors';
@@ -6,6 +7,7 @@ import type { Db } from '../../services/db';
 import { OgvVesselService, type OgvHoldView, type OgvStepView } from '../../services/OgvVesselService';
 import { Dialog } from '../ui/Dialog';
 import { Icon } from '../ui/Icon';
+import { NumericInput } from '../ui/NumericInput';
 import { stepStateText } from './format';
 
 interface Props {
@@ -27,8 +29,8 @@ export function SequencePlanDialog({ db, voyage_id, holds, steps, onChanged, onC
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const qty = Number(tons);
-  const qtyValid = tons.trim() !== '' && Number.isFinite(qty) && qty > 0;
+  const qty = parseDecimal(tons);
+  const qtyValid = Number.isFinite(qty) && qty > 0;
 
   async function run(action: () => Promise<unknown>): Promise<boolean> {
     setBusy(true);
@@ -124,16 +126,12 @@ export function SequencePlanDialog({ db, voyage_id, holds, steps, onChanged, onC
             <label className="field-label" htmlFor="seq-tons">
               {t('ogv.seq.col.tons')}
             </label>
-            <input
+            <NumericInput
               id="seq-tons"
-              className="input num"
-              type="number"
-              step="0.001"
-              min="0.001"
-              inputMode="decimal"
+              decimals={3}
               placeholder="0.000"
               value={tons}
-              onChange={(e) => setTons(e.target.value)}
+              onChange={setTons}
               data-testid="ogv-seq-tons"
             />
           </div>

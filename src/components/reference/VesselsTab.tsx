@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { parseDecimal } from '../../calc/input';
 import { formatPercent, formatTons } from '../../calc/round';
 import { getDb } from '../../db';
 import { useT } from '../../i18n';
@@ -7,6 +8,7 @@ import { ReferenceService, type Cargo, type Hold, type Vessel } from '../../serv
 import { useVoyage, type VoyageData } from '../../shell/VoyageContext';
 import { cargoColor } from '../ui/cargo';
 import { Icon } from '../ui/Icon';
+import { NumericInput } from '../ui/NumericInput';
 import { EmptyState } from '../ui/states';
 import { EditButton, EditHoldDialog, EditVesselDialog, holdParams, HoldVoyageFields } from './EditDialogs';
 import { FormDialog } from './FormDialog';
@@ -384,7 +386,7 @@ function NewHoldDialog({
         const n = Number(no);
         if (!Number.isInteger(n) || n < 1) return t('refs.holds.error.no');
         if (holds.some((h) => h.hold_no === n)) return t('refs.holds.error.no_taken', { no: n });
-        if (!(Number(volume) > 0)) return t('refs.holds.error.volume');
+        if (!(parseDecimal(volume) > 0)) return t('refs.holds.error.volume');
         if (voyage && holdParams(cargoId, sf) === 'invalid') return t('corr.hold.error.sf');
         return null;
       }}
@@ -393,7 +395,7 @@ function NewHoldDialog({
         const hold = await new ReferenceService(db).createHold({
           vessel_id: vessel.id,
           hold_no: Number(no),
-          volume_m3: Number(volume),
+          volume_m3: parseDecimal(volume),
           notes: notes.trim() || null,
         });
         const params = voyage ? holdParams(cargoId, sf) : null;
@@ -406,11 +408,11 @@ function NewHoldDialog({
       <div className="form-grid">
         <div className="field">
           <label className="field-label" htmlFor="refs-nh-no">{t('refs.holds.no')}</label>
-          <input id="refs-nh-no" className="input num" type="number" min={1} step={1} value={no} onChange={(e) => setNo(e.target.value)} data-testid="refs-nh-no" />
+          <NumericInput id="refs-nh-no" integer value={no} onChange={setNo} data-testid="refs-nh-no" />
         </div>
         <div className="field">
           <label className="field-label" htmlFor="refs-nh-volume">{t('refs.holds.volume')}</label>
-          <input id="refs-nh-volume" className="input num" type="number" min={0} step={0.001} value={volume} onChange={(e) => setVolume(e.target.value)} autoFocus data-testid="refs-nh-volume" />
+          <NumericInput id="refs-nh-volume" decimals={3} value={volume} onChange={setVolume} autoFocus data-testid="refs-nh-volume" />
         </div>
         <div className="field span-2">
           <label className="field-label" htmlFor="refs-nh-notes">{`${t('refs.holds.notes')} (${t('refs.optional')})`}</label>
