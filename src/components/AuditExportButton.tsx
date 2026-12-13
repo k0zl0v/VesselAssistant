@@ -1,5 +1,7 @@
 import { useCallback } from 'react';
+import { useState } from 'react';
 import { useT } from '../i18n';
+import { ExportNotice } from './documents/ExportNotice';
 import type { Db } from '../services/db';
 import type { DocumentRevision } from '../services/DocumentRevisionService';
 import { useRecordedExport } from './documents/useRecordedExport';
@@ -23,7 +25,8 @@ export function AuditExportButton({ voyage_id, voyage_no, vessel_name, className
     },
     [voyage_id],
   );
-  const { busy, error, run } = useRecordedExport({
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const { busy, error, revision, run } = useRecordedExport({
     voyage_id,
     document_type: 'audit_log',
     dialogTitle: t('audit.export.dialog.title'),
@@ -44,6 +47,9 @@ export function AuditExportButton({ voyage_id, voyage_no, vessel_name, className
         <Icon name="export" size={14} />
         {busy ? t('audit.export.exporting') : t('audit.export.button')}
       </button>
+      {revision && dismissed !== revision.id && !busy && (
+        <ExportNotice revision={revision} onDismiss={() => setDismissed(revision.id)} testId="audit-export-notice" />
+      )}
       {error && (
         <span className="field-error" role="alert" data-testid="audit-export-error">
           {error}
