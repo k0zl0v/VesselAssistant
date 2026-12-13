@@ -37,6 +37,7 @@
 - Ротация логов ограничена: не больше 10 файлов по 5 MB (было без лимита).
 - Стек: `tauri` 2.13, `tauri-plugin-sql` 2.7, `sqlx` 0.9, встроенный SQLite ≥ 3.54 (ADR-0008).
 - Node 26 закреплён в `.nvmrc`; GitHub Actions закреплены по SHA.
+- Тесты пишутся по BDD/TDD, CI проверяет их мутационным тестированием: StrykerJS для `src/calc` и `src/services`, cargo-mutants для `src-tauri` (ADR-0015).
 
 ### Fixed
 
