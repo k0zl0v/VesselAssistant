@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -18,7 +18,8 @@ describe('platform portability (macOS locally, Linux and Windows in CI)', () => 
     const sources = trackedFiles().filter((f) => /^(src|e2e|e2e-smoke)\/.*\.(ts|tsx)$/.test(f) && existsSync(join(root, f)));
     const spec = /(?:import|export)\s[^'"]*?from\s+['"](\.{1,2}\/[^'"]+)['"]|import\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)|vi\.mock\(\s*['"](\.{1,2}\/[^'"]+)['"]/g;
     const exactCase = (abs: string): boolean => {
-      const rel = relative(root, abs).split('/');
+      // `sep`: on Windows `relative` answers with backslashes.
+      const rel = relative(root, abs).split(sep);
       let dir = root;
       for (const part of rel) {
         if (!readdirSync(dir).includes(part)) return false;

@@ -1,11 +1,13 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 // The PDF is generated inside the webview under the strict CSP of tauri.conf.json (ADR 0004):
 // `script-src 'self'` forbids eval / new Function, `connect-src` is IPC only, no remote font.
 // ADR 0009 picks pdf-lib + @pdf-lib/fontkit for that reason; this gate keeps the choice honest.
-const root = new URL('../../../', import.meta.url).pathname;
+// fileURLToPath, not `.pathname`: on Windows the pathname is `/D:/…` and joins to `D:\\D:\\…`.
+const root = fileURLToPath(new URL('../../../', import.meta.url));
 
 function jsFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

@@ -59,7 +59,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: macos-14            # Apple Silicon
+          - platform: macos-15            # Apple Silicon (macos-14 is retired: «macos-14-arm64-us-default is not supported», run 49166797967)
             label: macOS arm64
             rust-target: aarch64-apple-darwin
             tauri-args: '--target aarch64-apple-darwin'

@@ -5,7 +5,7 @@ description: Use when bumping the project version, tagging a release, working on
 
 # Release flow
 
-Production releases are produced by GitHub Actions on tag push. The workflow at `.github/workflows/release.yml` has three jobs: `create-release` checks that the tag equals the version in the three files and that `CHANGELOG.md` has a `## [X.Y.Z]` section, then creates a draft release; `build` runs `npm test`, `cargo test --manifest-path src-tauri/Cargo.toml` and `npm run typecheck` before `tauri build` on **macOS arm64** (`macos-14`), **Windows x64** (`windows-2022`) and **Windows x64 offline** (`windows-2022`, `--config src-tauri/tauri.windows-offline.conf.json --bundles nsis`), uploading into the draft; `publish` waits for every build, uploads `SHA256SUMS`, writes the notes (the CHANGELOG section + `docs/release-notes-tester.md`) and **publishes** the release. Each build first fails on a migration with CRLF (ADR-0014). The `cargo test` step is the only place the Rust layer (migrations, `execute_batch` atomicity — `src-tauri/tests/`) is checked on `macos-14`; it doesn't touch the macOS-webview gap (`docs/adr/0003-test-pyramid-and-ipc-bridge.md`), which stays a manual `npm run tauri dev` check before release.
+Production releases are produced by GitHub Actions on tag push. The workflow at `.github/workflows/release.yml` has three jobs: `create-release` checks that the tag equals the version in the three files and that `CHANGELOG.md` has a `## [X.Y.Z]` section, then creates a draft release; `build` runs `npm test`, `cargo test --manifest-path src-tauri/Cargo.toml` and `npm run typecheck` before `tauri build` on **macOS arm64** (`macos-15`), **Windows x64** (`windows-2022`) and **Windows x64 offline** (`windows-2022`, `--config src-tauri/tauri.windows-offline.conf.json --bundles nsis`), uploading into the draft; `publish` waits for every build, uploads `SHA256SUMS`, writes the notes (the CHANGELOG section + `docs/release-notes-tester.md`) and **publishes** the release. Each build first fails on a migration with CRLF (ADR-0014). The `cargo test` step is the only place the Rust layer (migrations, `execute_batch` atomicity — `src-tauri/tests/`) is checked on `macos-15`; it doesn't touch the macOS-webview gap (`docs/adr/0003-test-pyramid-and-ipc-bridge.md`), which stays a manual `npm run tauri dev` check before release.
 
 ## Versions live in three files — keep them aligned
 
@@ -66,7 +66,7 @@ Names come from `assetNamePattern` (tauri-action v0.6 input; `releaseAssetNamePa
 
 | Platform | Files |
 |---|---|
-| macOS arm64 (`macos-14`) | `VesselAssistant_X.Y.Z_macos_aarch64.dmg`, `VesselAssistant_X.Y.Z_macos_aarch64.app.tar.gz` |
+| macOS arm64 (`macos-15`) | `VesselAssistant_X.Y.Z_macos_aarch64.dmg`, `VesselAssistant_X.Y.Z_macos_aarch64.app.tar.gz` |
 | Windows x64 (`windows-2022`) | `VesselAssistant_X.Y.Z_windows_x64-setup.exe` (NSIS, `installMode: currentUser`, no admin), `VesselAssistant_X.Y.Z_windows_x64.msi` (per-machine) |
 | Windows x64 offline (`windows-2022`) | `VesselAssistant_X.Y.Z_windows_x64-offline-setup.exe` (NSIS with the WebView2 runtime, ~130 MB) |
 | `publish` | `SHA256SUMS` |
