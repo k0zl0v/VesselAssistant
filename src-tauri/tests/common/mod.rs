@@ -2,15 +2,13 @@ use sqlx::migrate::{Migration as SqlxMigration, MigrationType, Migrator};
 use sqlx::{Column, Connection, Row, SqliteConnection, TypeInfo, ValueRef};
 use tauri_plugin_sql::MigrationKind;
 
-/// In-memory SQLite with the production `migrations()` applied the way
-/// `tauri-plugin-sql` applies them: one sqlx `Migrator`, one transaction per migration.
-pub async fn fresh_db() -> SqliteConnection {
-    let mut conn = SqliteConnection::connect("sqlite::memory:")
-        .await
-        .expect("open in-memory sqlite");
+/// The production `migrations()` up to `upto` as one sqlx `Migrator`, the way
+/// `tauri-plugin-sql` builds it: one transaction per migration.
+#[allow(dead_code)]
+pub fn migrator(upto: i64) -> Migrator {
     let list = vessel_assistant_lib::migrations()
         .into_iter()
-        .filter(|m| matches!(m.kind, MigrationKind::Up))
+        .filter(|m| matches!(m.kind, MigrationKind::Up) && m.version <= upto)
         .map(|m| {
             SqlxMigration::new(
                 m.version,
@@ -21,18 +19,29 @@ pub async fn fresh_db() -> SqliteConnection {
             )
         })
         .collect::<Vec<_>>();
-    let migrator = Migrator {
+    Migrator {
         migrations: list.into(),
         ..Migrator::DEFAULT
-    };
-    migrator.run(&mut conn).await.expect("apply migrations");
+    }
+}
+
+/// In-memory SQLite with the production `migrations()` applied the way
+/// `tauri-plugin-sql` applies them: one sqlx `Migrator`, one transaction per migration.
+#[allow(dead_code)]
+pub async fn fresh_db() -> SqliteConnection {
+    let mut conn = SqliteConnection::connect("sqlite::memory:")
+        .await
+        .expect("open in-memory sqlite");
+    migrator(i64::MAX).run(&mut conn).await.expect("apply migrations");
     conn
 }
 
+#[allow(dead_code)]
 pub async fn exec(conn: &mut SqliteConnection, sql: &str) -> Result<u64, sqlx::Error> {
     sqlx::raw_sql(sql).execute(&mut *conn).await.map(|r| r.rows_affected())
 }
 
+#[allow(dead_code)]
 /// Rows of `sql` as JSON objects keyed by column name (INTEGER / REAL / TEXT / NULL).
 pub async fn select_json(conn: &mut SqliteConnection, sql: &str) -> Vec<serde_json::Value> {
     let rows = sqlx::query(sql).fetch_all(&mut *conn).await.expect(sql);

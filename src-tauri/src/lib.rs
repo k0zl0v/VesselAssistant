@@ -1,5 +1,6 @@
 pub mod batch;
 mod commands;
+pub mod premigrate;
 
 use tauri_plugin_log::{Target, TargetKind};
 use tauri_plugin_sql::{Migration, MigrationKind};
@@ -89,6 +90,8 @@ pub fn run() {
 
     let builder = tauri::Builder::default()
         .plugin(log_plugin)
+        // Before tauri_plugin_sql: copies the database file while it is still at its old version.
+        .plugin(premigrate::plugin())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
