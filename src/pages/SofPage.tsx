@@ -8,6 +8,9 @@ import { SofSummary } from '../components/sof/SofSummary';
 import { SofTimeline } from '../components/sof/SofTimeline';
 import { SofTimeSheetDialog } from '../components/sof/SofTimeSheetDialog';
 import { SofTimeSheetHeader } from '../components/sof/SofTimeSheetHeader';
+import { useSofEventTypes } from '../components/sof/useSofEventTypes';
+import { SofTimeZoneNote, voyageTimeZone } from '../components/sof/SofTimeZoneNote';
+import { localDateTime } from '../calc/timeZone';
 import { Icon } from '../components/ui/Icon';
 import { EmptyState, Skeleton } from '../components/ui/states';
 import { getDb } from '../db';
@@ -62,10 +65,9 @@ function useTimeSheetData(voyage_id: string | undefined, version: unknown) {
   return { data: current, error, reload: () => setReloadKey((k) => k + 1) };
 }
 
-/** Local calendar date: the ship PC's clock, not UTC. */
-function today(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** Today in the port's zone (NFR-13); this computer's zone while the port has none. */
+function today(zone: string): string {
+  return localDateTime(new Date(), zone).date;
 }
 
 export function SofPage() {
@@ -81,6 +83,7 @@ export function SofPage() {
   const milestones = useMemo(() => deriveTimeSheetMilestones(events ?? []), [events]);
   const sheetData = useTimeSheetData(data?.voyage.id, data?.calculatedAt);
   const overlapping = useMemo(() => new Set(summary.overlapPairs.flatMap((p) => [p.a, p.b])), [summary]);
+  const sofTypes = useSofEventTypes(data?.calculatedAt);
 
   if (!data || !events) {
     return (
@@ -159,6 +162,7 @@ export function SofPage() {
           </div>
         )}
 
+        <SofTimeZoneNote data={data} />
         {events.length === 0 && header}
         {events.length === 0 ? (
           <EmptyState
@@ -207,8 +211,9 @@ export function SofPage() {
         <AddSofEventForm
           key={editor.mode === 'edit' ? editor.event.id : 'add'}
           event={editor.mode === 'edit' ? editor.event : undefined}
-          defaultDate={events[events.length - 1]?.event_date ?? today()}
+          defaultDate={events[events.length - 1]?.event_date ?? today(voyageTimeZone(data).zone)}
           previous={events[events.length - 1]}
+          types={sofTypes.active.length > 0 ? sofTypes.active : undefined}
           onSubmit={save}
           onClose={() => setEditor(null)}
           requireReason={canCorrectClosed}

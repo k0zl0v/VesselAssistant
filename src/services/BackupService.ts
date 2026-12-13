@@ -548,6 +548,10 @@ export class BackupService {
     if (!envelope.tables || typeof envelope.tables !== 'object') {
       throw new Error('backup envelope is missing `tables` object');
     }
+    if ((envelope as Partial<VoyageEnvelope>).kind !== undefined) {
+      // A voyage file holds one voyage: restoring it would wipe every other one (FR-15 imports it instead).
+      throw new Error('this is a voyage project file, not a database backup: import it as a voyage file');
+    }
 
     assertProteinAllowed(envelope);
 

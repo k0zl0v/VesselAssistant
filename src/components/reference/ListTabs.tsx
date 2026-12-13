@@ -3,7 +3,6 @@ import { formatPercent } from '../../calc/round';
 import { getDb } from '../../db';
 import { useT } from '../../i18n';
 import { CRANE_MODES, workingOn, type CraneWorkingCoefficient } from '../../services/CraneShiftService';
-import { PortService, type Port } from '../../services/PortService';
 import { ReferenceService, type Cargo, type Crane } from '../../services/ReferenceService';
 import { PROTEIN_ALLOWED } from '../../services/types';
 import { useNavigation } from '../../shell/navigation';
@@ -16,7 +15,7 @@ import { EditButton, EditCargoDialog, EditCraneDialog, WheatFlag } from './EditD
 import { FormDialog } from './FormDialog';
 
 /** Card with a title, a «+ Add» button and either the table or the empty state. */
-function ListCard({
+export function ListCard({
   title,
   addLabel,
   onAdd,
@@ -253,70 +252,6 @@ function NewCraneDialog({ onClose, onCreated }: { onClose: () => void; onCreated
         <div className="field">
           <label className="field-label" htmlFor="refs-ncr-notes">{`${t('refs.cranes.notes')} (${t('refs.optional')})`}</label>
           <input id="refs-ncr-notes" className="input" value={notes} onChange={(e) => setNotes(e.target.value)} />
-        </div>
-      </div>
-    </FormDialog>
-  );
-}
-
-export function PortsTab({ ports, onChanged }: { ports: Port[]; onChanged: () => Promise<void> }) {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <ListCard
-        title={t('refs.ports.title', { count: ports.length })}
-        addLabel={t('refs.ports.add')}
-        onAdd={() => setOpen(true)}
-        isEmpty={ports.length === 0}
-        empty={{ icon: 'ship', title: t('refs.ports.empty.title'), text: t('refs.ports.empty.text') }}
-        testId="refs-ports"
-      >
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>{t('refs.ports.col.name')}</th>
-              <th className="refs-col-wide">{t('refs.ports.col.code')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ports.map((p) => (
-              <tr key={p.id}>
-                <td>{p.name}</td>
-                <td className="mono muted">{p.code ?? '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </ListCard>
-      {open && <NewPortDialog onClose={() => setOpen(false)} onCreated={onChanged} />}
-    </>
-  );
-}
-
-function NewPortDialog({ onClose, onCreated }: { onClose: () => void; onCreated: () => Promise<void> }) {
-  const t = useT();
-  const [name, setName] = useState('');
-  const [code, setCode] = useState('');
-  return (
-    <FormDialog
-      title={t('refs.ports.dialog.title')}
-      onClose={onClose}
-      testId="refs-port-dialog"
-      validate={() => (name.trim() ? null : t('refs.ports.error.name'))}
-      submit={async () => {
-        await new PortService(await getDb()).create({ name: name.trim(), code: code.trim() || null });
-        await onCreated();
-      }}
-    >
-      <div className="form-grid">
-        <div className="field">
-          <label className="field-label" htmlFor="refs-np-name">{t('refs.ports.name')}</label>
-          <input id="refs-np-name" className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus data-testid="refs-np-name" />
-        </div>
-        <div className="field">
-          <label className="field-label" htmlFor="refs-np-code">{`${t('refs.ports.code')} (${t('refs.optional')})`}</label>
-          <input id="refs-np-code" className="input mono" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
         </div>
       </div>
     </FormDialog>

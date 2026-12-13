@@ -58,6 +58,8 @@ test('PROJ-0021/03: a wrong discharge and a wrong lot are reversed from the laye
     ),
   ).toEqual([
     { entity_type: 'operations', action: 'delete', user_id: 'Иван Петров', reason: 'выгрузка введена ошибочно' },
+    // The lot leaves with its loading operation (FR-04), both under the reason of the storno.
+    { entity_type: 'operations', action: 'delete', user_id: 'Иван Петров', reason: 'партия не с этой баржи' },
     { entity_type: 'cargo_lots', action: 'delete', user_id: 'Иван Петров', reason: 'партия не с этой баржи' },
   ]);
 });

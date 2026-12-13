@@ -43,7 +43,7 @@ test('S-4: OGV discharge recalculates the load plan; a short hold is rejected wh
   expect(await shortage.textContent()).not.toMatch(/Insufficient|Error/);
   await expect(dialog.getByTestId('discharge-submit')).toBeDisabled();
   expect(await layers()).toEqual(layersBefore);
-  expect(await db.select(`SELECT id FROM operations`)).toEqual([]);
+  expect(await db.select(`SELECT id FROM operations WHERE type = 'discharge'`)).toEqual([]);
 
   // PROJ-0021/04: the decimal comma in the tonnage, the time typed without a colon.
   await dialog.getByTestId('discharge-tons').fill('1177,000');

@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { CargoesTab, CranesTab, PortsTab } from '../components/reference/ListTabs';
+import { CargoesTab, CranesTab } from '../components/reference/ListTabs';
+import { PortsTab } from '../components/reference/PortsTab';
+import { SofTypesTab } from '../components/reference/SofTypesTab';
 import { useReferenceData } from '../components/reference/useReferenceData';
 import { VesselsTab } from '../components/reference/VesselsTab';
 import { ErrorState, Skeleton } from '../components/ui/states';
@@ -8,13 +10,14 @@ import { PageHeader } from '../shell/PageHeader';
 import { useVoyage } from '../shell/VoyageContext';
 import '../styles/reference.css';
 
-type Tab = 'vessels' | 'cargoes' | 'cranes' | 'ports';
+type Tab = 'vessels' | 'cargoes' | 'cranes' | 'ports' | 'sof_types';
 
 const TABS: readonly { key: Tab; label: StringKey }[] = [
   { key: 'vessels', label: 'refs.tab.vessels' },
   { key: 'cargoes', label: 'refs.tab.cargoes' },
   { key: 'cranes', label: 'refs.tab.cranes' },
   { key: 'ports', label: 'refs.tab.ports' },
+  { key: 'sof_types', label: 'refs.tab.sof_types' },
 ];
 
 export function ReferencePage() {
@@ -77,6 +80,7 @@ export function ReferencePage() {
           <CranesTab cranes={load.data.cranes} working={load.data.working} onChanged={changed} />
         )}
         {load.kind === 'ready' && tab === 'ports' && <PortsTab ports={load.data.ports} onChanged={changed} />}
+        {load.kind === 'ready' && tab === 'sof_types' && <SofTypesTab types={load.data.sofTypes} onChanged={changed} />}
       </div>
     </>
   );

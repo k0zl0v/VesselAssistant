@@ -400,3 +400,47 @@ describe('SOF screen parts (S-7 on the UI)', () => {
     });
   });
 });
+
+describe('FR-02 / NFR-13 on the SOF screen', () => {
+  beforeEach(() => {
+    __resetForTests();
+    setLang('ru');
+  });
+  afterEach(cleanup);
+
+  it('FR-02: the form offers the types of the reference — an own type with its description, a renamed built-in one, none switched off', async () => {
+    const { SofEventTypeService } = await import('../../services/SofEventTypeService');
+    const db = await openTestDb();
+    try {
+      const types = new SofEventTypeService(db);
+      const own = await types.create({ name: 'Зачистка трюмов', default_description: 'Трюмы зачищены' });
+      await types.update('sof-type-weather', { name: 'Дождь' }, { reason: 'практика судна' });
+      await types.update('sof-type-bunkering', { active: false }, { reason: 'не бывает' });
+      const onSubmit = vi.fn(async () => {});
+      render(<AddSofEventForm defaultDate="2026-05-01" onSubmit={onSubmit} onClose={() => {}} types={await types.list()} />);
+      const select = screen.getByTestId('sof-form-category') as HTMLSelectElement;
+      const labels = [...select.options].map((o) => o.textContent);
+      expect(labels).toContain('Зачистка трюмов');
+      expect(labels).toContain('Дождь');
+      expect(labels).toContain(ru['sof.category.arrival']);
+      expect([...select.options].map((o) => o.value)).not.toContain('bunkering');
+      await userEvent.selectOptions(select, own.key);
+      expect((screen.getByTestId('sof-form-description') as HTMLInputElement).value).toBe('Трюмы зачищены');
+    } finally {
+      db.close();
+    }
+  });
+
+  it('NFR-13: the journal says its times are the port local time, with the zone and its offset; without a zone — this computer’s', async () => {
+    const { SofTimeZoneNote } = await import('../sof/SofTimeZoneNote');
+    const now = new Date('2026-05-01T12:00:00Z');
+    const port = (time_zone: string | null) => ({ id: 'p', name: 'KAVKAZ', code: null, time_zone });
+    const { unmount } = render(<SofTimeZoneNote data={{ loadingPort: port('Europe/Moscow'), dischargingPort: null }} now={now} />);
+    expect(screen.getByTestId('sof-time-zone').textContent).toBe(
+      ru['sof.time_zone'].replace('{zone}', 'Europe/Moscow').replace('{offset}', 'UTC+03:00'),
+    );
+    unmount();
+    render(<SofTimeZoneNote data={{ loadingPort: port(null), dischargingPort: null }} now={now} />);
+    expect(screen.getByTestId('sof-time-zone').textContent).toContain(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  });
+});

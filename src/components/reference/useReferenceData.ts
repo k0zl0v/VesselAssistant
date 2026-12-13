@@ -4,6 +4,8 @@ import { describeError } from '../../i18n/errors';
 import { CraneShiftService, type CraneWorkingCoefficient } from '../../services/CraneShiftService';
 import { PortService, type Port } from '../../services/PortService';
 import { ReferenceService, type Cargo, type Crane, type Hold, type Vessel } from '../../services/ReferenceService';
+import { SofEventTypeService, type SofEventType } from '../../services/SofEventTypeService';
+import { rememberSofEventTypes } from '../sof/labels';
 
 export interface ReferenceData {
   vessels: Vessel[];
@@ -13,6 +15,8 @@ export interface ReferenceData {
   /** Working crane coefficients, all modes and their history (set on the crane correction screen). */
   working: CraneWorkingCoefficient[];
   ports: Port[];
+  /** Typical SOF events, switched-off ones included (FR-02). */
+  sofTypes: SofEventType[];
 }
 
 export type ReferenceLoad =
@@ -23,19 +27,21 @@ export type ReferenceLoad =
 async function readAll(): Promise<ReferenceData> {
   const db = await getDb();
   const ref = new ReferenceService(db);
-  const [vessels, cargoes, cranes, working, ports] = await Promise.all([
+  const [vessels, cargoes, cranes, working, ports, sofTypes] = await Promise.all([
     ref.listVessels(),
     ref.listCargoes(),
     ref.listCranes(),
     new CraneShiftService(db).listWorkingCoefficients(),
     new PortService(db).list(),
+    new SofEventTypeService(db).list({ includeInactive: true }),
   ]);
+  rememberSofEventTypes(sofTypes);
   const holds = await Promise.all(vessels.map((v) => ref.listHolds(v.id)));
   const holdsByVessel: Record<string, Hold[]> = {};
   vessels.forEach((v, i) => {
     holdsByVessel[v.id] = holds[i] ?? [];
   });
-  return { vessels, holdsByVessel, cargoes, cranes, working, ports };
+  return { vessels, holdsByVessel, cargoes, cranes, working, ports, sofTypes };
 }
 
 /** All reference tables of the screen; `refresh` re-reads them after a mutation. */

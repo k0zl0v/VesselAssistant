@@ -202,3 +202,22 @@ describe('FR-15, S-10: the project file of one voyage', () => {
     expect(await dumpAllTables(dbB, AT)).toBe(before);
   });
 });
+
+describe('a voyage file is never restored as a database backup', () => {
+  it('importFromJson refuses it and the database keeps every voyage', async () => {
+    const dbA = await openTestDb();
+    const dbB = await openTestDb();
+    try {
+      const a = await seedVoyageOnA(dbA);
+      const other = await seedReferenceData(dbB, { vesselName: 'OTHER SHIP', holdNos: [1] });
+      await new VoyageService(dbB, NOOP_AUTO_BACKUP).create({ vessel_id: other.vesselId, voyage_no: 'OTHER-1' });
+      const before = await dumpAllTables(dbB, AT);
+      const json = await new BackupService(dbA, NOOP_AUTO_BACKUP).exportVoyageToJson(a.voyageId, AT);
+      await expect(new BackupService(dbB, NOOP_AUTO_BACKUP).importFromJson(json)).rejects.toThrow(/voyage project file/);
+      expect(await dumpAllTables(dbB, AT)).toBe(before);
+    } finally {
+      dbA.close();
+      dbB.close();
+    }
+  });
+});

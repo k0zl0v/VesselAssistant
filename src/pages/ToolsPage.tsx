@@ -1,5 +1,6 @@
 import { BackupPanel } from '../components/BackupPanel';
 import { ImportPanel } from '../components/ImportPanel';
+import { ProjectFilePanel } from '../components/ProjectFilePanel';
 import { useT } from '../i18n';
 import { PageHeader } from '../shell/PageHeader';
 import '../styles/tools.css';
@@ -12,6 +13,7 @@ export function ToolsPage() {
       <div className="page-body">
         <div className="tools-grid">
           <BackupPanel />
+          <ProjectFilePanel />
           <ImportPanel />
         </div>
       </div>

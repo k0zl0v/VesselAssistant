@@ -2,12 +2,31 @@ import { categoryGroup, weekdayOf, type SofGroup } from '../../calc/laytime';
 import { t, type StringKey } from '../../i18n';
 import type { SofEvent } from '../../services/SofService';
 import { SOF_CATEGORIES } from '../../services/sofCategories';
+import type { SofEventType } from '../../services/SofEventTypeService';
 import { formatDate } from '../../shell/format';
 
-/** Localised category name; a key outside SOF_CATEGORIES is shown as stored. */
+/** The typical SOF events of the reference as last read (`useSofEventTypes`), by key. */
+let known = new Map<string, Pick<SofEventType, 'key' | 'name'>>();
+
+/** Called by `useSofEventTypes` after reading the reference, so every label follows the operator's names. */
+export function rememberSofEventTypes(types: readonly Pick<SofEventType, 'key' | 'name'>[]): void {
+  known = new Map(types.map((ty) => [ty.key, ty]));
+}
+
+/**
+ * The name of a typical event: the operator's own name from the reference, else the localised
+ * built-in label, else the key as stored.
+ */
+export function typeLabel(key: string, type?: Pick<SofEventType, 'name'>): string {
+  const name = (type ?? known.get(key))?.name;
+  if (name) return name;
+  return SOF_CATEGORIES.some((c) => c.key === key) ? t(`sof.category.${key}` as StringKey) : key;
+}
+
+/** Category name of an event; `—` for none. */
 export function categoryLabel(key: string | null): string {
   if (!key) return '—';
-  return SOF_CATEGORIES.some((c) => c.key === key) ? t(`sof.category.${key}` as StringKey) : key;
+  return typeLabel(key);
 }
 
 export function groupClass(category: string | null): string {

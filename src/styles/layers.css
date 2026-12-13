@@ -7,11 +7,30 @@
   padding: 18px var(--content-pad) var(--space-5);
 }
 
+/* The stacks, the hold lots and the operations journal keep their height; the page scrolls instead of overlapping them. */
+.layers-body > * {
+  flex-shrink: 0;
+}
+
 .layers-layout {
   flex-grow: 1;
   min-height: 0;
   display: flex;
   gap: var(--layers-gap);
+}
+
+/* ---- Operations journal (FR-04) ----------------------------------- */
+
+.layers-ops {
+  margin-top: var(--layers-gap);
+}
+
+.layers-ops .card-title {
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+.layers-ops > p {
+  padding: var(--space-3) var(--space-4);
 }
 
 /* ---- Header LIFO note ---------------------------------------------- */

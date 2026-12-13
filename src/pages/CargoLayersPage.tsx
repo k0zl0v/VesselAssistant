@@ -7,6 +7,8 @@ import { DischargeDialog } from '../components/DischargeDialog';
 import { CargoOriginExport } from '../components/layers/CargoOriginExport';
 import { LayerStacks } from '../components/layers/LayerStacks';
 import { LayersInspector } from '../components/layers/LayersInspector';
+import { OperationsJournal } from '../components/layers/OperationsJournal';
+import { ShiftDialog } from '../components/layers/ShiftDialog';
 import { buildHistory, buildSources, buildStacks, type HistoryEntry } from '../components/layers/model';
 import { Icon } from '../components/ui/Icon';
 import { EmptyState, ErrorState, Skeleton } from '../components/ui/states';
@@ -17,6 +19,9 @@ import { describeError } from '../i18n/errors';
 import { listDischargeHistory, listLayers, type DischargeOperationView, type LayerView } from '../services/DischargeHistory';
 import { CargoLotService } from '../services/CargoLotService';
 import { OgvService } from '../services/OgvService';
+import { OperationService, type OperationView } from '../services/OperationService';
+import { localDateTime } from '../calc/timeZone';
+import { voyageTimeZone } from '../components/sof/SofTimeZoneNote';
 import type { AvailableBySource } from '../services/types';
 import { PageHeader, voyageEyebrow } from '../shell/PageHeader';
 import { StatusChip } from '../shell/StatusChip';
@@ -29,6 +34,7 @@ interface LayersData {
   layers: LayerView[];
   sources: AvailableBySource[];
   history: DischargeOperationView[];
+  operations: OperationView[];
 }
 
 type Load =
@@ -38,6 +44,7 @@ type Load =
 
 type Modal =
   | 'discharge'
+  | 'shift'
   | 'add-lot'
   | { kind: 'correct-lot'; lot: LayerView }
   | { kind: 'reverse-lot'; lot: LayerView }
@@ -62,12 +69,13 @@ export function CargoLayersPage() {
     void (async () => {
       try {
         const db = await getDb();
-        const [layers, sources, history] = await Promise.all([
+        const [layers, sources, history, operations] = await Promise.all([
           listLayers(db, voyage_id),
           new OgvService(db).availableBySource(voyage_id),
           listDischargeHistory(db, voyage_id),
+          new OperationService(db).history(voyage_id),
         ]);
-        if (live) setLoad({ kind: 'ready', data: { voyage_id, layers, sources, history } });
+        if (live) setLoad({ kind: 'ready', data: { voyage_id, layers, sources, history, operations } });
       } catch (e) {
         if (live) setLoad({ kind: 'error', message: describeError(e), details: e instanceof Error ? e.message : String(e) });
       }
@@ -120,6 +128,17 @@ export function CargoLayersPage() {
                   <Icon name="plus" size={14} strokeWidth={2.2} />
                   {t('holds.action.add_lot')}
                 </button>
+                {calc.holds.length > 1 && (
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => setModal('shift')}
+                    disabled={calc.totals.on_board <= 0}
+                    data-testid="layers-shift"
+                  >
+                    {t('shift.action')}
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn btn-primary"
@@ -193,6 +212,7 @@ export function CargoLayersPage() {
             />
           </div>
         )}
+        {ready && hasLayers && <OperationsJournal operations={ready.operations} />}
         {view && hasLayers && canCorrect && selectedHold && (
           <HoldLotsPanel
             holdNo={selectedHold.hold_no}
@@ -205,6 +225,20 @@ export function CargoLayersPage() {
 
       {modal === 'discharge' && (
         <DischargeDialog initialHoldId={selectedHoldId ?? undefined} onClose={() => setModal(null)} />
+      )}
+      {modal === 'shift' && ready && (
+        <ShiftDialog
+          voyage_id={voyage.id}
+          holds={calc.holds}
+          layers={ready.layers}
+          initialSourceId={selectedHold && selectedHold.remain_tons > 0 ? selectedHold.hold_id : undefined}
+          defaultDate={localDateTime(new Date(), voyageTimeZone(data).zone).date}
+          onShift={async (input) => {
+            await new OperationService(await getDb()).shift(input);
+            await refresh();
+          }}
+          onClose={() => setModal(null)}
+        />
       )}
       {modal === 'add-lot' && <AddLotDialog initialHoldId={selectedHoldId ?? undefined} onClose={() => setModal(null)} />}
       {typeof modal === 'object' && modal?.kind === 'correct-lot' && (

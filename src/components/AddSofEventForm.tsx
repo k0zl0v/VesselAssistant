@@ -4,7 +4,9 @@ import { timeToMinutes } from '../calc/time';
 import { useT, type StringKey } from '../i18n';
 import { describeError } from '../i18n/errors';
 import type { CreateSofEventInput, SofEvent } from '../services/SofService';
-import { SOF_CATEGORIES } from '../services/sofCategories';
+import { SOF_EVENT_TYPE_SEED } from '../services/sofCategories';
+import type { SofEventType } from '../services/SofEventTypeService';
+import { typeLabel } from './sof/labels';
 import { ReasonField } from './corrections/ReasonField';
 import { Dialog } from './ui/Dialog';
 import { TimeInput } from './ui/TimeInput';
@@ -25,6 +27,8 @@ interface Props {
   previous?: Pick<SofEvent, 'event_date' | 'time_to'>;
   /** Injectable clock for the «now» buttons. */
   now?: () => Date;
+  /** The active typical events of the reference (FR-02); the built-in seed until it is read. */
+  types?: readonly SofEventType[];
 }
 
 interface Draft {
@@ -48,8 +52,6 @@ export function nextStart(
 
 type FieldError = { field: 'date' | 'from' | 'to'; key: StringKey };
 
-const defaultDescription = (key: string): string =>
-  SOF_CATEGORIES.find((c) => c.key === key)?.defaultDescription ?? '';
 
 /** `0830`, `8.30` and `08:30` alike (`parseTimeInput`), then the SOF rules of `timeToMinutes`. */
 function parseTime(value: string): number | null | 'invalid' {
@@ -80,10 +82,11 @@ function validate(date: string, from: string, to: string): FieldError | null {
 }
 
 /** «Добавить событие» / «Изменить событие» dialog. */
-export function AddSofEventForm({ event, defaultDate, onSubmit, onClose, requireReason, previous, now }: Props) {
+export function AddSofEventForm({ event, defaultDate, onSubmit, onClose, requireReason, previous, now, types = SOF_EVENT_TYPE_SEED }: Props) {
   const t = useT();
   const id = useId();
-  const firstKey = SOF_CATEGORIES[0]!.key;
+  const defaultDescription = (key: string): string => types.find((c) => c.key === key)?.default_description ?? '';
+  const firstKey = types[0]?.key ?? 'other';
   const [pristine, setPristine] = useState<Draft>(() => {
     if (event) {
       return {
@@ -171,7 +174,7 @@ export function AddSofEventForm({ event, defaultDate, onSubmit, onClose, require
     load({ date: start.date, from: start.from, to: '', category: firstKey, description: defaultDescription(firstKey), reason: '' });
     setSavedNote(
       t('sof.form.saved_next', {
-        category: t(`sof.category.${values.category}` as StringKey),
+        category: typeLabel(values.category ?? 'other'),
         from: values.time_from ?? '—',
         to: values.time_to ?? '—',
         next: start.from || '—',
@@ -182,7 +185,7 @@ export function AddSofEventForm({ event, defaultDate, onSubmit, onClose, require
 
   const error = fieldError ? t(fieldError.key) : submitError;
   const invalid = (f: FieldError['field']) => (fieldError?.field === f ? true : undefined);
-  const categoryKnown = SOF_CATEGORIES.some((c) => c.key === category);
+  const categoryKnown = types.some((c) => c.key === category);
 
   return (
     <Dialog
@@ -234,10 +237,10 @@ export function AddSofEventForm({ event, defaultDate, onSubmit, onClose, require
                 onChange={(e) => pickCategory(e.target.value)}
                 data-testid="sof-form-category"
               >
-                {!categoryKnown && <option value={category}>{category}</option>}
-                {SOF_CATEGORIES.map((c) => (
+                {!categoryKnown && <option value={category}>{typeLabel(category)}</option>}
+                {types.map((c) => (
                   <option key={c.key} value={c.key}>
-                    {t(`sof.category.${c.key}` as StringKey)}
+                    {typeLabel(c.key, c)}
                   </option>
                 ))}
               </select>

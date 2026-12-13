@@ -28,6 +28,7 @@ const h = vi.hoisted(() => ({
   readFile: vi.fn(),
   parse: vi.fn(),
   apply: vi.fn(),
+  voyageData: undefined as unknown,
 }));
 
 vi.mock('../../db', () => ({ getDb: async () => h.db }));
@@ -37,7 +38,7 @@ vi.mock('../../backupStore', () => ({
     list = () => (h.store as MemoryBackupStore).list();
   },
 }));
-vi.mock('../../shell/VoyageContext', () => ({ useVoyage: () => ({ reload: h.reload, voyages: [] }) }));
+vi.mock('../../shell/VoyageContext', () => ({ useVoyage: () => ({ reload: h.reload, voyages: [], data: h.voyageData, isViewer: false }) }));
 vi.mock('../../shell/navigation', () => ({ useNavigation: () => ({ screen: 'tools', navigate: h.navigate }) }));
 // ExcelJS inside jsdom trips over cross-realm ArrayBuffers; the parser has its own tests in services/.
 vi.mock('../../services/ImportService', () => ({
@@ -56,6 +57,8 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
 const { BackupPanel } = await import('../BackupPanel');
 const { ImportPanel } = await import('../ImportPanel');
 const { AuditLogPanel } = await import('../AuditLogPanel');
+const { ProjectFilePanel } = await import('../ProjectFilePanel');
+const { BackupService } = await import('../../services/BackupService');
 
 let db: NodeDb;
 
@@ -64,6 +67,7 @@ beforeEach(async () => {
   h.db = db;
   h.store = new MemoryBackupStore();
   h.autoBackup = null;
+  h.voyageData = undefined;
   setLang('ru');
 });
 
@@ -313,5 +317,58 @@ describe('AuditLogPanel', () => {
   it('shows the empty state on a fresh database', async () => {
     render(<AuditLogPanel />);
     expect(await screen.findByTestId('audit-empty')).toHaveTextContent(ru['audit.empty.title']);
+  });
+});
+
+describe('ProjectFilePanel (FR-15, S-10)', () => {
+  async function seedVoyage(target: NodeDb, no: string) {
+    const ref = await seedReferenceData(target, { vesselName: 'NORD STAR', holdNos: [1] });
+    return new VoyageService(target, NOOP_AUTO_BACKUP).create({ vessel_id: ref.vesselId, voyage_no: no });
+  }
+
+  it('exports the selected voyage to the file the operator picks', async () => {
+    const voyage = await seedVoyage(db, 'NS-9');
+    h.voyageData = { voyage, vessel: { name: 'NORD STAR' } };
+    h.save.mockResolvedValue('/out/voyage.json');
+    const user = userEvent.setup();
+    render(<ProjectFilePanel />);
+    expect(screen.getByTestId('project-export')).toHaveTextContent(ru['tools.project.export'].replace('{voyage_no}', 'NS-9'));
+    await user.click(screen.getByTestId('project-export'));
+    expect(await screen.findByTestId('project-saved')).toHaveTextContent('/out/voyage.json');
+    expect(h.save).toHaveBeenCalledWith(expect.objectContaining({ defaultPath: 'voyage-NORD_STAR-NS-9.json' }));
+    const written = JSON.parse(h.writeTextFile.mock.calls[0]![1] as string);
+    expect([written.kind, written.voyage.voyage_no, written.tables.voyages.length]).toEqual(['vessel-assistant/voyage', 'NS-9', 1]);
+  });
+
+  it('imports a voyage file after a confirmation that names the voyage, then opens it', async () => {
+    const source = await openTestDb();
+    try {
+      const voyage = await seedVoyage(source, 'NS-7');
+      const json = await new BackupService(source, NOOP_AUTO_BACKUP).exportVoyageToJson(voyage.id);
+      h.open.mockResolvedValue('/in/ns-7.json');
+      h.readTextFile.mockResolvedValue(json);
+      const user = userEvent.setup();
+      render(<ProjectFilePanel />);
+      await user.click(screen.getByTestId('project-import'));
+      expect(await screen.findByTestId('project-confirm')).toHaveTextContent('NS-7');
+      expect(await db.select(`SELECT COUNT(*) AS n FROM voyages`)).toEqual([{ n: 0 }]);
+      await user.click(screen.getByRole('button', { name: ru['tools.project.confirm.submit'] }));
+      expect(await screen.findByTestId('project-imported')).toHaveTextContent('NS-7');
+      expect(h.reload).toHaveBeenCalledWith(voyage.id);
+      expect(await db.select(`SELECT voyage_no FROM voyages`)).toEqual([{ voyage_no: 'NS-7' }]);
+    } finally {
+      source.close();
+    }
+  });
+
+  it('a full database backup picked as a voyage file is refused before anything happens', async () => {
+    await seedVoyage(db, 'NS-1');
+    h.open.mockResolvedValue('/in/backup.json');
+    h.readTextFile.mockResolvedValue(await new BackupService(db, NOOP_AUTO_BACKUP).exportToJson());
+    const user = userEvent.setup();
+    render(<ProjectFilePanel />);
+    await user.click(screen.getByTestId('project-import'));
+    expect(await screen.findByTestId('project-error')).toHaveTextContent(ru['error.project.invalid']);
+    expect(screen.queryByTestId('project-confirm')).toBeNull();
   });
 });
