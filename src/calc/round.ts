@@ -1,4 +1,14 @@
-export const roundTo3 = (x: number): number => Math.round(x * 1000) / 1000;
+/**
+ * Three decimals the way Excel `ROUND(x, 3)` does: on the 15 significant digits Excel keeps, half away
+ * from zero. `Math.round(x * 1000) / 1000` differs twice: it rounds −0.0005 up to −0, and `1.0005 * 1000`
+ * is 1000.4999999999999 in IEEE 754, so the half is lost before rounding. Never returns −0.
+ */
+export const roundTo3 = (x: number): number => {
+  if (!Number.isFinite(x)) return x;
+  const [mantissa, exp = '0'] = Math.abs(x).toPrecision(15).split('e');
+  const r = Number(`${Math.round(Number(`${mantissa}e${Number(exp) + 3}`))}e-3`);
+  return x < 0 && r !== 0 ? -r : r;
+};
 
 /** U+202F: groups thousands without breaking a paste into Excel. */
 export const THIN_NBSP = ' ';

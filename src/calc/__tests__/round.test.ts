@@ -9,6 +9,21 @@ describe('roundTo3', () => {
     expect(roundTo3(2001)).toBe(2001);
   });
 
+  it('rounds a negative half away from zero, as Excel ROUND does', () => {
+    expect(roundTo3(-0.0005)).toBe(-0.001);
+    expect(roundTo3(-1.2345)).toBe(-1.235);
+    expect(roundTo3(-192.8725)).toBe(-192.873);
+    expect(roundTo3(-0.0004)).toBe(0);
+    expect(Object.is(roundTo3(-0.0004), -0)).toBe(false);
+  });
+
+  it('rounds a decimal half that IEEE stores just below it the way Excel does', () => {
+    // 1.0005 * 1000 = 1000.4999999999999 in IEEE 754; Excel shows 1.001.
+    expect(roundTo3(1.0005)).toBe(1.001);
+    expect(roundTo3(-1.0005)).toBe(-1.001);
+    expect(roundTo3(4.0045)).toBe(4.005);
+  });
+
   it('preserves integer values', () => {
     expect(roundTo3(1600)).toBe(1600);
   });
@@ -26,6 +41,7 @@ describe('formatTons', () => {
     expect(formatTons(1234567.891)).toBe('1\u202F234\u202F567.891');
     expect(formatTons(-142.5)).toBe('\u2212142.500');
     expect(formatTons(-0.0001)).toBe('0.000');
+    expect(formatTons(-0.0005)).toBe('\u22120.001');
   });
 });
 
