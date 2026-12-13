@@ -10,14 +10,14 @@ vi.mock('@tauri-apps/plugin-sql', () => ({ default: { load: host.load } }));
 import { TauriDb } from '../db-tauri';
 import { isAppError } from '../errors';
 
-describe('TauriDb.open asks the host about the schema before plugin-sql migrates (S-22)', () => {
+describe('TauriDb.open asks the host about the schema before plugin-sql migrates (S-24)', () => {
   beforeEach(() => {
     host.invoke.mockReset();
     host.load.mockReset();
     host.load.mockResolvedValue({});
   });
 
-  it('S-22: given a database written by a newer build, when the app opens it, then plugin-sql never loads it and db.schema_newer is thrown', async () => {
+  it('S-24: given a database written by a newer build, when the app opens it, then plugin-sql never loads it and db.schema_newer is thrown', async () => {
     host.invoke.mockResolvedValue({ state: 'newer', applied: 18, known: 17 });
 
     const opened = TauriDb.open('sqlite:vessel_assistant.db');

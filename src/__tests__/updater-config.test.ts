@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-// Static gate on the updater (S-23, ADR-0016): where the app looks for updates, which key it
+// Static gate on the updater (S-25, ADR-0016): where the app looks for updates, which key it
 // trusts, what the webview may call, and that only the online builds carry updater artifacts.
 const root = new URL('../../', import.meta.url);
 const readJson = <T>(f: string): T => JSON.parse(readFileSync(new URL(f, root), 'utf8')) as T;

@@ -11,7 +11,7 @@ import { UpdatePanel } from '../UpdatePanel';
 
 vi.mock('../../errorReporting', () => ({ reportError: vi.fn(async () => undefined) }));
 
-// S-23 (PROJ-0021/09): «О программе» → «Проверить обновления»; a notice at start when a new version
+// S-25 (PROJ-0021/09): «О программе» → «Проверить обновления»; a notice at start when a new version
 // is out; no connection is a calm message, never an error panel.
 
 function pending(downloadAndInstall: PendingUpdate['downloadAndInstall'] = async () => undefined): PendingUpdate {
@@ -32,8 +32,8 @@ const NOTHING_AT_START = async (): Promise<CheckOutcome> => ({ kind: 'offline', 
 
 afterEach(() => __resetForTests());
 
-describe('UpdatePanel on the About screen (S-23)', () => {
-  it('S-23: given version 0.3.1 published over 0.3.0, when «Check for updates» is pressed, then both versions and the notes show; install reports progress, installs and restarts', async () => {
+describe('UpdatePanel on the About screen (S-25)', () => {
+  it('S-25: given version 0.3.1 published over 0.3.0, when «Check for updates» is pressed, then both versions and the notes show; install reports progress, installs and restarts', async () => {
     const user = userEvent.setup();
     let release: () => void = () => undefined;
     const install = vi.fn(
@@ -61,14 +61,14 @@ describe('UpdatePanel on the About screen (S-23)', () => {
     expect(screen.getByTestId('update-progress')).toHaveTextContent(en['updates.installing']);
   });
 
-  it('S-23: given the installed version is the latest, when checked, then «This is the latest version» shows', async () => {
+  it('S-25: given the installed version is the latest, when checked, then «This is the latest version» shows', async () => {
     const user = userEvent.setup();
     render(<UpdatePanel host={updater(async () => null)} startup={NOTHING_AT_START} />);
     await user.click(screen.getByTestId('update-check'));
     expect(await screen.findByTestId('update-status')).toHaveTextContent(en['updates.up_to_date']);
   });
 
-  it('S-23: given no internet, when checked, then a calm message says work goes on and the update can come from a USB stick — no error panel', async () => {
+  it('S-25: given no internet, when checked, then a calm message says work goes on and the update can come from a USB stick — no error panel', async () => {
     const user = userEvent.setup();
     const host = updater(async () => Promise.reject('error sending request for url (https://github.com/x/latest.json)'));
     render(<UpdatePanel host={host} startup={NOTHING_AT_START} />);
@@ -117,7 +117,7 @@ describe('UpdatePanel on the About screen (S-23)', () => {
     expect(host.relaunch).not.toHaveBeenCalled();
   });
 
-  it('S-23: given the start-up check already found 0.3.1, when About opens, then the update shows without a second request', async () => {
+  it('S-25: given the start-up check already found 0.3.1, when About opens, then the update shows without a second request', async () => {
     const check = vi.fn(async () => null);
     render(<UpdatePanel host={updater(check)} startup={async () => ({ kind: 'available', update: pending() })} />);
     expect(await screen.findByTestId('update-available')).toHaveTextContent('0.3.1');
@@ -125,7 +125,7 @@ describe('UpdatePanel on the About screen (S-23)', () => {
   });
 });
 
-describe('UpdateNotice at start (S-23)', () => {
+describe('UpdateNotice at start (S-25)', () => {
   function mount(startup: () => Promise<CheckOutcome>) {
     const navigate = vi.fn((_: Screen) => undefined);
     render(
@@ -136,7 +136,7 @@ describe('UpdateNotice at start (S-23)', () => {
     return navigate;
   }
 
-  it('S-23: given a new version at start, when the shell opens, then an unobtrusive notice names it; «Details» opens About, «Later» hides it', async () => {
+  it('S-25: given a new version at start, when the shell opens, then an unobtrusive notice names it; «Details» opens About, «Later» hides it', async () => {
     const user = userEvent.setup();
     const navigate = mount(async () => ({ kind: 'available', update: pending() }));
     const notice = await screen.findByTestId('update-notice');
@@ -153,7 +153,7 @@ describe('UpdateNotice at start (S-23)', () => {
     { kind: 'unavailable', details: 'Could not fetch a valid release JSON from the remote' },
     { kind: 'failed', details: 'signature verification failed' },
     { kind: 'up_to_date' },
-  ])('S-23: given the start-up check ends $kind, when the shell opens, then nothing is shown', async (outcome) => {
+  ])('S-25: given the start-up check ends $kind, when the shell opens, then nothing is shown', async (outcome) => {
     let settled = false;
     mount(async () => {
       settled = true;

@@ -184,7 +184,7 @@ describe('SessionGate (FR-10: name and role at every launch)', () => {
     expect(screen.queryByTestId('shift-handover')).toBeNull();
   });
 
-  it('S-22: given a database written by a newer build, when the app starts, then the sign-in form is replaced by the refusal and nothing can be started', async () => {
+  it('S-24: given a database written by a newer build, when the app starts, then the sign-in form is replaced by the refusal and nothing can be started', async () => {
     const openDb = vi.fn(async () => {
       throw new AppError('db.schema_newer', { db_version: 18, app_version: 17 });
     });

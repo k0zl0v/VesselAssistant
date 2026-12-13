@@ -11,7 +11,7 @@ export interface SchemaCheck {
 }
 
 /**
- * The downgrade guard (S-22, ADR-0017): a database a newer build has migrated is refused before
+ * The downgrade guard (S-24, ADR-0017): a database a newer build has migrated is refused before
  * `tauri-plugin-sql` loads it, so the older build neither migrates nor writes it.
  */
 export function assertSchemaKnown(check: SchemaCheck): void {

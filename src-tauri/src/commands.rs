@@ -20,7 +20,7 @@ pub async fn execute_batch(
 }
 
 /// After `tauri-plugin-updater` has put the new bundle in place (macOS), the update runs in a new
-/// process (S-23, ADR-0016). The Windows installer exits and restarts the app by itself.
+/// process (S-25, ADR-0016). The Windows installer exits and restarts the app by itself.
 #[tauri::command]
 pub fn restart_app<R: tauri::Runtime>(app: tauri::AppHandle<R>) {
     log::info!("restarting into the installed update");

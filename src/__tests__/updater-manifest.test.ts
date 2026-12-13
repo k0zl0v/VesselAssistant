@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildManifest, decodePublicKey, signedAssets, verifySignature } from '../../scripts/updater-manifest.mjs';
 
-// latest.json of a release (S-23, ADR-0016): every bundle is checked against the public key of
+// latest.json of a release (S-25, ADR-0016): every bundle is checked against the public key of
 // tauri.conf.json before it is announced, every platform needs one signed bundle.
 const root = new URL('../../', import.meta.url);
 const conf = JSON.parse(readFileSync(new URL('src-tauri/tauri.conf.json', root), 'utf8')) as {
@@ -98,7 +98,7 @@ describe('latest.json', () => {
     { name: 'VesselAssistant_0.3.0_windows_x64_en-US.msi', signature: 'SIG-MSI' },
   ];
 
-  it('S-23: given the signed bundles of v0.3.0, when the manifest is built, then each platform and installer points at its bundle of the tagged release', () => {
+  it('S-25: given the signed bundles of v0.3.0, when the manifest is built, then each platform and installer points at its bundle of the tagged release', () => {
     const manifest = buildManifest({ version: '0.3.0', notes: 'Notes', pubDate: '2027-01-10T09:00:00Z', baseUrl: `${BASE}/`, assets });
     expect(manifest).toEqual({
       version: '0.3.0',

@@ -41,7 +41,7 @@ export class TauriDb implements Db {
   ) {}
 
   static async open(url: string = WORK_DB_URL): Promise<TauriDb> {
-    // Before `Database.load`, which migrates: a database a newer build wrote is refused untouched (S-22).
+    // Before `Database.load`, which migrates: a database a newer build wrote is refused untouched (S-24).
     assertSchemaKnown(await invoke<SchemaCheck>('db_schema_check', { db: url }));
     const db = await Database.load(url);
     return new TauriDb(db, url);

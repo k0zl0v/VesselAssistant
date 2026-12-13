@@ -1,4 +1,4 @@
-//! Update self-test for `scripts/updater-e2e.sh` (PROJ-0021/09, S-23). Compiled only with the
+//! Update self-test for `scripts/updater-e2e.sh` (PROJ-0021/09, S-25). Compiled only with the
 //! `update-selftest` feature, which no release build enables.
 //!
 //! With `VA_UPDATE_SELFTEST_REPORT=<file>` set, the app checks the configured endpoint at start

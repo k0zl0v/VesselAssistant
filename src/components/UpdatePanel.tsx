@@ -33,8 +33,11 @@ interface Props {
   startup?: () => Promise<CheckOutcome>;
 }
 
-/** «Обновления» on the About screen (S-23, ADR-0016). */
-export function UpdatePanel({ host = tauriUpdater, startup = () => startupUpdateCheck() }: Props) {
+/** «Обновления» on the About screen (S-25, ADR-0016). */
+/** Stable default: a new arrow per render would re-run the start-up effect on every render. */
+const STARTUP = (): Promise<CheckOutcome> => startupUpdateCheck();
+
+export function UpdatePanel({ host = tauriUpdater, startup = STARTUP }: Props) {
   const t = useT();
   const [state, setState] = useState<PanelState>({ kind: 'idle' });
 

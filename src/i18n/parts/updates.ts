@@ -1,4 +1,4 @@
-/** Update check and install (S-23), the downgrade guard (S-22) — PROJ-0021/09. `ru` mirrors every `en` key. */
+/** Update check and install (S-25), the downgrade guard (S-24) — PROJ-0021/09. `ru` mirrors every `en` key. */
 export const en = {
   'updates.title': 'Updates',
   'updates.text':

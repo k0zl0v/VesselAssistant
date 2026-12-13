@@ -1,10 +1,10 @@
 import { ru } from '../../src/i18n/ru';
 import { expect, test } from '../fixtures';
 
-// PROJ-0021/09 over the built bundle and the IPC bridge: the update card of «О программе» (S-23)
-// and the refusal of a database written by a newer build (S-22).
+// PROJ-0021/09 over the built bundle and the IPC bridge: the update card of «О программе» (S-25)
+// and the refusal of a database written by a newer build (S-24).
 
-test('S-23: given no internet, when the operator checks for updates on About, then a calm message shows and work goes on', async ({ page, host, login }) => {
+test('S-25: given no internet, when the operator checks for updates on About, then a calm message shows and work goes on', async ({ page, host, login }) => {
   host.updateCheck = { error: 'error sending request for url (https://github.com/k0zl0v/VesselAssistant/releases/latest/download/latest.json)' };
   await login('Анна Смирнова');
   await expect(page.getByTestId('update-notice')).toHaveCount(0);
@@ -17,7 +17,7 @@ test('S-23: given no internet, when the operator checks for updates on About, th
   await expect(page.getByTestId('update-check')).toBeEnabled();
 });
 
-test('S-23: given version 0.3.1 published, when the app starts, then the notice names it and «Подробнее» opens About with the notes', async ({ page, host, login }) => {
+test('S-25: given version 0.3.1 published, when the app starts, then the notice names it and «Подробнее» opens About with the notes', async ({ page, host, login }) => {
   host.updateCheck = { version: '0.3.1', currentVersion: '0.3.0', body: 'Исправлен экспорт SOF.', date: '2027-01-10T09:00:00Z' };
   await login('Анна Смирнова');
 
@@ -30,7 +30,7 @@ test('S-23: given version 0.3.1 published, when the app starts, then the notice 
   expect(host.calls.filter((c) => c === 'plugin:updater|check')).toHaveLength(1);
 });
 
-test('S-22: given a database written by a newer build, when the app starts, then the refusal replaces the sign-in and nothing is loaded', async ({ page, host }) => {
+test('S-24: given a database written by a newer build, when the app starts, then the refusal replaces the sign-in and nothing is loaded', async ({ page, host }) => {
   host.schemaCheck = { state: 'newer', applied: 18, known: 17 };
   await page.goto('/');
 

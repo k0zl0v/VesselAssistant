@@ -6,11 +6,13 @@ import { useNavigation } from './navigation';
 import '../styles/onboarding.css';
 
 /**
- * S-23: one line above the workspace when the start-up check found a new version. Every other
+ * S-25: one line above the workspace when the start-up check found a new version. Every other
  * outcome — no internet, nothing published, a fault — shows nothing here; the About screen has
  * the details.
  */
-export function UpdateNotice({ startup = () => startupUpdateCheck() }: { startup?: () => Promise<CheckOutcome> }) {
+const STARTUP = (): Promise<CheckOutcome> => startupUpdateCheck();
+
+export function UpdateNotice({ startup = STARTUP }: { startup?: () => Promise<CheckOutcome> }) {
   const t = useT();
   const { navigate } = useNavigation();
   const [version, setVersion] = useState<string | null>(null);

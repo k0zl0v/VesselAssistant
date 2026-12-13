@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# S-23 end to end on macOS (PROJ-0021/09, ADR-0016): a locally built, signed 0.0.1 updates itself
+# S-25 end to end on macOS (PROJ-0021/09, ADR-0016): a locally built, signed 0.0.1 updates itself
 # to 0.0.2 through latest.json served from 127.0.0.1, and refuses a package whose signature does
 # not verify.
 #

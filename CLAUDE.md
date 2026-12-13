@@ -90,7 +90,7 @@ src/
   db.ts                    # TauriDb singleton (рабочая база или демо-песочница по appMode)
   appMode.ts               # режим work/demo: URL базы и папка автокопий (ADR-0014)
   appInfo.ts               # app_info / collect_diagnostics — экран «О программе»
-  updater.ts               # tauri-plugin-updater → UpdaterHost; одна проверка при запуске на всё окно (S-23)
+  updater.ts               # tauri-plugin-updater → UpdaterHost; одна проверка при запуске на всё окно (S-25)
   seedDemo.ts              # KAVKAZ IV demo voyage seeder (только в демо-песочнице)
   calc/                    # CalculationEngine — pure functions
     round.ts capacity.ts discharge.ts time.ts
@@ -106,7 +106,7 @@ src/
     SessionService.ts RolePinService.ts pinHash.ts sessionTrust.ts ShiftHandoverService.ts wheat.ts
     BackupService.ts ImportService.ts DocumentEngine.ts
     OnboardingService.ts DiagnosticsService.ts   # мастер первого запуска; сводка для «О программе»
-    UpdateService.ts schemaGuard.ts              # состояния проверки и установки обновления (S-23); отказ базе новее сборки (S-22)
+    UpdateService.ts schemaGuard.ts              # состояния проверки и установки обновления (S-25); отказ базе новее сборки (S-24)
     HoldLotsView.ts
     types.ts sofCategories.ts
     documents/             # model.ts (одна модель чтения XLSX и PDF), pdf.ts (PdfLayout на pdf-lib),
@@ -294,8 +294,8 @@ git push origin main --tags
 - **Округление только на границе UI/экспорта** через `formatTons` (или `numFmt = '0.000'` в ExcelJS). В БД и расчётах храним полную точность IEEE 754 double.
 - **Все публичные функции CalculationService покрыты тестами**, включая Appendix C baseline (`src/fixtures/kavkaz-iv.ts` → On Board = 23683.955, Total Empty 98% = 15881.924).
 - **Перед миграциями — копия файла базы.** `tauri-plugin-sql` мигрирует при первом `Database.load` из webview; плагин `premigrate` (`src-tauri/src/premigrate.rs`) зарегистрирован раньше и в `Builder::build`, до создания окон, пишет `$APPDATA/backups/pre-migrate-<old>-<new>-<UTC>.sqlite`, если применённая версия ниже последней. Сбой копии останавливает запуск. Апгрейд базы v0.1.0 с данными проверяет `src-tauri/tests/upgrade.rs`, в том числе на файлах, которые записал старый стек (`tests/fixtures/`, ADR 0008). Применённую миграцию нельзя менять ни байтом, включая окончания строк: контрольная сумма — SHA-384 текста, и при расхождении плагин не откроет базу. Миграции в LF на любой ОС (`.gitattributes`, гейт `migrations_are_compiled_with_lf_line_endings`).
-- **База новее сборки не открывается** (ADR-0017, S-22). `TauriDb.open` до `Database.load` вызывает `db_schema_check`: файл открывается только чтением (без `-wal` — immutable, чтобы не оставить `-wal`/`-shm`), применённая версия выше последней в `migrations()` → `AppError('db.schema_newer')`, `SessionGate` показывает отказ вместо формы входа. Ничего не мигрируется, не пишется и не копируется. Новая URL базы — добавить в `db_file_for_url`.
-- **Обновление — только по кнопке** (ADR-0016, S-23). Проверка при запуске показывает строку о новой версии, «О программе» → «Обновления» ставит её; нет связи, нет `latest.json` или платформы в нём — спокойное сообщение, не `ErrorState` (`UpdateService.classifyUpdateError`). Ключ обновлений — `~/.tauri/vesselassistant-updater.key` владельца, пароль в Keychain; в репозитории только открытый ключ.
+- **База новее сборки не открывается** (ADR-0017, S-24). `TauriDb.open` до `Database.load` вызывает `db_schema_check`: файл открывается только чтением (без `-wal` — immutable, чтобы не оставить `-wal`/`-shm`), применённая версия выше последней в `migrations()` → `AppError('db.schema_newer')`, `SessionGate` показывает отказ вместо формы входа. Ничего не мигрируется, не пишется и не копируется. Новая URL базы — добавить в `db_file_for_url`.
+- **Обновление — только по кнопке** (ADR-0016, S-25). Проверка при запуске показывает строку о новой версии, «О программе» → «Обновления» ставит её; нет связи, нет `latest.json` или платформы в нём — спокойное сообщение, не `ErrorState` (`UpdateService.classifyUpdateError`). Ключ обновлений — `~/.tauri/vesselassistant-updater.key` владельца, пароль в Keychain; в репозитории только открытый ключ.
 - **Демо-данные — только в песочнице** (ADR-0014). `vessel_assistant_demo.db` рядом с рабочей базой, те же миграции; режим — `src/appMode.ts` (`localStorage`), смена перезагружает окно. Кнопка демо в рабочей базе открывает песочницу, `seedKavkazDemo` в рабочую базу из UI не пишет. Пустая рабочая база открывает мастер первого запуска (`OnboardingService.setUp`, один пакет); e2e-мост помечает его пройденным (`vessel-assistant.onboarding`).
 - **Логи** — `tauri-plugin-log`, 5 MB на файл, не больше 10 файлов (`LOG_ROTATED_FILES_KEPT = 9` + активный). «О программе» собирает ZIP диагностики в Rust (`collect_diagnostics`): путь выбирает нативный диалог хоста, а не webview.
 - **Новая SQL миграция?** Два действия: создать `src-tauri/migrations/NNNN_*.sql`, добавить в `migrations()` (`src-tauri/src/lib.rs`). Мирроить в тестах вручную не нужно — `src/services/__tests__/helpers.ts` `openTestDb` читает каталог `src-tauri/migrations/` по маске `\d{4}_.+\.sql` и применяет по имени файла. Страж — `cargo test` (`src-tauri/tests/migrations.rs`): падает, если число файлов ≠ длине `migrations()` или версии не непрерывны с 1.

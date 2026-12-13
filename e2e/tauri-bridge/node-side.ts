@@ -123,10 +123,10 @@ export class TauriBridgeHost {
   readonly logs: LogEntry[] = [];
   readonly calls: string[] = [];
   readonly unhandled: string[] = [];
-  /** S-22: a spec sets `state: 'newer'` to play a database written by a newer build. */
+  /** S-24: a spec sets `state: 'newer'` to play a database written by a newer build. */
   schemaCheck: SchemaCheckReply = { state: 'known', applied: KNOWN_SCHEMA, known: KNOWN_SCHEMA };
   /**
-   * S-23: what `plugin:updater|check` answers — `null` (up to date), the metadata of an update, or
+   * S-25: what `plugin:updater|check` answers — `null` (up to date), the metadata of an update, or
    * the text the plugin rejects with (`error sending request …` without internet).
    */
   updateCheck: null | UpdateMetadata | { error: string } = null;

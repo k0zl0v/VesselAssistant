@@ -23,7 +23,7 @@ export interface AboutHost {
   collect: (dbUrl: string, summary: string, fileName: string) => Promise<string | null>;
   copy: (text: string) => Promise<void>;
   now: () => Date;
-  /** The update card (S-23); the default is `tauri-plugin-updater` and the start-up check. */
+  /** The update card (S-25); the default is `tauri-plugin-updater` and the start-up check. */
   updates?: { host: UpdaterHost; startup: () => Promise<CheckOutcome> };
 }
 

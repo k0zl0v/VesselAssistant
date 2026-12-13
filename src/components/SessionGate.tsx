@@ -37,7 +37,7 @@ export function SessionGate({ children, onStarted, openDb = getDb }: Props) {
   const [name, setName] = useState('');
   const [role, setRole] = useState<OperatorRole>('operator');
   const [error, setError] = useState<string | null>(null);
-  /** S-22: the database belongs to a newer build — no sign-in, the refusal only. */
+  /** S-24: the database belongs to a newer build — no sign-in, the refusal only. */
   const [refusal, setRefusal] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<OperatorSession | null>(null);

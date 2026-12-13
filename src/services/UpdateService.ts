@@ -1,5 +1,5 @@
 /**
- * Update check and install (S-23, ADR-0016). The host is `tauri-plugin-updater` (`src/updater.ts`):
+ * Update check and install (S-25, ADR-0016). The host is `tauri-plugin-updater` (`src/updater.ts`):
  * it reads `latest.json` of the latest GitHub release, verifies the minisign signature of the
  * package with the public key in `tauri.conf.json` and installs it. This module decides what the
  * operator sees: no connection is a calm state of a ship without internet, not a failure.

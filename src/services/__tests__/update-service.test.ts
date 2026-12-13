@@ -10,7 +10,7 @@ import {
   type UpdaterHost,
 } from '../UpdateService';
 
-// S-23 (PROJ-0021/09, ADR-0016): the app checks latest.json of the latest GitHub release; a new
+// S-25 (PROJ-0021/09, ADR-0016): the app checks latest.json of the latest GitHub release; a new
 // version is shown with its notes and installs on request; no connection is a calm state, not a
 // failure. The host is the updater plugin in the app and a fake here.
 
@@ -56,18 +56,18 @@ const FAILED = [
   'invalid updater binary format',
 ];
 
-describe('update check: states the About screen and the start-up notice show (S-23)', () => {
-  it('S-23: given a newer version in latest.json, when the check runs, then it is available with its version, the installed version and the notes', async () => {
+describe('update check: states the About screen and the start-up notice show (S-25)', () => {
+  it('S-25: given a newer version in latest.json, when the check runs, then it is available with its version, the installed version and the notes', async () => {
     const update = pending();
     const outcome = await checkForUpdate(host({ check: async () => update }));
     expect(outcome).toEqual({ kind: 'available', update });
   });
 
-  it('S-23: given latest.json of the installed version, when the check runs, then it is up to date', async () => {
+  it('S-25: given latest.json of the installed version, when the check runs, then it is up to date', async () => {
     expect(await checkForUpdate(host())).toEqual({ kind: 'up_to_date' });
   });
 
-  it.each(OFFLINE)('S-23: given no connection (%s), when the check runs, then the outcome is offline, not a failure', async (message) => {
+  it.each(OFFLINE)('S-25: given no connection (%s), when the check runs, then the outcome is offline, not a failure', async (message) => {
     const outcome = await checkForUpdate(host({ check: async () => Promise.reject(message) }));
     expect(outcome).toEqual({ kind: 'offline', details: message });
   });
@@ -89,11 +89,11 @@ describe('update check: states the About screen and the start-up notice show (S-
   });
 });
 
-describe('download progress (S-23)', () => {
+describe('download progress (S-25)', () => {
   const started = (contentLength?: number): DownloadEvent => ({ event: 'Started', data: { contentLength } });
   const chunk = (chunkLength: number): DownloadEvent => ({ event: 'Progress', data: { chunkLength } });
 
-  it('S-23: given the size from Started, when chunks arrive, then the percent grows to 100 and never beyond', () => {
+  it('S-25: given the size from Started, when chunks arrive, then the percent grows to 100 and never beyond', () => {
     let p = progressAfter({ downloaded: 0, total: null }, started(1000));
     expect(p).toEqual({ downloaded: 0, total: 1000 });
     expect(progressPercent(p)).toBe(0);
@@ -116,8 +116,8 @@ describe('download progress (S-23)', () => {
   });
 });
 
-describe('install (S-23)', () => {
-  it('S-23: given an available update, when it is installed, then progress is reported, the update installs and the app restarts', async () => {
+describe('install (S-25)', () => {
+  it('S-25: given an available update, when it is installed, then progress is reported, the update installs and the app restarts', async () => {
     const seen: number[] = [];
     const update = pending({
       downloadAndInstall: vi.fn(async (onEvent: (e: DownloadEvent) => void) => {
@@ -139,7 +139,7 @@ describe('install (S-23)', () => {
     );
   });
 
-  it('S-23: given the connection drops during the download, when it is installed, then the outcome is offline and the app does not restart', async () => {
+  it('S-25: given the connection drops during the download, when it is installed, then the outcome is offline and the app does not restart', async () => {
     const h = host();
     const update = pending({ downloadAndInstall: async () => Promise.reject('error sending request for url (x)') });
     expect(await installUpdate(h, update, () => undefined)).toEqual({ kind: 'offline', details: 'error sending request for url (x)' });

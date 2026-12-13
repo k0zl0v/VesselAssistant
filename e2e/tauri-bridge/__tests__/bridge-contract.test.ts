@@ -212,7 +212,7 @@ describe('bridge contract — real @tauri-apps client code against TauriBridgeHo
     expect(host.logs[1]!.message).toMatch(/^\[render\] Error: boom/);
   });
 
-  it('db_schema_check: TauriDb.open asks first; a newer database is refused before plugin:sql|load (S-22)', async () => {
+  it('db_schema_check: TauriDb.open asks first; a newer database is refused before plugin:sql|load (S-24)', async () => {
     await TauriDb.open();
     expect(host.calls.slice(0, 2)).toEqual(['db_schema_check', 'plugin:sql|load']);
     host.calls.length = 0;
@@ -222,7 +222,7 @@ describe('bridge contract — real @tauri-apps client code against TauriBridgeHo
     expect(host.calls).toEqual(['db_schema_check']);
   });
 
-  it('plugin-updater: the app adapter reads null, an update and a rejection the way tauri-plugin-updater sends them (S-23)', async () => {
+  it('plugin-updater: the app adapter reads null, an update and a rejection the way tauri-plugin-updater sends them (S-25)', async () => {
     expect(await tauriUpdater.check()).toBeNull();
     host.updateCheck = { version: '0.3.1', currentVersion: '0.3.0', body: 'Notes', date: '2027-01-10T09:00:00Z' };
     const update = await tauriUpdater.check();
