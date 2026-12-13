@@ -174,7 +174,13 @@ scripts/
   inspect-xlsx.mjs         # одноразовый дампер xlsx (для разведки)
   generate-import-fixture.ts  # генератор коммитящейся XLSX-фикстуры импорта
   assert-no-skips.mjs      # падает при любом skipped/todo/pending/N ignored
-  verify.sh                # npm run verify: локально то же, что CI-джобы web, audit, rust, + actionlint
+  verify.sh                # npm run verify: локально то же, что CI-джобы web, audit, rust, + actionlint; стадия mutation — по запросу
+  mutation-gate.mjs        # порог mutation score по модулям (FLOORS) над отчётом Stryker или cargo-mutants
+  mutation-changed.mjs     # Stryker только по файлам, изменённым относительно базы
+  mutation-rust.mjs        # cargo mutants --in-place (+ --in-diff от базы) и тот же гейт
+
+stryker.config.mjs         # StrykerJS: mutate src/calc/**, src/services/**; vitest.stryker.config.ts — Vitest под Stryker
+src-tauri/.cargo/mutants.toml  # исключения cargo-mutants (Tauri-клей, проверяемый windows-smoke)
 
 .github/
   workflows/release.yml    # тег v*.*.*: черновик → macOS arm64, Windows x64 онлайн и офлайн → SHA256SUMS → публикация
@@ -186,6 +192,7 @@ scripts/
 
 - `npm install` — зависимости.
 - `npm test` / `npm run test:watch` — Vitest (950 тестов). Отдельные уровни и остальные раннеры — «Пирамида тестов» ниже.
+- `npm run test:mutation` / `npm run test:mutation:changed` / `npm run test:mutation:rust` — мутационное тестирование, § «BDD, TDD и мутационное тестирование».
 - `npm run typecheck` — три прогона `tsc --noEmit`: корень, `e2e/`, `e2e-smoke/`.
 - `npm run build` — production UI (`tsc && vite build`). Initial bundle ~450 KB / 126 KB gzip (после редизайна UI; рост — код экранов и строки) + шрифты IBM Plex (локально, `@fontsource`) + ленивые ExcelJS/DocumentEngine/ImportService чанки; PDF — ещё два ленивых чанка: `pdf-*.js` (pdf-lib + fontkit, ~1.15 MB) и `fonts-*.js` (~236 KB).
 - `npm run dev` — только Vite (без Tauri runtime; `TauriDb` упадёт).
@@ -215,6 +222,8 @@ git push origin main --tags
 - `web` — `npm ci` с нуля, `npm run typecheck`, Vitest с отчётом `reports/unit.json`, `CI=true npm run test:e2e` (отчёт `test-results/e2e.json`), `scripts/assert-no-skips.mjs`.
 - `rust` — `cargo test` с логом `test-results/rust.log` и тот же гейт пропусков.
 
+Стадия `mutation` (`npm run verify -- mutation`) в набор по умолчанию не входит: Stryker и cargo-mutants по файлам, изменённым относительно `origin/main`, как CI-джобы `mutation-ts` и `mutation-rust` на push. Изменил `src/calc/**`, `src/services/**` или `src-tauri/src/**` — запусти её перед push: красная джоба после push — это красный `main`.
+
 Флаги: `npm run verify -- --no-install` (без `npm ci`, быстрее, но CI всегда ставит с нуля), `npm run verify -- web rust` (только названные стадии). Node — мажор из `.nvmrc`, иначе verify отказывает сразу. Параллельные worktree на одной машине разводят порт e2e: `E2E_PORT=<свободный порт> npm run verify` (в CI — 4173). Команда джобы изменилась в `ci.yml` — тот же commit меняет `scripts/verify.sh`.
 
 Чего verify на macOS не воспроизводит, и чем это закрыто:
@@ -242,9 +251,19 @@ git push origin main --tags
 | `rust` (`src-tauri/tests/`) | Миграции зарегистрированы и непрерывны, `execute_batch` атомарен на одном соединении, базы старого стека (sqlx 0.8.6) открываются и мигрируют, контрольные суммы применённых миграций не изменились | `npm run test:rust` | `common::fresh_db()` — те же файлы `src-tauri/migrations/` через `sqlx::Migrator`; `src-tauri/tests/fixtures/` — байты баз v0.1.0 и v11 от sqlx 0.8.6 и их контрольные суммы (LF и CRLF) |
 
 - **Фикстуры — только коммиченные файлы**, никаких личных путей (`existsSync`/`console.warn`-скип запрещены — см. «What NOT to do»). `appendix-c-load-plan.xlsx` генерируется `scripts/generate-import-fixture.ts` из `src/fixtures/kavkaz-iv.ts` и коммитится; `import-fixture-freshness.test.ts` гейтит дрейф.
+- **Мутационное тестирование** — уровнем пирамиды не является: проверяет сами тесты уровней `calc`, `services`, `components` (Stryker) и `rust` (cargo-mutants). CI-джобы `mutation-ts`/`mutation-rust` — на push в `main` по изменённым файлам и на `workflow_dispatch` целиком.
 - **CI (`«.github/workflows/ci.yml»`)** — `changes` (path-filter: **консервативный deny-list** — всё, кроме чистой документации `**/*.md`/`.claude/**`/`.vscode/**`/`.gitignore`; `predicate-quantifier: 'every'` обязателен — при умолчании `some` паттерн `'**'` совпадает с любым файлом и `!`-исключения не работают; `npm run build`, который вызывает `tauri build`, компилирует весь `src/**`, поэтому узкий allowlist дважды отставал от реальной зависимости джобы) → `web` (typecheck + Vitest default+json + Playwright json + `scripts/assert-no-skips.mjs`), `audit` (`npm audit --omit=dev --audit-level=high` + `cargo audit` по `src-tauri/Cargo.lock`, бинарь через `taiki-e/install-action`; исключения — только в `.cargo/audit.toml`, каждое с причиной и условием снятия) → `rust`/`windows-smoke` (условно на `changes.rust` или `workflow_dispatch`; расписания нет — без нового коммита CI не запускается). `assert-no-skips.mjs` — жёсткий гейт: `skipped`/`todo`/`pending`/`N ignored` > 0 роняет сборку, пропущенная джоба ничего не доказывает (`CLAUDE.md` уровня vault, § «Диагностика падений»).
 - **Пробел: macOS-webview не покрыт автотестом.** Нет headless-раннера для нативного WKWebView. Компенсация — ручной `npm run tauri dev` перед релизом + `cargo test` на `macos-14` внутри `release.yml` (проверяет Rust-слой, не сам webview).
 - **Node 26 везде.** Единственный источник — `.nvmrc`; `mise.toml` и `engines` в `package.json` повторяют его, `src/__tests__/node-pin.test.ts` гейтит согласованность и версию запущенной Node. `.github/workflows/{ci,release}.yml` читают `node-version-file: .nvmrc`. `better-sqlite3@12.9.0` не публикует prebuilt под Node 26 (`engines` до 25.x, `npm ci` печатает `EBADENGINE`) и собирается из исходников через `node-gyp` — локально и в CI. После смены Node — `npm rebuild better-sqlite3`, иначе все DB-тесты падают с `NODE_MODULE_VERSION`. npm 11 выполняет install-скрипты зависимостей только по списку `allowScripts` в `package.json`: разрешены `better-sqlite3` (сборка модуля) и `esbuild`, запрещены `edgedriver`/`geckodriver` (скачивание драйверов, smoke берёт `msedgedriver` через `msedgedriver-tool`) и `fsevents` (готовый `fsevents.node` в пакете). Новый пакет со скриптом — `npm install-scripts approve|deny <pkg>`, иначе `npm ci` печатает предупреждение.
+
+## BDD, TDD и мутационное тестирование
+
+Правило владельца (13.12.2026): от каждой ошибки — защита тестом, который доказан красным прогоном и мутантами. Подробно — `docs/testing/bdd-tdd-mutation.md`.
+
+1. **BDD.** Поведение сначала записано сценарием Given/When/Then: пользовательское — `S-N` в `Requirements/scenarios.md` (vault) и строка в `docs/testing/scenario-traceability.md`; правило вне сценариев — имя теста. Имя теста: `S-N: given …, when …, then …` или `given …, when …, then …`. Cucumber не используется. Гейт `src/__tests__/scenario-traceability.test.ts`: каждая строка `S-N` имеет тест `S-N:`, каждый тест `S-N:` — строку.
+2. **TDD.** Красный прогон первым: тест до кода и до исправления дефекта, запущен и упал; команда и имя упавшего теста — в Result задачи. Потом минимальный код до зелёного, потом рефакторинг.
+3. **Мутанты.** Изменённые файлы `src/calc`, `src/services`, `src-tauri/src` проходят `npm run verify -- mutation`. Выживший мутант — новый тест поведения или запись «эквивалентный: почему» в Result. Пороги по модулям — `FLOORS` в `scripts/mutation-gate.mjs`; ниже порога красные и `npm run test:mutation`, и CI-джобы `mutation-ts`/`mutation-rust`. Порог не опускают без решения владельца.
+4. **Тест проверяет содержимое, а не количество.** Журнал аудита, строки экспорта, порты — поле за полем (Research/05: сравнение `audit_log` по числу строк пропустило P0-1).
 
 ## Conventions
 

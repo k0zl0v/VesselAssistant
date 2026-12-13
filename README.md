@@ -67,7 +67,7 @@ Offline-first desktop-приложение для расчётов погруз�
 - **Tauri 2** + Rust — нативная оболочка и доступ к ФС/SQLite.
 - **React 19** + **TypeScript** + **Vite** — UI.
 - **SQLite** — локальная база данных (через `tauri-plugin-sql`).
-- **Vitest** + **better-sqlite3** — unit- и integration-тесты расчётов, сервисов и компонентов; **Playwright** — e2e через IPC bridge; **WebdriverIO** + tauri-driver — Windows smoke.
+- **Vitest** + **better-sqlite3** — unit- и integration-тесты расчётов, сервисов и компонентов; **Playwright** — e2e через IPC bridge; **WebdriverIO** + tauri-driver — Windows smoke; **StrykerJS** и **cargo-mutants** — мутационное тестирование с порогом по модулям (`docs/testing/bdd-tdd-mutation.md`).
 - **ExcelJS** — генерация XLSX.
 
 ## Установка для разработки
@@ -78,6 +78,7 @@ Offline-first desktop-приложение для расчётов погруз�
 npm install
 npm test                 # Vitest — расчётный модуль
 npm run typecheck        # tsc --noEmit
+npm run test:mutation:changed  # мутанты в файлах, изменённых относительно origin/main
 npm run dev              # Vite dev server (только UI, http://localhost:1420)
 npm run tauri dev        # desktop dev — требует rustup
 npm run tauri build      # production-билд десктопа

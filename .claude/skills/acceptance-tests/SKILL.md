@@ -1,9 +1,18 @@
 ---
 name: acceptance-tests
-description: Use when adding or modifying tests, when working on CalculationEngine / OgvService / CargoLayerService / SofService, or before committing changes that affect calculation outputs. Maps the 13 acceptance scenarios from TZ §12 into Vitest tests and uses Appendix C control values as a regression baseline.
+description: Use when adding or modifying tests, when fixing a defect, when working on CalculationEngine / OgvService / CargoLayerService / SofService, or before committing changes that affect calculation outputs. Holds the BDD → TDD → mutation order of work, maps the 13 acceptance scenarios from TZ §12 into Vitest tests and uses Appendix C control values as a regression baseline.
 ---
 
 # Acceptance tests — AT-01 to AT-13
+
+## Order of work: BDD → TDD → mutation (owner rule, 13.12.2026)
+
+Every behaviour and every defect goes through three steps. Details and commands — `docs/testing/bdd-tdd-mutation.md`.
+
+1. **BDD — the scenario first.** User-visible behaviour is a Given/When/Then scenario `S-N` in the vault's `Requirements/scenarios.md` and a row in `docs/testing/scenario-traceability.md`. The test is titled `S-N: given …, when …, then …`; a rule outside scenarios is titled `given …, when …, then …`. No Cucumber: Vitest and Playwright only. `src/__tests__/scenario-traceability.test.ts` fails when a row has no `S-N:` test or an `S-N:` test has no row.
+2. **TDD — the red run first.** Write the test before the code (before the fix), run it, see it fail for the expected reason: `npx vitest run <file> -t '<title>'`. Record the command and the failing title in the task's Result. Then the minimal code to green, then refactor.
+3. **Mutation — the test catches a wrong code.** For changed files in `src/calc`, `src/services`, `src-tauri/src`: `npm run verify -- mutation` (Stryker + cargo-mutants on the diff against `origin/main`). A surviving mutant gets a behaviour test; a mutant no behaviour can tell apart is recorded as equivalent, with the reason, in the Result. Module floors — `FLOORS` in `scripts/mutation-gate.mjs`; CI jobs `mutation-ts`/`mutation-rust` go red under them.
+4. **Assert content, not counts.** Audit rows, export cells, ports: field by field. A row count let P0-1 (restore rewrote the audit log) through.
 
 The acceptance criteria from TZ §12 are encoded as automated tests. They're the contract between the customer's expectations (Excel parity) and the application. **All 13 are currently green.** Tolerance: 0.001.
 
@@ -117,9 +126,9 @@ The `appendix-c-voyage.json` fixture should be reconstructed from the original E
 1. **Read the scenario's own `Уровень автоматизации` field** in `Requirements/scenarios.md` — it names the level (`calc`, `service+SQLite`, `UI-компонент`, `e2e`) and the reason. Don't guess a level from the scenario's prose; the field is authoritative.
 2. **File it per that level's convention:**
    - `calc` → `src/calc/__tests__/<name>.test.ts`.
-   - `service+SQLite` → `src/services/__tests__/<service>.test.ts`, test name prefixed `S-N: ...`.
+   - `service+SQLite` → `src/services/__tests__/<service>.test.ts`, test name `S-N: given …, when …, then …`.
    - `UI-компонент` → `src/components/__tests__/<Component>.test.tsx`, same `S-N:` prefix, `openTestDb()` + `@testing-library/react`.
    - `e2e` → `e2e/specs/s-NN-<slug>.spec.ts`, one `test('S-N: ...', ...)` per scenario, using `e2e/fixtures.ts`'s `test.extend` (`host`/`db`/`login`).
 3. **Seed via the existing helpers**, don't hand-roll: `openTestDb`/`seedReferenceData` (service/UI levels), `e2e/seeds.ts` (e2e level) — add a new `seedX` there if the scenario needs a precondition no existing seed produces.
-4. **Add a row to `docs/testing/scenario-traceability.md`** — `Сценарий | Уровень | Покрывает FR/AT | Статус | Тесты | Пробел/причина`. `частично`/`не покрыт` always carry a reason; a reason like "out of this branch's scope" is legitimate, a missing reason is not.
+4. **Add a row to `docs/testing/scenario-traceability.md`** (the traceability gate fails until the row and the `S-N:` test both exist) — `Сценарий | Уровень | Покрывает FR/AT | Статус | Тесты | Пробел/причина`. `частично`/`не покрыт` always carry a reason; a reason like "out of this branch's scope" is legitimate, a missing reason is not.
 5. **CI job it enters** (`.github/workflows/ci.yml`): `calc`/`service+SQLite`/`UI-компонент` all run inside `npm run test:unit` in job `web`; `e2e` runs inside `npm run test:e2e`, same job. Nothing scenario-specific runs in `rust`/`windows-smoke` unless the scenario is Windows-capability-specific (hypothesis 10 style) — those go in `e2e-smoke/specs/`, not here.
