@@ -1,5 +1,17 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { readFileSync } from "node:fs";
+
+// `vite preview` (the Playwright e2e server) sends the same CSP the Tauri host applies, so e2e
+// runs the bundle under it. Source of truth: src-tauri/tauri.conf.json app.security.csp.
+const tauriCsp = (
+  JSON.parse(readFileSync(new URL("./src-tauri/tauri.conf.json", import.meta.url), "utf8")) as {
+    app: { security: { csp: Record<string, string> } };
+  }
+).app.security.csp;
+const cspHeader = Object.entries(tauriCsp)
+  .map(([directive, sources]) => `${directive} ${sources}`)
+  .join("; ");
 
 // @ts-expect-error process is a nodejs global
 const host = process.env.TAURI_DEV_HOST;
@@ -28,5 +40,8 @@ export default defineConfig(async () => ({
       // 3. tell Vite to ignore watching `src-tauri`
       ignored: ["**/src-tauri/**"],
     },
+  },
+  preview: {
+    headers: { "Content-Security-Policy": cspHeader },
   },
 }));

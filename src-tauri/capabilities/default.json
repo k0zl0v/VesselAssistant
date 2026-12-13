@@ -1,44 +1,23 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capability for the main window",
+  "description": "Capability for the main window. User files carry no static fs scope: plugin-dialog adds the picked path to the fs scope at runtime (ADR 0004).",
   "windows": ["main"],
   "permissions": [
     "core:default",
-    "opener:default",
+    "opener:allow-reveal-item-in-dir",
     "sql:default",
     "sql:allow-execute",
     "sql:allow-load",
     "sql:allow-select",
-    "dialog:default",
-    "dialog:allow-save",
     "dialog:allow-open",
+    "dialog:allow-save",
     "log:default",
-    {
-      "identifier": "fs:allow-write-file",
-      "allow": [
-        { "path": "$DOWNLOAD/**" },
-        { "path": "$DOCUMENT/**" },
-        { "path": "$DESKTOP/**" },
-        { "path": "$HOME/**" }
-      ]
-    },
-    {
-      "identifier": "fs:allow-read-file",
-      "allow": [
-        { "path": "$DOWNLOAD/**" },
-        { "path": "$DOCUMENT/**" },
-        { "path": "$DESKTOP/**" },
-        { "path": "$HOME/**" }
-      ]
-    },
+    "fs:allow-write-file",
+    "fs:allow-read-file",
     {
       "identifier": "fs:allow-write-text-file",
       "allow": [
-        { "path": "$DOWNLOAD/**" },
-        { "path": "$DOCUMENT/**" },
-        { "path": "$DESKTOP/**" },
-        { "path": "$HOME/**" },
         { "path": "$APPDATA/backups" },
         { "path": "$APPDATA/backups/**" }
       ]
@@ -46,10 +25,8 @@
     {
       "identifier": "fs:allow-read-text-file",
       "allow": [
-        { "path": "$DOWNLOAD/**" },
-        { "path": "$DOCUMENT/**" },
-        { "path": "$DESKTOP/**" },
-        { "path": "$HOME/**" }
+        { "path": "$APPDATA/backups" },
+        { "path": "$APPDATA/backups/**" }
       ]
     },
     {

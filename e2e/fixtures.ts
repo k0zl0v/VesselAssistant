@@ -21,6 +21,10 @@ export async function loginOn(page: Page, name: string, role: OperatorRole = 'op
 export async function attachPage(page: Page, host: TauriBridgeHost): Promise<Error[]> {
   const errors: Error[] = [];
   page.on('pageerror', (e) => errors.push(e));
+  // vite preview serves the Tauri CSP (vite.config.ts); a violation is a console error, not a pageerror.
+  page.on('console', (m) => {
+    if (m.type() === 'error' && m.text().includes('Content Security Policy')) errors.push(new Error(m.text()));
+  });
   await installTauriBridge(page, host, { lang: 'ru' });
   return errors;
 }
