@@ -169,3 +169,15 @@ async fn app_session_stamps_the_audit_row() {
     .await;
     assert_eq!(rows, [json!({ "user_id": "Ivanov", "user_role": "supervisor", "reason": "fix SOF typo" })]);
 }
+
+/// RUSTSEC-2026-0459: SQLite before 3.54.0 can hand out uninitialized page-cache memory when a
+/// database is opened with a crafted `-wal` file. sqlx bundles SQLite through libsqlite3-sys,
+/// which ships 3.54 from 0.39.0 on; the lockfile must not slide back below it.
+#[tokio::test]
+async fn bundled_sqlite_is_3_54_or_newer() {
+    let mut conn = fresh_db().await;
+    let version = select_json(&mut conn, "SELECT sqlite_version() AS v").await;
+    let version = version[0]["v"].as_str().expect("sqlite_version()").to_string();
+    let parts: Vec<u32> = version.split('.').map(|p| p.parse().expect("numeric")).collect();
+    assert!(parts[0] > 3 || (parts[0] == 3 && parts[1] >= 54), "bundled SQLite {version} < 3.54.0");
+}

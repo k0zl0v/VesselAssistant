@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::sqlite::{Sqlite, SqliteArguments};
 use sqlx::query::Query;
-use sqlx::Connection;
+use sqlx::{AssertSqlSafe, Connection};
 
 #[derive(Debug, Deserialize)]
 pub struct BatchStatement {
@@ -36,10 +36,12 @@ pub async fn run_batch(
         .map_err(|e| sql_error(0, e))?;
     let mut rows_affected = Vec::with_capacity(batch.len());
     for (index, statement) in batch.iter().enumerate() {
+        // The statements come from the app's own services, the same trust as the plugin's
+        // `execute` command (which wraps its SQL the same way); values are always bound.
         let query = statement
             .params
             .iter()
-            .fold(sqlx::query(&statement.sql), bind);
+            .fold(sqlx::query(AssertSqlSafe(statement.sql.as_str())), bind);
         let actual = query
             .execute(&mut *tx)
             .await
@@ -63,9 +65,9 @@ fn sql_error(index: usize, e: sqlx::Error) -> BatchError {
 
 /// Same coercion as `NodeDb.coerce` (booleans → 0/1); integral numbers bind as INTEGER.
 fn bind<'q>(
-    query: Query<'q, Sqlite, SqliteArguments<'q>>,
+    query: Query<'q, Sqlite, SqliteArguments>,
     value: &'q Value,
-) -> Query<'q, Sqlite, SqliteArguments<'q>> {
+) -> Query<'q, Sqlite, SqliteArguments> {
     match value {
         Value::Null => query.bind(None::<i64>),
         Value::Bool(b) => query.bind(i64::from(*b)),

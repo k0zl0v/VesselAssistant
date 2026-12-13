@@ -1,5 +1,5 @@
 use sqlx::migrate::{Migration as SqlxMigration, MigrationType, Migrator};
-use sqlx::{Column, Connection, Row, SqliteConnection, TypeInfo, ValueRef};
+use sqlx::{AssertSqlSafe, Column, Connection, Row, SqlSafeStr, SqliteConnection, TypeInfo, ValueRef};
 use tauri_plugin_sql::MigrationKind;
 
 /// The production `migrations()` up to `upto` as one sqlx `Migrator`, the way
@@ -14,7 +14,7 @@ pub fn migrator(upto: i64) -> Migrator {
                 m.version,
                 m.description.into(),
                 MigrationType::ReversibleUp,
-                m.sql.into(),
+                m.sql.into_sql_str(),
                 false,
             )
         })
@@ -38,13 +38,13 @@ pub async fn fresh_db() -> SqliteConnection {
 
 #[allow(dead_code)]
 pub async fn exec(conn: &mut SqliteConnection, sql: &str) -> Result<u64, sqlx::Error> {
-    sqlx::raw_sql(sql).execute(&mut *conn).await.map(|r| r.rows_affected())
+    sqlx::raw_sql(AssertSqlSafe(sql)).execute(&mut *conn).await.map(|r| r.rows_affected())
 }
 
 #[allow(dead_code)]
 /// Rows of `sql` as JSON objects keyed by column name (INTEGER / REAL / TEXT / NULL).
 pub async fn select_json(conn: &mut SqliteConnection, sql: &str) -> Vec<serde_json::Value> {
-    let rows = sqlx::query(sql).fetch_all(&mut *conn).await.expect(sql);
+    let rows = sqlx::query(AssertSqlSafe(sql)).fetch_all(&mut *conn).await.expect(sql);
     rows.iter()
         .map(|row| {
             let mut obj = serde_json::Map::new();
