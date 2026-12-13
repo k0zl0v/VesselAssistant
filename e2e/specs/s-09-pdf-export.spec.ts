@@ -1,18 +1,11 @@
-import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { ru } from '../../src/i18n/ru';
 import { SofService } from '../../src/services/SofService';
 import { expect, test } from '../fixtures';
 import { seedNordStarDischarged } from '../seeds';
+import { pdfPages } from '../../src/services/__tests__/pdfText';
 
 async function pdfText(bytes: Uint8Array): Promise<string> {
-  const doc = await getDocument({ data: new Uint8Array(bytes), useSystemFonts: false }).promise;
-  const pages: string[] = [];
-  for (let i = 1; i <= doc.numPages; i++) {
-    const content = await (await doc.getPage(i)).getTextContent();
-    pages.push(content.items.map((it) => ('str' in it ? it.str : '')).join(' '));
-  }
-  await doc.destroy();
-  return pages.join('\n');
+  return (await pdfPages(bytes)).join('\n');
 }
 
 // The production build under the Tauri CSP (vite preview): pdf-lib, fontkit and the inline IBM Plex

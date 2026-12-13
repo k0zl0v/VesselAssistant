@@ -1,5 +1,4 @@
 import type ExcelJS from 'exceljs';
-import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadCargoByHold } from '../../components/documents/cargoByHold';
 import { CargoLotService } from '../CargoLotService';
@@ -13,6 +12,7 @@ import { KAVKAZ_IV_VESSEL_NAME } from '../../fixtures/kavkaz-iv';
 import type { NodeDb } from '../db-node';
 import { loadXlsx, seedAppendixCVoyage, seedCraneShift, seedSofWithQuantities } from './documentSeeds';
 import { NOOP_AUTO_BACKUP, openTestDb, seedReferenceData } from './helpers';
+import { pdfPages } from './pdfText';
 
 /** A fixed clock: 2026-05-03 14:07:00 of the machine's own zone. */
 const NOW = new Date(2026, 4, 3, 14, 7, 0);
@@ -32,17 +32,6 @@ function rowOf(sheet: ExcelJS.Worksheet, firstCell: string): number {
   return found;
 }
 
-/** Text of every page of a PDF, as a parser reads it (pdf.js). Throws if the file does not open. */
-async function pdfPages(bytes: Uint8Array): Promise<string[]> {
-  const doc = await getDocument({ data: new Uint8Array(bytes), useSystemFonts: false }).promise;
-  const pages: string[] = [];
-  for (let i = 1; i <= doc.numPages; i++) {
-    const content = await (await doc.getPage(i)).getTextContent();
-    pages.push(content.items.map((it) => ('str' in it ? it.str : '')).join(' '));
-  }
-  await doc.destroy();
-  return pages;
-}
 
 describe('formatLocalStamp — «Generated» in local time with the offset, never UTC ISO', () => {
   const saved = process.env.TZ;

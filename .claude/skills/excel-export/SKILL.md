@@ -90,7 +90,7 @@ Sub-builders are private methods on the class. Each:
 
 ## Project-level safeguards
 
-`src/services/__tests__/document-print.test.ts` covers the SOF time sheet (header, fields, categories as words, signatures, page setup, RU), the local «Generated» stamp, protein per lot (AT-10), the PDF of the four documents (pdf.js opens it; totals with three decimals; page breaks repeat the header; RU with Cyrillic) and the cargo origin report (S-6). `pdf-csp.test.ts` keeps pdf-lib/fontkit/pako free of `eval` and the font local. The tests in `src/services/__tests__/document-engine.test.ts` cover:
+`src/services/__tests__/document-print.test.ts` covers the SOF time sheet (header, fields, categories as words, signatures, page setup, RU), the local «Generated» stamp, protein per lot (AT-10), the PDF of the four documents (the `unpdf` parser opens it; totals with three decimals; page breaks repeat the header; RU with Cyrillic) and the cargo origin report (S-6). `pdf-csp.test.ts` keeps pdf-lib/fontkit/pako free of `eval` and the font local. The tests in `src/services/__tests__/document-engine.test.ts` cover:
 - Valid XLSX byte stream (PK ZIP magic).
 - Sheet ordering (Load Plan first).
 - Vessel name not hardcoded.
