@@ -41,7 +41,8 @@ export default {
   htmlReporter: { fileName: 'reports/mutation/mutation.html' },
   jsonReporter: { fileName: 'reports/mutation/mutation.json' },
   clearTextReporter: { allowColor: false, logTests: false, reportScoreTable: true },
-  thresholds: { high: 90, low: 80, break: 70 },
+  // The floor of the whole run; the per-module floors are FLOORS in scripts/mutation-gate.mjs.
+  thresholds: { high: 95, low: 90, break: 90 },
   timeoutMS: 20000,
   tempDirName: '.stryker-tmp',
   cleanTempDir: 'always',

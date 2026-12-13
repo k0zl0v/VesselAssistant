@@ -1,6 +1,6 @@
 creator VesselAssistant
 == sheet EMPTY STAR
-columns [8,18,11,10,12,12,12,13,13,13]
+columns [8,18,11,10,12,12,12,13,13,13,12]
 merges ["A1:D1"]
 pageSetup {"blackAndWhite":false,"cellComments":"None","copies":1,"draft":false,"errors":"displayed","firstPageNumber":1,"fitToHeight":0,"fitToPage":true,"fitToWidth":1,"horizontalCentered":true,"horizontalDpi":4294967295,"margins":{"bottom":0.7,"footer":0.3,"header":0.3,"left":0.5,"right":0.5,"top":0.6},"orientation":"landscape","pageOrder":"downThenOver","paperSize":9,"printTitlesRow":"6:6","scale":100,"showGridLines":false,"showRowColHeaders":false,"useFirstPageNumber":false,"usePrinterDefaults":false,"verticalCentered":false,"verticalDpi":4294967295}
 headerFooter {"oddFooter":"&LGenerated: <STAMP>&RPage &P of &N"}
@@ -29,6 +29,7 @@ row 6
   H6 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Capacity 98%"}
   I6 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Empty 98%"}
   J6 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Empty Vol %"}
+  K6 {"alignment":{"horizontal":"right","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"Shifted ±"}
 row 7
   A7 {"v":"№1"}
   B7 {"v":"CORN"}
@@ -40,6 +41,7 @@ row 7
   H7 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":753.8461538461538}
   I7 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":753.8461538461538}
   J7 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.0","v":100}
+  K7 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":0}
 row 8
   A8 {"v":"№2"}
   B8 {"v":"—"}
@@ -48,6 +50,7 @@ row 8
   F8 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":0}
   G8 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":0}
   J8 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.0","v":100}
+  K8 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":0}
 row 9
   A9 {"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"bold":true},"v":"TOTAL"}
   E9 {"alignment":{"horizontal":"right"},"border":{"top":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"numFmt":"0.000","v":0}
@@ -55,6 +58,7 @@ row 9
   G9 {"alignment":{"horizontal":"right"},"border":{"top":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"numFmt":"0.000","v":0}
   H9 {"border":{"top":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":null}
   I9 {"alignment":{"horizontal":"right"},"border":{"top":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"numFmt":"0.000","v":753.8461538461538}
+  K9 {"alignment":{"horizontal":"right"},"border":{"top":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFF1F5FB"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"numFmt":"0.000","v":0}
 row 11
   A11 {"v":"On Board"}
   B11 {"alignment":{"horizontal":"right"},"border":{},"fill":{"pattern":"none","type":"pattern"},"font":{"color":{"theme":1},"family":2,"name":"Calibri","scheme":"minor","size":11},"numFmt":"0.000","v":0}

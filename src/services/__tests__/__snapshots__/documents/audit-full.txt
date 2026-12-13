@@ -20,94 +20,94 @@ row 4
   I4 {"alignment":{"horizontal":"left","wrapText":true},"border":{"bottom":{"style":"thin"}},"fill":{"fgColor":{"argb":"FFE9ECF1"},"pattern":"solid","type":"pattern"},"font":{"bold":true},"v":"New value"}
 row 5
   A5 {"v":"<DB_TIME>"}
-  B5 {"v":"voyages"}
+  B5 {"v":"vessels"}
   C5 {"v":"<UUID>"}
   D5 {"v":"insert"}
   E5 {"v":"test-operator"}
   F5 {"v":"operator"}
   G5 {"v":""}
   H5 {"v":""}
-  I5 {"v":"{\"id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"voyage_no\":\"NS-07\",\"loading_port_id\":null,\"discharging_port_id\":null,\"status\":\"open\",\"arrived_at\":null,\"nor_at\":null,\"berthed_at\":null,\"operations_started_at\":null,\"operations_ended_at\":null,\"departed_at\":null}"}
+  I5 {"v":"{\"id\":\"<UUID>\",\"name\":\"NORD STAR\",\"flag\":\"PANAMA\",\"owner\":null,\"imo\":null,\"default_fill_percent\":0.98,\"active\":1}"}
 row 6
   A6 {"v":"<DB_TIME>"}
-  B6 {"v":"cargo_lots"}
+  B6 {"v":"cargoes"}
   C6 {"v":"<UUID>"}
   D6 {"v":"insert"}
   E6 {"v":"test-operator"}
   F6 {"v":"operator"}
   G6 {"v":""}
   H6 {"v":""}
-  I6 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"cargo_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.44,\"planned_tons\":4082.0,\"loaded_tons\":4082.0,\"bl_no\":null,\"load_sequence\":1,\"loaded_at\":\"<DB_TIME>\"}"}
+  I6 {"v":"{\"id\":\"<UUID>\",\"name\":\"SFM\",\"default_protein\":null,\"unit\":\"tons\",\"density\":null,\"active\":1,\"is_wheat\":0}"}
 row 7
   A7 {"v":"<DB_TIME>"}
-  B7 {"v":"cargo_layers"}
+  B7 {"v":"cargoes"}
   C7 {"v":"<UUID>"}
   D7 {"v":"insert"}
   E7 {"v":"test-operator"}
   F7 {"v":"operator"}
   G7 {"v":""}
   H7 {"v":""}
-  I7 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4082.0,\"remaining_tons\":4082.0,\"load_sequence\":1,\"layer_status\":\"active\"}"}
+  I7 {"v":"{\"id\":\"<UUID>\",\"name\":\"WHEAT\",\"default_protein\":null,\"unit\":\"tons\",\"density\":null,\"active\":1,\"is_wheat\":0}"}
 row 8
   A8 {"v":"<DB_TIME>"}
-  B8 {"v":"hold_cargo_parameters"}
+  B8 {"v":"holds"}
   C8 {"v":"<UUID>"}
   D8 {"v":"insert"}
   E8 {"v":"test-operator"}
   F8 {"v":"operator"}
   G8 {"v":""}
   H8 {"v":""}
-  I8 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"cargo_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.44,\"fill_percent\":0.98}"}
+  I8 {"v":"{\"id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_no\":1,\"volume_m3\":10340.5,\"notes\":null,\"active\":1}"}
 row 9
   A9 {"v":"<DB_TIME>"}
-  B9 {"v":"operations"}
+  B9 {"v":"holds"}
   C9 {"v":"<UUID>"}
   D9 {"v":"insert"}
   E9 {"v":"test-operator"}
   F9 {"v":"operator"}
   G9 {"v":""}
   H9 {"v":""}
-  I9 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":4082.0,\"description\":\"DIANA MARIA\",\"cargo_lot_id\":\"<UUID>\"}"}
+  I9 {"v":"{\"id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_no\":2,\"volume_m3\":11187.3,\"notes\":null,\"active\":1}"}
 row 10
   A10 {"v":"<DB_TIME>"}
-  B10 {"v":"cargo_lots"}
+  B10 {"v":"holds"}
   C10 {"v":"<UUID>"}
   D10 {"v":"insert"}
   E10 {"v":"test-operator"}
   F10 {"v":"operator"}
   G10 {"v":""}
   H10 {"v":""}
-  I10 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"source_vessel\":\"VELES\",\"cargo_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.226,\"planned_tons\":7073.0,\"loaded_tons\":7073.0,\"bl_no\":null,\"load_sequence\":1,\"loaded_at\":\"<DB_TIME>\"}"}
+  I10 {"v":"{\"id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_no\":3,\"volume_m3\":10749.8,\"notes\":null,\"active\":1}"}
 row 11
   A11 {"v":"<DB_TIME>"}
-  B11 {"v":"cargo_layers"}
+  B11 {"v":"holds"}
   C11 {"v":"<UUID>"}
   D11 {"v":"insert"}
   E11 {"v":"test-operator"}
   F11 {"v":"operator"}
   G11 {"v":""}
   H11 {"v":""}
-  I11 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"VELES\",\"loaded_tons\":7073.0,\"remaining_tons\":7073.0,\"load_sequence\":1,\"layer_status\":\"active\"}"}
+  I11 {"v":"{\"id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_no\":4,\"volume_m3\":11187.3,\"notes\":null,\"active\":1}"}
 row 12
   A12 {"v":"<DB_TIME>"}
-  B12 {"v":"hold_cargo_parameters"}
+  B12 {"v":"holds"}
   C12 {"v":"<UUID>"}
   D12 {"v":"insert"}
   E12 {"v":"test-operator"}
   F12 {"v":"operator"}
   G12 {"v":""}
   H12 {"v":""}
-  I12 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"cargo_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.226,\"fill_percent\":0.98}"}
+  I12 {"v":"{\"id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_no\":5,\"volume_m3\":10767.2,\"notes\":null,\"active\":1}"}
 row 13
   A13 {"v":"<DB_TIME>"}
-  B13 {"v":"operations"}
+  B13 {"v":"voyages"}
   C13 {"v":"<UUID>"}
   D13 {"v":"insert"}
   E13 {"v":"test-operator"}
   F13 {"v":"operator"}
   G13 {"v":""}
   H13 {"v":""}
-  I13 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":7073.0,\"description\":\"VELES\",\"cargo_lot_id\":\"<UUID>\"}"}
+  I13 {"v":"{\"id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"voyage_no\":\"NS-07\",\"loading_port_id\":null,\"discharging_port_id\":null,\"status\":\"open\",\"arrived_at\":null,\"nor_at\":null,\"berthed_at\":null,\"operations_started_at\":null,\"operations_ended_at\":null,\"departed_at\":null}"}
 row 14
   A14 {"v":"<DB_TIME>"}
   B14 {"v":"cargo_lots"}
@@ -117,7 +117,7 @@ row 14
   F14 {"v":"operator"}
   G14 {"v":""}
   H14 {"v":""}
-  I14 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"cargo_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.44,\"planned_tons\":4002.0,\"loaded_tons\":4002.0,\"bl_no\":null,\"load_sequence\":1,\"loaded_at\":\"<DB_TIME>\"}"}
+  I14 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"cargo_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.44,\"planned_tons\":4082.0,\"loaded_tons\":4082.0,\"bl_no\":null,\"load_sequence\":1,\"loaded_at\":\"<DB_TIME>\"}"}
 row 15
   A15 {"v":"<DB_TIME>"}
   B15 {"v":"cargo_layers"}
@@ -127,7 +127,7 @@ row 15
   F15 {"v":"operator"}
   G15 {"v":""}
   H15 {"v":""}
-  I15 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4002.0,\"remaining_tons\":4002.0,\"load_sequence\":1,\"layer_status\":\"active\"}"}
+  I15 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4082.0,\"remaining_tons\":4082.0,\"load_sequence\":1,\"layer_status\":\"active\"}"}
 row 16
   A16 {"v":"<DB_TIME>"}
   B16 {"v":"hold_cargo_parameters"}
@@ -147,364 +147,494 @@ row 17
   F17 {"v":"operator"}
   G17 {"v":""}
   H17 {"v":""}
-  I17 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":4002.0,\"description\":\"DIANA MARIA\",\"cargo_lot_id\":\"<UUID>\"}"}
+  I17 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":4082.0,\"description\":\"DIANA MARIA\",\"cargo_lot_id\":\"<UUID>\"}"}
 row 18
   A18 {"v":"<DB_TIME>"}
-  B18 {"v":"operations"}
+  B18 {"v":"cargo_lots"}
   C18 {"v":"<UUID>"}
   D18 {"v":"insert"}
   E18 {"v":"test-operator"}
   F18 {"v":"operator"}
   G18 {"v":""}
   H18 {"v":""}
-  I18 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"discharge\",\"event_date\":\"2026-05-01\",\"time_from\":null,\"time_to\":null,\"source_hold\":\"<UUID>\",\"target_hold\":null,\"crane_id\":null,\"tons\":1177.0,\"description\":null,\"cargo_lot_id\":null}"}
+  I18 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"source_vessel\":\"VELES\",\"cargo_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.226,\"planned_tons\":7073.0,\"loaded_tons\":7073.0,\"bl_no\":null,\"load_sequence\":1,\"loaded_at\":\"<DB_TIME>\"}"}
 row 19
   A19 {"v":"<DB_TIME>"}
-  B19 {"v":"discharge_allocations"}
+  B19 {"v":"cargo_layers"}
   C19 {"v":"<UUID>"}
   D19 {"v":"insert"}
   E19 {"v":"test-operator"}
   F19 {"v":"operator"}
   G19 {"v":""}
   H19 {"v":""}
-  I19 {"v":"{\"id\":\"<UUID>\",\"operation_id\":\"<UUID>\",\"cargo_layer_id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"discharged_tons\":1177.0}"}
+  I19 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"VELES\",\"loaded_tons\":7073.0,\"remaining_tons\":7073.0,\"load_sequence\":1,\"layer_status\":\"active\"}"}
 row 20
   A20 {"v":"<DB_TIME>"}
-  B20 {"v":"cargo_layers"}
+  B20 {"v":"hold_cargo_parameters"}
   C20 {"v":"<UUID>"}
-  D20 {"v":"update"}
+  D20 {"v":"insert"}
   E20 {"v":"test-operator"}
   F20 {"v":"operator"}
   G20 {"v":""}
-  H20 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4002.0,\"remaining_tons\":4002.0,\"load_sequence\":1,\"layer_status\":\"active\"}"}
-  I20 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4002.0,\"remaining_tons\":2825.0,\"load_sequence\":1,\"layer_status\":\"active\"}"}
+  H20 {"v":""}
+  I20 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"cargo_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.226,\"fill_percent\":0.98}"}
 row 21
   A21 {"v":"<DB_TIME>"}
-  B21 {"v":"cargo_lots"}
+  B21 {"v":"operations"}
   C21 {"v":"<UUID>"}
   D21 {"v":"insert"}
   E21 {"v":"test-operator"}
   F21 {"v":"operator"}
   G21 {"v":""}
   H21 {"v":""}
-  I21 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"source_vessel\":\"VELES\",\"cargo_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.226,\"planned_tons\":6365.0,\"loaded_tons\":6365.0,\"bl_no\":null,\"load_sequence\":1,\"loaded_at\":\"<DB_TIME>\"}"}
+  I21 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":7073.0,\"description\":\"VELES\",\"cargo_lot_id\":\"<UUID>\"}"}
 row 22
   A22 {"v":"<DB_TIME>"}
-  B22 {"v":"cargo_layers"}
+  B22 {"v":"cargo_lots"}
   C22 {"v":"<UUID>"}
   D22 {"v":"insert"}
   E22 {"v":"test-operator"}
   F22 {"v":"operator"}
   G22 {"v":""}
   H22 {"v":""}
-  I22 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"VELES\",\"loaded_tons\":6365.0,\"remaining_tons\":6365.0,\"load_sequence\":1,\"layer_status\":\"active\"}"}
+  I22 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"cargo_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.44,\"planned_tons\":4002.0,\"loaded_tons\":4002.0,\"bl_no\":null,\"load_sequence\":1,\"loaded_at\":\"<DB_TIME>\"}"}
 row 23
   A23 {"v":"<DB_TIME>"}
-  B23 {"v":"hold_cargo_parameters"}
+  B23 {"v":"cargo_layers"}
   C23 {"v":"<UUID>"}
   D23 {"v":"insert"}
   E23 {"v":"test-operator"}
   F23 {"v":"operator"}
   G23 {"v":""}
   H23 {"v":""}
-  I23 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"cargo_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.226,\"fill_percent\":0.98}"}
+  I23 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4002.0,\"remaining_tons\":4002.0,\"load_sequence\":1,\"layer_status\":\"active\"}"}
 row 24
   A24 {"v":"<DB_TIME>"}
-  B24 {"v":"operations"}
+  B24 {"v":"hold_cargo_parameters"}
   C24 {"v":"<UUID>"}
   D24 {"v":"insert"}
   E24 {"v":"test-operator"}
   F24 {"v":"operator"}
   G24 {"v":""}
   H24 {"v":""}
-  I24 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":6365.0,\"description\":\"VELES\",\"cargo_lot_id\":\"<UUID>\"}"}
+  I24 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"cargo_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.44,\"fill_percent\":0.98}"}
 row 25
   A25 {"v":"<DB_TIME>"}
-  B25 {"v":"cargo_lots"}
+  B25 {"v":"operations"}
   C25 {"v":"<UUID>"}
   D25 {"v":"insert"}
   E25 {"v":"test-operator"}
   F25 {"v":"operator"}
   G25 {"v":""}
   H25 {"v":""}
-  I25 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"cargo_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.44,\"planned_tons\":4162.955,\"loaded_tons\":4162.955,\"bl_no\":null,\"load_sequence\":1,\"loaded_at\":\"<DB_TIME>\"}"}
+  I25 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":4002.0,\"description\":\"DIANA MARIA\",\"cargo_lot_id\":\"<UUID>\"}"}
 row 26
   A26 {"v":"<DB_TIME>"}
-  B26 {"v":"cargo_layers"}
+  B26 {"v":"operations"}
   C26 {"v":"<UUID>"}
   D26 {"v":"insert"}
   E26 {"v":"test-operator"}
   F26 {"v":"operator"}
   G26 {"v":""}
   H26 {"v":""}
-  I26 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4162.955,\"remaining_tons\":4162.955,\"load_sequence\":1,\"layer_status\":\"active\"}"}
+  I26 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"discharge\",\"event_date\":\"2026-05-01\",\"time_from\":null,\"time_to\":null,\"source_hold\":\"<UUID>\",\"target_hold\":null,\"crane_id\":null,\"tons\":1177.0,\"description\":null,\"cargo_lot_id\":null}"}
 row 27
   A27 {"v":"<DB_TIME>"}
-  B27 {"v":"hold_cargo_parameters"}
+  B27 {"v":"discharge_allocations"}
   C27 {"v":"<UUID>"}
   D27 {"v":"insert"}
   E27 {"v":"test-operator"}
   F27 {"v":"operator"}
   G27 {"v":""}
   H27 {"v":""}
-  I27 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"cargo_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.44,\"fill_percent\":0.98}"}
+  I27 {"v":"{\"id\":\"<UUID>\",\"operation_id\":\"<UUID>\",\"cargo_layer_id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"discharged_tons\":1177.0}"}
 row 28
   A28 {"v":"<DB_TIME>"}
-  B28 {"v":"operations"}
+  B28 {"v":"cargo_layers"}
   C28 {"v":"<UUID>"}
-  D28 {"v":"insert"}
+  D28 {"v":"update"}
   E28 {"v":"test-operator"}
   F28 {"v":"operator"}
   G28 {"v":""}
-  H28 {"v":""}
-  I28 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":4162.955,\"description\":\"DIANA MARIA\",\"cargo_lot_id\":\"<UUID>\"}"}
+  H28 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4002.0,\"remaining_tons\":4002.0,\"load_sequence\":1,\"layer_status\":\"active\"}"}
+  I28 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4002.0,\"remaining_tons\":2825.0,\"load_sequence\":1,\"layer_status\":\"active\"}"}
 row 29
   A29 {"v":"<DB_TIME>"}
-  B29 {"v":"operations"}
+  B29 {"v":"cargo_lots"}
   C29 {"v":"<UUID>"}
   D29 {"v":"insert"}
   E29 {"v":"test-operator"}
   F29 {"v":"operator"}
   G29 {"v":""}
   H29 {"v":""}
-  I29 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"discharge\",\"event_date\":\"2026-05-01\",\"time_from\":null,\"time_to\":null,\"source_hold\":\"<UUID>\",\"target_hold\":null,\"crane_id\":null,\"tons\":824.0,\"description\":null,\"cargo_lot_id\":null}"}
+  I29 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"source_vessel\":\"VELES\",\"cargo_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.226,\"planned_tons\":6365.0,\"loaded_tons\":6365.0,\"bl_no\":null,\"load_sequence\":1,\"loaded_at\":\"<DB_TIME>\"}"}
 row 30
   A30 {"v":"<DB_TIME>"}
-  B30 {"v":"discharge_allocations"}
+  B30 {"v":"cargo_layers"}
   C30 {"v":"<UUID>"}
   D30 {"v":"insert"}
   E30 {"v":"test-operator"}
   F30 {"v":"operator"}
   G30 {"v":""}
   H30 {"v":""}
-  I30 {"v":"{\"id\":\"<UUID>\",\"operation_id\":\"<UUID>\",\"cargo_layer_id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"discharged_tons\":824.0}"}
+  I30 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"VELES\",\"loaded_tons\":6365.0,\"remaining_tons\":6365.0,\"load_sequence\":1,\"layer_status\":\"active\"}"}
 row 31
   A31 {"v":"<DB_TIME>"}
-  B31 {"v":"cargo_layers"}
+  B31 {"v":"hold_cargo_parameters"}
   C31 {"v":"<UUID>"}
-  D31 {"v":"update"}
+  D31 {"v":"insert"}
   E31 {"v":"test-operator"}
   F31 {"v":"operator"}
   G31 {"v":""}
-  H31 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4162.955,\"remaining_tons\":4162.955,\"load_sequence\":1,\"layer_status\":\"active\"}"}
-  I31 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4162.955,\"remaining_tons\":3338.955,\"load_sequence\":1,\"layer_status\":\"active\"}"}
+  H31 {"v":""}
+  I31 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"cargo_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.226,\"fill_percent\":0.98}"}
 row 32
   A32 {"v":"<DB_TIME>"}
-  B32 {"v":"voyages"}
+  B32 {"v":"operations"}
   C32 {"v":"<UUID>"}
-  D32 {"v":"update"}
+  D32 {"v":"insert"}
   E32 {"v":"test-operator"}
   F32 {"v":"operator"}
   G32 {"v":""}
-  H32 {"v":"{\"id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"voyage_no\":\"NS-07\",\"loading_port_id\":null,\"discharging_port_id\":null,\"status\":\"open\",\"arrived_at\":null,\"nor_at\":null,\"berthed_at\":null,\"operations_started_at\":null,\"operations_ended_at\":null,\"departed_at\":null}"}
-  I32 {"v":"{\"id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"voyage_no\":\"NS-07\",\"loading_port_id\":\"p-load\",\"discharging_port_id\":\"p-disch\",\"status\":\"open\",\"arrived_at\":null,\"nor_at\":null,\"berthed_at\":null,\"operations_started_at\":null,\"operations_ended_at\":null,\"departed_at\":null}"}
+  H32 {"v":""}
+  I32 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":6365.0,\"description\":\"VELES\",\"cargo_lot_id\":\"<UUID>\"}"}
 row 33
   A33 {"v":"<DB_TIME>"}
-  B33 {"v":"sof_time_sheets"}
+  B33 {"v":"cargo_lots"}
   C33 {"v":"<UUID>"}
   D33 {"v":"insert"}
   E33 {"v":"test-operator"}
   F33 {"v":"operator"}
   G33 {"v":""}
   H33 {"v":""}
-  I33 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"shipping_company\":\"BLACK SEA AGENCY\",\"cargo_description\":null,\"cargo_documents_on_board\":\"2026-05-02 10:00\",\"charter_party\":\"GENCON 1994 dd 2026-04-01\",\"bill_weight_tons\":2001.5,\"nor_accepted_note\":\"as per C/P\"}"}
+  I33 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"cargo_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.44,\"planned_tons\":4162.955,\"loaded_tons\":4162.955,\"bl_no\":null,\"load_sequence\":1,\"loaded_at\":\"<DB_TIME>\"}"}
 row 34
   A34 {"v":"<DB_TIME>"}
-  B34 {"v":"sof_events"}
+  B34 {"v":"cargo_layers"}
   C34 {"v":"<UUID>"}
   D34 {"v":"insert"}
   E34 {"v":"test-operator"}
   F34 {"v":"operator"}
   G34 {"v":""}
   H34 {"v":""}
-  I34 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"event_date\":\"2026-04-30\",\"time_from\":\"18:00\",\"time_to\":null,\"category\":\"arrival\",\"description\":null,\"daily_qty\":null,\"total_qty\":null}"}
+  I34 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4162.955,\"remaining_tons\":4162.955,\"load_sequence\":1,\"layer_status\":\"active\"}"}
 row 35
   A35 {"v":"<DB_TIME>"}
-  B35 {"v":"sof_events"}
+  B35 {"v":"hold_cargo_parameters"}
   C35 {"v":"<UUID>"}
   D35 {"v":"insert"}
   E35 {"v":"test-operator"}
   F35 {"v":"operator"}
   G35 {"v":""}
   H35 {"v":""}
-  I35 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"event_date\":\"2026-05-01\",\"time_from\":\"06:00\",\"time_to\":null,\"category\":\"nor_tendered\",\"description\":\"Notice of Readiness tendered\",\"daily_qty\":null,\"total_qty\":null}"}
+  I35 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"cargo_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.44,\"fill_percent\":0.98}"}
 row 36
   A36 {"v":"<DB_TIME>"}
-  B36 {"v":"sof_events"}
+  B36 {"v":"operations"}
   C36 {"v":"<UUID>"}
   D36 {"v":"insert"}
   E36 {"v":"test-operator"}
   F36 {"v":"operator"}
   G36 {"v":""}
   H36 {"v":""}
-  I36 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"event_date\":\"2026-05-01\",\"time_from\":\"08:00\",\"time_to\":null,\"category\":\"nor_accepted\",\"description\":null,\"daily_qty\":null,\"total_qty\":null}"}
+  I36 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":4162.955,\"description\":\"DIANA MARIA\",\"cargo_lot_id\":\"<UUID>\"}"}
 row 37
   A37 {"v":"<DB_TIME>"}
-  B37 {"v":"sof_events"}
+  B37 {"v":"operations"}
   C37 {"v":"<UUID>"}
   D37 {"v":"insert"}
   E37 {"v":"test-operator"}
   F37 {"v":"operator"}
   G37 {"v":""}
   H37 {"v":""}
-  I37 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"event_date\":\"2026-05-01\",\"time_from\":\"22:00\",\"time_to\":\"24:00\",\"category\":\"loading_commenced\",\"description\":\"Loading operations commenced\",\"daily_qty\":1177.0,\"total_qty\":1177.0}"}
+  I37 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"discharge\",\"event_date\":\"2026-05-01\",\"time_from\":null,\"time_to\":null,\"source_hold\":\"<UUID>\",\"target_hold\":null,\"crane_id\":null,\"tons\":824.0,\"description\":null,\"cargo_lot_id\":null}"}
 row 38
   A38 {"v":"<DB_TIME>"}
-  B38 {"v":"sof_events"}
+  B38 {"v":"discharge_allocations"}
   C38 {"v":"<UUID>"}
   D38 {"v":"insert"}
   E38 {"v":"test-operator"}
   F38 {"v":"operator"}
   G38 {"v":""}
   H38 {"v":""}
-  I38 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"event_date\":\"2026-05-02\",\"time_from\":\"00:00\",\"time_to\":\"04:00\",\"category\":\"loading_commenced\",\"description\":\"Loading operations commenced\",\"daily_qty\":824.0,\"total_qty\":2001.0}"}
+  I38 {"v":"{\"id\":\"<UUID>\",\"operation_id\":\"<UUID>\",\"cargo_layer_id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"discharged_tons\":824.0}"}
 row 39
   A39 {"v":"<DB_TIME>"}
-  B39 {"v":"sof_events"}
+  B39 {"v":"cargo_layers"}
   C39 {"v":"<UUID>"}
-  D39 {"v":"insert"}
+  D39 {"v":"update"}
   E39 {"v":"test-operator"}
   F39 {"v":"operator"}
   G39 {"v":""}
-  H39 {"v":""}
-  I39 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"event_date\":\"2026-05-02\",\"time_from\":\"04:00\",\"time_to\":\"06:00\",\"category\":\"weather\",\"description\":\"Hatches closed\",\"daily_qty\":null,\"total_qty\":null}"}
+  H39 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4162.955,\"remaining_tons\":4162.955,\"load_sequence\":1,\"layer_status\":\"active\"}"}
+  I39 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4162.955,\"remaining_tons\":3338.955,\"load_sequence\":1,\"layer_status\":\"active\"}"}
 row 40
   A40 {"v":"<DB_TIME>"}
-  B40 {"v":"sof_events"}
-  C40 {"v":"<UUID>"}
+  B40 {"v":"ports"}
+  C40 {"v":"p-load"}
   D40 {"v":"insert"}
   E40 {"v":"test-operator"}
   F40 {"v":"operator"}
   G40 {"v":""}
   H40 {"v":""}
-  I40 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"event_date\":\"2026-05-02\",\"time_from\":null,\"time_to\":null,\"category\":\"own_note_type\",\"description\":\"Draft survey\",\"daily_qty\":null,\"total_qty\":null}"}
+  I40 {"v":"{\"id\":\"p-load\",\"name\":\"KAVKAZ ROAD\",\"code\":null,\"time_zone\":null,\"active\":1}"}
 row 41
   A41 {"v":"<DB_TIME>"}
-  B41 {"v":"crane_shift_records"}
-  C41 {"v":"<UUID>"}
+  B41 {"v":"ports"}
+  C41 {"v":"p-disch"}
   D41 {"v":"insert"}
   E41 {"v":"test-operator"}
   F41 {"v":"operator"}
   G41 {"v":""}
   H41 {"v":""}
-  I41 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"shift_date\":\"2026-05-03\",\"crane_id\":\"<UUID>\",\"mode\":\"from_own\",\"scale_tons\":824.0,\"coefficient\":0.96,\"corrected_tons\":858.333333333333,\"operation_id\":null,\"note\":null}"}
+  I41 {"v":"{\"id\":\"p-disch\",\"name\":\"ALEXANDRIA\",\"code\":null,\"time_zone\":null,\"active\":1}"}
 row 42
   A42 {"v":"<DB_TIME>"}
-  B42 {"v":"crane_shift_records"}
+  B42 {"v":"voyages"}
   C42 {"v":"<UUID>"}
-  D42 {"v":"insert"}
+  D42 {"v":"update"}
   E42 {"v":"test-operator"}
   F42 {"v":"operator"}
   G42 {"v":""}
-  H42 {"v":""}
-  I42 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"shift_date\":\"2026-05-03\",\"crane_id\":\"<UUID>\",\"mode\":\"direct\",\"scale_tons\":2154.0,\"coefficient\":1.13,\"corrected_tons\":1906.19469026549,\"operation_id\":null,\"note\":null}"}
+  H42 {"v":"{\"id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"voyage_no\":\"NS-07\",\"loading_port_id\":null,\"discharging_port_id\":null,\"status\":\"open\",\"arrived_at\":null,\"nor_at\":null,\"berthed_at\":null,\"operations_started_at\":null,\"operations_ended_at\":null,\"departed_at\":null}"}
+  I42 {"v":"{\"id\":\"<UUID>\",\"vessel_id\":\"<UUID>\",\"voyage_no\":\"NS-07\",\"loading_port_id\":\"p-load\",\"discharging_port_id\":\"p-disch\",\"status\":\"open\",\"arrived_at\":null,\"nor_at\":null,\"berthed_at\":null,\"operations_started_at\":null,\"operations_ended_at\":null,\"departed_at\":null}"}
 row 43
   A43 {"v":"<DB_TIME>"}
-  B43 {"v":"operations"}
+  B43 {"v":"vessels"}
   C43 {"v":"<UUID>"}
-  D43 {"v":"insert"}
+  D43 {"v":"update"}
   E43 {"v":"test-operator"}
   F43 {"v":"operator"}
   G43 {"v":""}
-  H43 {"v":""}
-  I43 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"discharge\",\"event_date\":\"2026-05-04\",\"time_from\":\"06:00\",\"time_to\":\"08:30\",\"source_hold\":\"<UUID>\",\"target_hold\":null,\"crane_id\":\"<UUID>\",\"tons\":100.25,\"description\":null,\"cargo_lot_id\":null}"}
+  H43 {"v":"{\"id\":\"<UUID>\",\"name\":\"NORD STAR\",\"flag\":\"PANAMA\",\"owner\":null,\"imo\":null,\"default_fill_percent\":0.98,\"active\":1}"}
+  I43 {"v":"{\"id\":\"<UUID>\",\"name\":\"NORD STAR\",\"flag\":\"PANAMA\",\"owner\":\"NORD SHIPPING LTD\",\"imo\":null,\"default_fill_percent\":0.98,\"active\":1}"}
 row 44
   A44 {"v":"<DB_TIME>"}
-  B44 {"v":"discharge_allocations"}
+  B44 {"v":"sof_time_sheets"}
   C44 {"v":"<UUID>"}
   D44 {"v":"insert"}
   E44 {"v":"test-operator"}
   F44 {"v":"operator"}
   G44 {"v":""}
   H44 {"v":""}
-  I44 {"v":"{\"id\":\"<UUID>\",\"operation_id\":\"<UUID>\",\"cargo_layer_id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"discharged_tons\":100.25}"}
+  I44 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"shipping_company\":\"BLACK SEA AGENCY\",\"cargo_description\":null,\"cargo_documents_on_board\":\"2026-05-02 10:00\",\"charter_party\":\"GENCON 1994 dd 2026-04-01\",\"bill_weight_tons\":2001.5,\"nor_accepted_note\":\"as per C/P\"}"}
 row 45
   A45 {"v":"<DB_TIME>"}
-  B45 {"v":"cargo_layers"}
+  B45 {"v":"sof_events"}
   C45 {"v":"<UUID>"}
-  D45 {"v":"update"}
+  D45 {"v":"insert"}
   E45 {"v":"test-operator"}
   F45 {"v":"operator"}
   G45 {"v":""}
-  H45 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4082.0,\"remaining_tons\":4082.0,\"load_sequence\":1,\"layer_status\":\"active\"}"}
-  I45 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4082.0,\"remaining_tons\":3981.75,\"load_sequence\":1,\"layer_status\":\"active\"}"}
+  H45 {"v":""}
+  I45 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"event_date\":\"2026-04-30\",\"time_from\":\"18:00\",\"time_to\":null,\"category\":\"arrival\",\"description\":null,\"daily_qty\":null,\"total_qty\":null}"}
 row 46
   A46 {"v":"<DB_TIME>"}
-  B46 {"v":"crane_shift_records"}
+  B46 {"v":"sof_events"}
   C46 {"v":"<UUID>"}
   D46 {"v":"insert"}
   E46 {"v":"test-operator"}
   F46 {"v":"operator"}
   G46 {"v":""}
   H46 {"v":""}
-  I46 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"shift_date\":\"2026-05-04\",\"crane_id\":\"<UUID>\",\"mode\":\"direct\",\"scale_tons\":100.25,\"coefficient\":1.1,\"corrected_tons\":91.1363636363636,\"operation_id\":\"<UUID>\",\"note\":null}"}
+  I46 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"event_date\":\"2026-05-01\",\"time_from\":\"06:00\",\"time_to\":null,\"category\":\"nor_tendered\",\"description\":\"Notice of Readiness tendered\",\"daily_qty\":null,\"total_qty\":null}"}
 row 47
   A47 {"v":"<DB_TIME>"}
-  B47 {"v":"cargo_lots"}
+  B47 {"v":"sof_events"}
   C47 {"v":"<UUID>"}
   D47 {"v":"insert"}
   E47 {"v":"test-operator"}
   F47 {"v":"operator"}
   G47 {"v":""}
   H47 {"v":""}
-  I47 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"source_vessel\":\"VELES\",\"cargo_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.44,\"planned_tons\":50.0,\"loaded_tons\":50.0,\"bl_no\":\"BL-77\",\"load_sequence\":2,\"loaded_at\":\"<DB_TIME>\"}"}
+  I47 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"event_date\":\"2026-05-01\",\"time_from\":\"08:00\",\"time_to\":null,\"category\":\"nor_accepted\",\"description\":null,\"daily_qty\":null,\"total_qty\":null}"}
 row 48
   A48 {"v":"<DB_TIME>"}
-  B48 {"v":"cargo_layers"}
+  B48 {"v":"sof_events"}
   C48 {"v":"<UUID>"}
   D48 {"v":"insert"}
   E48 {"v":"test-operator"}
   F48 {"v":"operator"}
   G48 {"v":""}
   H48 {"v":""}
-  I48 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"VELES\",\"loaded_tons\":50.0,\"remaining_tons\":50.0,\"load_sequence\":2,\"layer_status\":\"active\"}"}
+  I48 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"event_date\":\"2026-05-01\",\"time_from\":\"22:00\",\"time_to\":\"24:00\",\"category\":\"loading_commenced\",\"description\":\"Loading operations commenced\",\"daily_qty\":1177.0,\"total_qty\":1177.0}"}
 row 49
   A49 {"v":"<DB_TIME>"}
-  B49 {"v":"operations"}
+  B49 {"v":"sof_events"}
   C49 {"v":"<UUID>"}
   D49 {"v":"insert"}
   E49 {"v":"test-operator"}
   F49 {"v":"operator"}
   G49 {"v":""}
   H49 {"v":""}
-  I49 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":50.0,\"description\":\"VELES\",\"cargo_lot_id\":\"<UUID>\"}"}
+  I49 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"event_date\":\"2026-05-02\",\"time_from\":\"00:00\",\"time_to\":\"04:00\",\"category\":\"loading_commenced\",\"description\":\"Loading operations commenced\",\"daily_qty\":824.0,\"total_qty\":2001.0}"}
 row 50
   A50 {"v":"<DB_TIME>"}
-  B50 {"v":"cargo_lots"}
+  B50 {"v":"sof_events"}
   C50 {"v":"<UUID>"}
   D50 {"v":"insert"}
   E50 {"v":"test-operator"}
   F50 {"v":"operator"}
   G50 {"v":""}
   H50 {"v":""}
-  I50 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"cargo_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"protein_percent\":12.5,\"sf\":1.226,\"planned_tons\":30.0,\"loaded_tons\":30.0,\"bl_no\":null,\"load_sequence\":2,\"loaded_at\":\"<DB_TIME>\"}"}
+  I50 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"event_date\":\"2026-05-02\",\"time_from\":\"04:00\",\"time_to\":\"06:00\",\"category\":\"weather\",\"description\":\"Hatches closed\",\"daily_qty\":null,\"total_qty\":null}"}
 row 51
   A51 {"v":"<DB_TIME>"}
-  B51 {"v":"cargo_layers"}
+  B51 {"v":"sof_events"}
   C51 {"v":"<UUID>"}
   D51 {"v":"insert"}
   E51 {"v":"test-operator"}
   F51 {"v":"operator"}
   G51 {"v":""}
   H51 {"v":""}
-  I51 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":30.0,\"remaining_tons\":30.0,\"load_sequence\":2,\"layer_status\":\"active\"}"}
+  I51 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"event_date\":\"2026-05-02\",\"time_from\":null,\"time_to\":null,\"category\":\"own_note_type\",\"description\":\"Draft survey\",\"daily_qty\":null,\"total_qty\":null}"}
 row 52
   A52 {"v":"<DB_TIME>"}
-  B52 {"v":"operations"}
+  B52 {"v":"cranes"}
   C52 {"v":"<UUID>"}
   D52 {"v":"insert"}
   E52 {"v":"test-operator"}
   F52 {"v":"operator"}
   G52 {"v":""}
   H52 {"v":""}
-  I52 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":30.0,\"description\":\"DIANA MARIA\",\"cargo_lot_id\":\"<UUID>\"}"}
+  I52 {"v":"{\"id\":\"<UUID>\",\"name\":\"CRANE # 1\",\"notes\":null,\"active\":1}"}
 row 53
   A53 {"v":"<DB_TIME>"}
-  B53 {"v":"crane_shift_records"}
+  B53 {"v":"cranes"}
   C53 {"v":"<UUID>"}
   D53 {"v":"insert"}
   E53 {"v":"test-operator"}
   F53 {"v":"operator"}
   G53 {"v":""}
   H53 {"v":""}
-  I53 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"shift_date\":\"2026-05-05\",\"crane_id\":\"<UUID>\",\"mode\":\"from_own\",\"scale_tons\":50.0,\"coefficient\":0.96,\"corrected_tons\":52.0833333333333,\"operation_id\":null,\"note\":\"top-up\"}"}
+  I53 {"v":"{\"id\":\"<UUID>\",\"name\":\"CRANE # 2\",\"notes\":null,\"active\":1}"}
+row 54
+  A54 {"v":"<DB_TIME>"}
+  B54 {"v":"crane_shift_records"}
+  C54 {"v":"<UUID>"}
+  D54 {"v":"insert"}
+  E54 {"v":"test-operator"}
+  F54 {"v":"operator"}
+  G54 {"v":""}
+  H54 {"v":""}
+  I54 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"shift_date\":\"2026-05-03\",\"crane_id\":\"<UUID>\",\"mode\":\"from_own\",\"scale_tons\":824.0,\"coefficient\":0.96,\"corrected_tons\":858.333333333333,\"operation_id\":null,\"note\":null}"}
+row 55
+  A55 {"v":"<DB_TIME>"}
+  B55 {"v":"crane_shift_records"}
+  C55 {"v":"<UUID>"}
+  D55 {"v":"insert"}
+  E55 {"v":"test-operator"}
+  F55 {"v":"operator"}
+  G55 {"v":""}
+  H55 {"v":""}
+  I55 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"shift_date\":\"2026-05-03\",\"crane_id\":\"<UUID>\",\"mode\":\"direct\",\"scale_tons\":2154.0,\"coefficient\":1.13,\"corrected_tons\":1906.19469026549,\"operation_id\":null,\"note\":null}"}
+row 56
+  A56 {"v":"<DB_TIME>"}
+  B56 {"v":"operations"}
+  C56 {"v":"<UUID>"}
+  D56 {"v":"insert"}
+  E56 {"v":"test-operator"}
+  F56 {"v":"operator"}
+  G56 {"v":""}
+  H56 {"v":""}
+  I56 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"discharge\",\"event_date\":\"2026-05-04\",\"time_from\":\"06:00\",\"time_to\":\"08:30\",\"source_hold\":\"<UUID>\",\"target_hold\":null,\"crane_id\":\"<UUID>\",\"tons\":100.25,\"description\":null,\"cargo_lot_id\":null}"}
+row 57
+  A57 {"v":"<DB_TIME>"}
+  B57 {"v":"discharge_allocations"}
+  C57 {"v":"<UUID>"}
+  D57 {"v":"insert"}
+  E57 {"v":"test-operator"}
+  F57 {"v":"operator"}
+  G57 {"v":""}
+  H57 {"v":""}
+  I57 {"v":"{\"id\":\"<UUID>\",\"operation_id\":\"<UUID>\",\"cargo_layer_id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"discharged_tons\":100.25}"}
+row 58
+  A58 {"v":"<DB_TIME>"}
+  B58 {"v":"cargo_layers"}
+  C58 {"v":"<UUID>"}
+  D58 {"v":"update"}
+  E58 {"v":"test-operator"}
+  F58 {"v":"operator"}
+  G58 {"v":""}
+  H58 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4082.0,\"remaining_tons\":4082.0,\"load_sequence\":1,\"layer_status\":\"active\"}"}
+  I58 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":4082.0,\"remaining_tons\":3981.75,\"load_sequence\":1,\"layer_status\":\"active\"}"}
+row 59
+  A59 {"v":"<DB_TIME>"}
+  B59 {"v":"crane_shift_records"}
+  C59 {"v":"<UUID>"}
+  D59 {"v":"insert"}
+  E59 {"v":"test-operator"}
+  F59 {"v":"operator"}
+  G59 {"v":""}
+  H59 {"v":""}
+  I59 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"shift_date\":\"2026-05-04\",\"crane_id\":\"<UUID>\",\"mode\":\"direct\",\"scale_tons\":100.25,\"coefficient\":1.1,\"corrected_tons\":91.1363636363636,\"operation_id\":\"<UUID>\",\"note\":null}"}
+row 60
+  A60 {"v":"<DB_TIME>"}
+  B60 {"v":"cargo_lots"}
+  C60 {"v":"<UUID>"}
+  D60 {"v":"insert"}
+  E60 {"v":"test-operator"}
+  F60 {"v":"operator"}
+  G60 {"v":""}
+  H60 {"v":""}
+  I60 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"source_vessel\":\"VELES\",\"cargo_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"protein_percent\":null,\"sf\":1.44,\"planned_tons\":50.0,\"loaded_tons\":50.0,\"bl_no\":\"BL-77\",\"load_sequence\":2,\"loaded_at\":\"<DB_TIME>\"}"}
+row 61
+  A61 {"v":"<DB_TIME>"}
+  B61 {"v":"cargo_layers"}
+  C61 {"v":"<UUID>"}
+  D61 {"v":"insert"}
+  E61 {"v":"test-operator"}
+  F61 {"v":"operator"}
+  G61 {"v":""}
+  H61 {"v":""}
+  I61 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"VELES\",\"loaded_tons\":50.0,\"remaining_tons\":50.0,\"load_sequence\":2,\"layer_status\":\"active\"}"}
+row 62
+  A62 {"v":"<DB_TIME>"}
+  B62 {"v":"operations"}
+  C62 {"v":"<UUID>"}
+  D62 {"v":"insert"}
+  E62 {"v":"test-operator"}
+  F62 {"v":"operator"}
+  G62 {"v":""}
+  H62 {"v":""}
+  I62 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":50.0,\"description\":\"VELES\",\"cargo_lot_id\":\"<UUID>\"}"}
+row 63
+  A63 {"v":"<DB_TIME>"}
+  B63 {"v":"cargo_lots"}
+  C63 {"v":"<UUID>"}
+  D63 {"v":"insert"}
+  E63 {"v":"test-operator"}
+  F63 {"v":"operator"}
+  G63 {"v":""}
+  H63 {"v":""}
+  I63 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"cargo_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"protein_percent\":12.5,\"sf\":1.226,\"planned_tons\":30.0,\"loaded_tons\":30.0,\"bl_no\":null,\"load_sequence\":2,\"loaded_at\":\"<DB_TIME>\"}"}
+row 64
+  A64 {"v":"<DB_TIME>"}
+  B64 {"v":"cargo_layers"}
+  C64 {"v":"<UUID>"}
+  D64 {"v":"insert"}
+  E64 {"v":"test-operator"}
+  F64 {"v":"operator"}
+  G64 {"v":""}
+  H64 {"v":""}
+  I64 {"v":"{\"id\":\"<UUID>\",\"cargo_lot_id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"hold_id\":\"<UUID>\",\"source_vessel\":\"DIANA MARIA\",\"loaded_tons\":30.0,\"remaining_tons\":30.0,\"load_sequence\":2,\"layer_status\":\"active\"}"}
+row 65
+  A65 {"v":"<DB_TIME>"}
+  B65 {"v":"operations"}
+  C65 {"v":"<UUID>"}
+  D65 {"v":"insert"}
+  E65 {"v":"test-operator"}
+  F65 {"v":"operator"}
+  G65 {"v":""}
+  H65 {"v":""}
+  I65 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":30.0,\"description\":\"DIANA MARIA\",\"cargo_lot_id\":\"<UUID>\"}"}
+row 66
+  A66 {"v":"<DB_TIME>"}
+  B66 {"v":"crane_shift_records"}
+  C66 {"v":"<UUID>"}
+  D66 {"v":"insert"}
+  E66 {"v":"test-operator"}
+  F66 {"v":"operator"}
+  G66 {"v":""}
+  H66 {"v":""}
+  I66 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"shift_date\":\"2026-05-05\",\"crane_id\":\"<UUID>\",\"mode\":\"from_own\",\"scale_tons\":50.0,\"coefficient\":0.96,\"corrected_tons\":52.0833333333333,\"operation_id\":null,\"note\":\"top-up\"}"}

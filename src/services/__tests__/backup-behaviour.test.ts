@@ -4,6 +4,7 @@ import { CargoLotService } from '../CargoLotService';
 import { RolePinService } from '../RolePinService';
 import { SessionService } from '../SessionService';
 import type { SqlValue } from '../db';
+import { AppError } from '../errors';
 import type { NodeDb } from '../db-node';
 import { SofEventTypeService } from '../SofEventTypeService';
 import { VoyageService } from '../VoyageService';
@@ -166,18 +167,19 @@ describe('a restore refuses a bad file before any write', () => {
     const e = await refuses((env) => {
       env.schema_version = 99;
     });
-    expect((e as Error).message).toBe('backup schema_version mismatch: expected one of 1, 2, 3, 4, 5, 6, 7, got 99');
+    expect(e).toBeInstanceOf(AppError);
+    expect(e).toMatchObject({ code: 'backup.schema_unsupported', params: { got: '99', expected: '1, 2, 3, 4, 5, 6, 7, 8' } });
   });
 
   it('given no tables object, or tables that are not an object, when restored, then it is refused', async () => {
     const missing = await refuses((env) => {
       delete (env as Partial<BackupEnvelope>).tables;
     });
-    expect((missing as Error).message).toBe('backup envelope is missing `tables` object');
+    expect(missing).toMatchObject({ code: 'backup.invalid', params: {} });
     const text = await refuses((env) => {
       (env as unknown as { tables: string }).tables = 'tables';
     });
-    expect((text as Error).message).toBe('backup envelope is missing `tables` object');
+    expect(text).toMatchObject({ code: 'backup.invalid', params: {} });
   });
 
   it('given a protein outside FR-19 in hold parameters or lots, when restored, then protein.invalid names the value', async () => {

@@ -15,9 +15,9 @@ import { readFileSync } from 'node:fs';
 
 /** Floor per module, in % — the measured score after the hunt of PROJ-0021/14, rounded down to 5. */
 export const FLOORS = [
-  { module: 'src/calc/', floor: 80 },
-  { module: 'src/services/', floor: 80 },
-  { module: 'src-tauri/src/', floor: 80 },
+  { module: 'src/calc/', floor: 90 },
+  { module: 'src/services/', floor: 95 },
+  { module: 'src-tauri/src/', floor: 95 },
 ];
 
 const DETECTED = new Set(['Killed', 'Timeout']);
