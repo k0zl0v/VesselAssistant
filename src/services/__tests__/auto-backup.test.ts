@@ -104,7 +104,7 @@ describe('AutoBackupService', () => {
   });
 
   it('the triggers are exactly the ones a service fires; only the timer rotates', () => {
-    expect([...AUTO_BACKUP_TRIGGERS]).toEqual(['close_voyage', 'import_excel', 'restore', 'timer']);
+    expect([...AUTO_BACKUP_TRIGGERS]).toEqual(['close_voyage', 'import_excel', 'import_project', 'restore', 'timer']);
     expect(AUTO_BACKUP_TRIGGERS.filter(isRotatedTrigger)).toEqual(['timer']);
   });
 

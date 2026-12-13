@@ -1,3 +1,4 @@
+import { AuditLogService } from './AuditLogService';
 import type { AutoBackupHook } from './AutoBackupService';
 import type { BatchStatement, Db, SqlValue } from './db';
 import { AppError } from './errors';
@@ -435,6 +436,76 @@ function assertProteinAllowed(envelope: BackupEnvelope): void {
   }
 }
 
+/** `kind` of a voyage project file (FR-15); a full backup has none. */
+export const VOYAGE_FILE_KIND = 'vessel-assistant/voyage';
+
+/** One voyage with everything it needs to open on another computer (FR-15, S-10). */
+export interface VoyageEnvelope extends BackupEnvelope {
+  kind: typeof VOYAGE_FILE_KIND;
+  voyage: { id: string; voyage_no: string; vessel_name: string };
+}
+
+/** Reference tables a voyage file carries and the import matches to rows the target already has. */
+const REFERENCE_TABLES = ['vessels', 'cargoes', 'ports', 'cranes', 'holds'] as const;
+type ReferenceTable = (typeof REFERENCE_TABLES)[number];
+
+/** Which reference table each foreign-key column of the voyage rows points into. */
+const REFERENCE_COLUMNS: Readonly<Record<string, ReferenceTable>> = {
+  vessel_id: 'vessels',
+  cargo_id: 'cargoes',
+  loading_port_id: 'ports',
+  discharging_port_id: 'ports',
+  crane_id: 'cranes',
+  hold_id: 'holds',
+  source_hold: 'holds',
+  target_hold: 'holds',
+  source_hold_id: 'holds',
+  target_hold_id: 'holds',
+};
+
+/** The rows of the voyage itself, in FK order; `where` selects them by the voyage id. */
+const VOYAGE_ROWS: readonly { table: string; where: string }[] = [
+  { table: 'voyages', where: 'id = ?' },
+  { table: 'hold_cargo_parameters', where: 'voyage_id = ?' },
+  { table: 'cargo_lots', where: 'voyage_id = ?' },
+  { table: 'cargo_layers', where: 'voyage_id = ?' },
+  { table: 'operations', where: 'voyage_id = ?' },
+  { table: 'discharge_allocations', where: 'operation_id IN (SELECT id FROM operations WHERE voyage_id = ?)' },
+  { table: 'shift_allocations', where: 'operation_id IN (SELECT id FROM operations WHERE voyage_id = ?)' },
+  { table: 'crane_shift_records', where: 'voyage_id = ?' },
+  { table: 'ogv_vessels', where: 'voyage_id = ?' },
+  { table: 'ogv_holds', where: 'ogv_id IN (SELECT id FROM ogv_vessels WHERE voyage_id = ?)' },
+  { table: 'ogv_receipts', where: 'ogv_id IN (SELECT id FROM ogv_vessels WHERE voyage_id = ?)' },
+  { table: 'ogv_sequence_steps', where: 'ogv_id IN (SELECT id FROM ogv_vessels WHERE voyage_id = ?)' },
+  { table: 'sof_time_sheets', where: 'voyage_id = ?' },
+  { table: 'sof_events', where: 'voyage_id = ?' },
+  { table: 'documents', where: 'voyage_id = ?' },
+];
+
+const columnsOf = (table: string): readonly string[] => TABLES.find((t) => t.name === table)!.columns;
+const quoted = (cols: readonly string[]) => cols.map((c) => `"${c}"`).join(', ');
+
+function parseVoyageEnvelope(json: string): VoyageEnvelope {
+  let envelope: VoyageEnvelope;
+  try {
+    envelope = JSON.parse(json) as VoyageEnvelope;
+  } catch {
+    throw new AppError('project.invalid');
+  }
+  const voyages = envelope?.tables?.voyages;
+  if (
+    envelope?.kind !== VOYAGE_FILE_KIND ||
+    !ACCEPTED_SCHEMA_VERSIONS.has(envelope.schema_version) ||
+    !Array.isArray(voyages) ||
+    voyages.length !== 1 ||
+    voyages[0]!.id !== envelope.voyage?.id ||
+    (envelope.tables.vessels ?? []).length !== 1
+  ) {
+    throw new AppError('project.invalid');
+  }
+  return envelope;
+}
+
 export class BackupService {
   constructor(
     private readonly db: Db,
@@ -528,6 +599,169 @@ export class BackupService {
     }
     for (const tr of auditTriggers) batch.push({ sql: tr.sql, params: [] });
     if (batch.length > 0) await this.db.executeBatch(batch);
+  }
+
+  /**
+   * FR-15: one voyage in one file — the voyage rows (lots, layers, operations and their allocations,
+   * crane sheet, OGV, SOF and its time sheet, documents), the reference rows they point to (vessel
+   * with its holds, cargoes, ports, cranes, the SOF event types its events use) and the voyage's audit
+   * trail (`AuditLogService.listForVoyage`). Crane measurements and working coefficients are shared
+   * reference data and stay out, as in the voyage audit export. Open to every role, like any export.
+   */
+  async exportVoyageToJson(voyage_id: string, exportedAt: Date = new Date()): Promise<string> {
+    const [voyage] = await this.db.select<{ id: string; voyage_no: string; vessel_id: string; loading_port_id: string | null; discharging_port_id: string | null }>(
+      `SELECT id, voyage_no, vessel_id, loading_port_id, discharging_port_id FROM voyages WHERE id = ?`,
+      [voyage_id],
+    );
+    if (!voyage) throw new AppError('voyage.not_found', { voyage_id });
+    const tables: Record<string, Row[]> = {};
+    for (const { table, where } of VOYAGE_ROWS) {
+      tables[table] = await this.db.select<Row>(`SELECT ${quoted(columnsOf(table))} FROM ${table} WHERE ${where} ORDER BY "id"`, [voyage_id]);
+    }
+    const ids = (table: string, column: string) =>
+      [...new Set((tables[table] ?? []).map((r) => r[column]).filter((v): v is string => typeof v === 'string'))];
+    const byIds = async (table: string, list: string[]) =>
+      list.length === 0
+        ? []
+        : await this.db.select<Row>(
+            `SELECT ${quoted(columnsOf(table))} FROM ${table} WHERE id IN (${list.map(() => '?').join(', ')}) ORDER BY "id"`,
+            list,
+          );
+    tables.vessels = await byIds('vessels', [voyage.vessel_id]);
+    tables.holds = await this.db.select<Row>(`SELECT ${quoted(columnsOf('holds'))} FROM holds WHERE vessel_id = ? ORDER BY "id"`, [voyage.vessel_id]);
+    tables.cargoes = await byIds('cargoes', [
+      ...new Set([...ids('hold_cargo_parameters', 'cargo_id'), ...ids('cargo_lots', 'cargo_id'), ...ids('ogv_receipts', 'cargo_id')]),
+    ]);
+    tables.ports = await byIds('ports', [voyage.loading_port_id, voyage.discharging_port_id].filter((p): p is string => p !== null));
+    tables.cranes = await byIds('cranes', [...new Set([...ids('operations', 'crane_id'), ...ids('crane_shift_records', 'crane_id')])]);
+    const keys = ids('sof_events', 'category');
+    tables.sof_event_types =
+      keys.length === 0
+        ? []
+        : await this.db.select<Row>(
+            `SELECT ${quoted(columnsOf('sof_event_types'))} FROM sof_event_types WHERE key IN (${keys.map(() => '?').join(', ')}) ORDER BY "id"`,
+            keys,
+          );
+    tables.audit_log = (await new AuditLogService(this.db).listForVoyage(voyage_id)) as unknown as Row[];
+
+    const [vessel] = tables.vessels;
+    const envelope: VoyageEnvelope = {
+      kind: VOYAGE_FILE_KIND,
+      schema_version: SCHEMA_VERSION,
+      exported_at: exportedAt.toISOString(),
+      voyage: { id: voyage.id, voyage_no: voyage.voyage_no, vessel_name: String(vessel?.name ?? '') },
+      tables,
+    };
+    return JSON.stringify(envelope, null, 2);
+  }
+
+  /**
+   * FR-15: adds the voyage of a project file to this database, all or nothing, and leaves every
+   * other row as it was. Refused whole, before the auto-copy and before any write: a file that is
+   * not a voyage file (`project.invalid`), a protein outside FR-19 (`protein.invalid`), a voyage whose
+   * vessel and number this database already has (`project.voyage_exists`, owner decision: reject,
+   * never merge or overwrite), a hold this database knows with another volume (`project.hold_conflict`).
+   *
+   * Reference rows are matched to the target's own: the same id, else the same name (a hold by its
+   * vessel and number); only what is missing is inserted, and audited as the target's operator. The
+   * voyage rows keep their ids, their reference columns point to the matched rows. They and the
+   * voyage's audit trail go in with the audit triggers dropped and recreated in the same batch, as in
+   * a restore (ADR-0006), so the trail of PC A follows field for field after the target's own rows.
+   */
+  async importVoyageFromJson(json: string): Promise<{ voyage_id: string }> {
+    const envelope = parseVoyageEnvelope(json);
+    assertProteinAllowed(envelope);
+    await assertCanWrite(this.db);
+    const t = envelope.tables;
+    const voyage = t.voyages![0]!;
+    const fileVessel = t.vessels![0]!;
+
+    const batch: BatchStatement[] = [];
+    const map: Record<ReferenceTable, Map<string, string>> = {
+      vessels: new Map(), cargoes: new Map(), ports: new Map(), cranes: new Map(), holds: new Map(),
+    };
+    const queue = (table: string, row: Row) => {
+      const cols = columnsOf(table);
+      batch.push({
+        sql: `INSERT INTO ${table} (${quoted(cols)}) VALUES (${cols.map(() => '?').join(', ')})`,
+        params: cols.map((c) => (row[c] === undefined ? null : (row[c] as SqlValue))),
+      });
+    };
+    const local = async (table: string, id: string, byName: string | null, name: SqlValue | undefined) => {
+      const [same] = await this.db.select<{ id: string }>(`SELECT id FROM ${table} WHERE id = ?`, [id]);
+      if (same) return same.id;
+      if (byName === null || typeof name !== 'string') return null;
+      const [named] = await this.db.select<{ id: string }>(`SELECT id FROM ${table} WHERE ${byName} LIMIT 1`, [name]);
+      return named?.id ?? null;
+    };
+
+    // The vessel first: it decides whether the voyage is already here.
+    const vesselId = (await local('vessels', String(fileVessel.id), 'LOWER(name) = LOWER(?)', fileVessel.name)) ?? String(fileVessel.id);
+    map.vessels.set(String(fileVessel.id), vesselId);
+    const [existing] = await this.db.select<{ voyage_no: string; vessel: string }>(
+      `SELECT v.voyage_no, s.name AS vessel FROM voyages v JOIN vessels s ON s.id = v.vessel_id
+        WHERE v.id = ? OR (v.vessel_id = ? AND v.voyage_no = ?) LIMIT 1`,
+      [String(voyage.id), vesselId, String(voyage.voyage_no)],
+    );
+    if (existing) throw new AppError('project.voyage_exists', { vessel: existing.vessel, voyage_no: existing.voyage_no });
+    if (vesselId === String(fileVessel.id)) {
+      const [taken] = await this.db.select<{ id: string }>(`SELECT id FROM vessels WHERE id = ?`, [vesselId]);
+      if (!taken) queue('vessels', fileVessel);
+    }
+
+    for (const hold of t.holds ?? []) {
+      const [mine] = await this.db.select<{ id: string; volume_m3: number }>(
+        `SELECT id, volume_m3 FROM holds WHERE id = ? OR (vessel_id = ? AND hold_no = ?) ORDER BY id = ? DESC LIMIT 1`,
+        [String(hold.id), vesselId, Number(hold.hold_no), String(hold.id)],
+      );
+      if (mine && mine.volume_m3 !== hold.volume_m3) {
+        const [v] = await this.db.select<{ name: string }>(`SELECT name FROM vessels WHERE id = ?`, [vesselId]);
+        throw new AppError('project.hold_conflict', {
+          vessel: v?.name ?? String(fileVessel.name), hold_no: Number(hold.hold_no), local_m3: mine.volume_m3, file_m3: Number(hold.volume_m3),
+        });
+      }
+      map.holds.set(String(hold.id), mine?.id ?? String(hold.id));
+      if (!mine) queue('holds', { ...hold, vessel_id: vesselId });
+    }
+    for (const table of ['cargoes', 'ports', 'cranes'] as const) {
+      for (const row of t[table] ?? []) {
+        const id = await local(table, String(row.id), 'LOWER(name) = LOWER(?)', row.name);
+        map[table].set(String(row.id), id ?? String(row.id));
+        if (!id) queue(table, row);
+      }
+    }
+    for (const type of t.sof_event_types ?? []) {
+      const [known] = await this.db.select<{ id: string }>(`SELECT id FROM sof_event_types WHERE key = ? OR id = ?`, [String(type.key), String(type.id)]);
+      if (!known) queue('sof_event_types', type);
+    }
+
+    await this.autoBackup.snapshot('import_project');
+
+    const auditTriggers = await this.db.select<{ name: string; sql: string }>(
+      `SELECT name, sql FROM sqlite_master
+        WHERE type = 'trigger' AND tbl_name <> 'audit_log' AND name LIKE 'audit\\_%' ESCAPE '\\'
+        ORDER BY name`,
+    );
+    for (const tr of auditTriggers) batch.push({ sql: `DROP TRIGGER "${tr.name}"`, params: [] });
+    const remap = (row: Row): Row => {
+      const out: Row = { ...row };
+      for (const [col, table] of Object.entries(REFERENCE_COLUMNS)) {
+        const v = out[col];
+        if (typeof v === 'string') out[col] = map[table].get(v) ?? v;
+      }
+      return out;
+    };
+    for (const { table } of VOYAGE_ROWS) for (const row of t[table] ?? []) queue(table, remap(row));
+    const auditCols = columnsOf('audit_log').filter((c) => c !== 'id');
+    for (const row of [...(t.audit_log ?? [])].sort((x, y) => Number(x.id) - Number(y.id))) {
+      batch.push({
+        sql: `INSERT INTO audit_log (${quoted(auditCols)}) VALUES (${auditCols.map(() => '?').join(', ')})`,
+        params: auditCols.map((c) => (row[c] === undefined ? null : (row[c] as SqlValue))),
+      });
+    }
+    for (const tr of auditTriggers) batch.push({ sql: tr.sql, params: [] });
+    await this.db.executeBatch(batch);
+    return { voyage_id: String(voyage.id) };
   }
 
   /** True when the log has no row and no audited table has a row whose wipe would write one. */

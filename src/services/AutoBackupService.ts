@@ -4,8 +4,11 @@ import { dumpAllTables } from './BackupService';
 import type { Db } from './db';
 import { AppError } from './errors';
 
-/** Every reason a snapshot is taken; each one has a caller (VoyageService.close, ImportService, BackupService, the timer). */
-export const AUTO_BACKUP_TRIGGERS = ['close_voyage', 'import_excel', 'restore', 'timer'] as const;
+/**
+ * Every reason a snapshot is taken; each one has a caller (VoyageService.close, ImportService,
+ * BackupService.importVoyageFromJson and importFromJson, the timer).
+ */
+export const AUTO_BACKUP_TRIGGERS = ['close_voyage', 'import_excel', 'import_project', 'restore', 'timer'] as const;
 export type AutoBackupTrigger = (typeof AUTO_BACKUP_TRIGGERS)[number];
 
 /**

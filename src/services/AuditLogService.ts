@@ -93,7 +93,7 @@ export class AuditLogService {
            OR (entity_type IN ('cargo_lots', 'cargo_layers', 'operations', 'sof_events', 'hold_cargo_parameters',
                                'crane_shift_records', 'ogv_vessels', 'sof_time_sheets', 'documents')
                AND ? IN (json_extract(old_value, '$.voyage_id'), json_extract(new_value, '$.voyage_id')))
-           OR (entity_type = 'discharge_allocations'
+           OR (entity_type IN ('discharge_allocations', 'shift_allocations')
                AND (json_extract(old_value, '$.operation_id') IN (SELECT id FROM voyage_ops)
                     OR json_extract(new_value, '$.operation_id') IN (SELECT id FROM voyage_ops)))
            OR (entity_type IN ('ogv_holds', 'ogv_receipts', 'ogv_sequence_steps')
