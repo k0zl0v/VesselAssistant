@@ -709,7 +709,7 @@ export class BackupService {
       if (!taken) queue('vessels', fileVessel);
     }
 
-    for (const hold of t.holds ?? []) {
+    for (const hold of [...(t.holds ?? [])].sort((x, y) => Number(x.hold_no) - Number(y.hold_no))) {
       const [mine] = await this.db.select<{ id: string; volume_m3: number }>(
         `SELECT id, volume_m3 FROM holds WHERE id = ? OR (vessel_id = ? AND hold_no = ?) ORDER BY id = ? DESC LIMIT 1`,
         [String(hold.id), vesselId, Number(hold.hold_no), String(hold.id)],

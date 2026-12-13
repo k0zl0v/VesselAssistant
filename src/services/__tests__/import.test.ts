@@ -188,7 +188,10 @@ describe('ImportService — Appendix C load plan xlsx', () => {
   });
 
   describe('protein in the import (FR-19, S-12)', () => {
-    /** The committed fixture with protein written into column N of the given holds' top-table rows. */
+    /**
+     * The committed fixture with a protein written into the «Груз / Протеин» cell (T) of the given
+     * holds' top-table rows, as `WHEAT / 14.0`. Column N is the SF in ft³/t and holds no protein.
+     */
     async function fixtureWithProtein(proteinByHold: Record<number, number>): Promise<{ bytes: Uint8Array; cellByHold: Record<number, string> }> {
       const wb = new ExcelJS.Workbook();
       const src = readFixture();
@@ -198,8 +201,8 @@ describe('ImportService — Appendix C load plan xlsx', () => {
       for (let row = 4; row <= 8; row++) {
         const holdNo = ws.getCell(`P${row}`).value as number;
         if (proteinByHold[holdNo] === undefined) continue;
-        ws.getCell(`N${row}`).value = proteinByHold[holdNo]!;
-        cellByHold[holdNo] = `N${row}`;
+        ws.getCell(`T${row}`).value = `${String(ws.getCell(`T${row}`).value)} / ${proteinByHold[holdNo]!.toFixed(1)}`;
+        cellByHold[holdNo] = `T${row}`;
       }
       return { bytes: new Uint8Array((await wb.xlsx.writeBuffer()) as ArrayBuffer), cellByHold };
     }
@@ -247,7 +250,7 @@ describe('ImportService — Appendix C load plan xlsx', () => {
       expect(result.rejected).toHaveLength(1);
       const [row] = result.rejected;
       expect([row!.sheet, row!.cell, row!.hold_no]).toEqual([parsed.sheet_name, cellByHold[2], 2]);
-      expect(cellByHold[2]).toBe('N5');
+      expect(cellByHold[2]).toBe('T5');
       expect(isAppError(row!.error) && [row!.error.code, row!.error.params]).toEqual(['protein.invalid', { value: 14 }]);
 
       const lots = await lotsByHold(db, result.voyage_id);
@@ -320,12 +323,13 @@ describe('ImportService — lots by source vessel, one atomic write (P1-6)', () 
   let db: NodeDb;
   afterEach(() => db.close());
 
-  /** The committed fixture after `edit` on its load-plan sheet. */
-  async function fixtureEdited(edit: (ws: ExcelJS.Worksheet) => void): Promise<Uint8Array> {
+  /** The committed fixture after `edit` on its load-plan sheet (and `editOgv` on its OGV sheet). */
+  async function fixtureEdited(edit: (ws: ExcelJS.Worksheet) => void, editOgv?: (ws: ExcelJS.Worksheet) => void): Promise<Uint8Array> {
     const wb = new ExcelJS.Workbook();
     const src = readFixture();
     await wb.xlsx.load(src.buffer.slice(src.byteOffset, src.byteOffset + src.byteLength) as ArrayBuffer);
     edit(wb.getWorksheet(KAVKAZ_IV_VESSEL_NAME)!);
+    editOgv?.(wb.getWorksheet('OGV')!);
     return new Uint8Array((await wb.xlsx.writeBuffer()) as ArrayBuffer);
   }
 
@@ -384,8 +388,9 @@ describe('ImportService — lots by source vessel, one atomic write (P1-6)', () 
     const result = await importer.applyImport(parsed);
 
     expect(result.rejected).toEqual([]);
-    expect(result.warnings).toHaveLength(1);
-    const [w] = result.warnings;
+    const notProtein = result.warnings.filter((x) => isAppError(x.error) && x.error.code !== 'import.protein_missing');
+    expect(notProtein).toHaveLength(1);
+    const [w] = notProtein;
     expect([w!.sheet, w!.cell, w!.hold_no]).toEqual([KAVKAZ_IV_VESSEL_NAME, 'K25', 1]);
     expect(isAppError(w!.error) && [w!.error.code, w!.error.params]).toEqual(['import.overloaded', { hold_no: 1, overshoot_tons: 679.222 }]);
     expect(await count('cargo_lots')).toBe(10);
@@ -396,7 +401,8 @@ describe('ImportService — lots by source vessel, one atomic write (P1-6)', () 
   it('a hold that discharged more than it loaded is rejected whole; the rest imports', async () => {
     db = await openTestDb();
     const importer = new ImportService(db, NOOP_AUTO_BACKUP);
-    const parsed = await importer.parseLoadPlan(await fixtureEdited((ws) => { ws.getCell('G26').value = 4500; }));
+    // The OGV sheet says the same 4500 t, so the hold fails on the LIFO write-off, not on the sum check.
+    const parsed = await importer.parseLoadPlan(await fixtureEdited((ws) => { ws.getCell('G26').value = 4500; }, (ogv) => { ogv.getCell('P32').value = 4500; }));
 
     const result = await importer.applyImport(parsed);
 
@@ -432,7 +438,9 @@ describe('ImportService — lots by source vessel, one atomic write (P1-6)', () 
     const result = await importer.applyImport(parsed);
 
     expect(result.rejected).toEqual([]);
-    expect(result.warnings.map((w) => [w.cell, w.hold_no, isAppError(w.error) && w.error.code])).toEqual([['K25', 1, 'import.source_unknown']]);
+    expect(
+      result.warnings.filter((w) => isAppError(w.error) && w.error.code !== 'import.protein_missing').map((w) => [w.cell, w.hold_no, isAppError(w.error) && w.error.code]),
+    ).toEqual([['K25', 1, 'import.source_unknown']]);
     const hold1 = await db.select(
       `SELECT l.source_vessel, l.loaded_tons FROM cargo_lots l JOIN holds h ON h.id = l.hold_id WHERE h.hold_no = 1`,
     );

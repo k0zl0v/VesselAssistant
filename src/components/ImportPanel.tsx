@@ -7,6 +7,7 @@ import { getDb } from '../db';
 import { useT } from '../i18n';
 import { describeError } from '../i18n/errors';
 import type { ImportRowError, ParsedHold, ParsedLoadPlan } from '../services/ImportService';
+import type { StringKey } from '../i18n';
 import { PROTEIN_ALLOWED } from '../services/types';
 import { useNavigation } from '../shell/navigation';
 import { useVoyage } from '../shell/VoyageContext';
@@ -34,6 +35,10 @@ interface Applied {
 const willBeRejected = (h: ParsedHold): boolean =>
   h.protein_percent !== null && !PROTEIN_ALLOWED.includes(h.protein_percent);
 
+/** Rows of the SOF, OGV and CRANE CORR. sheets the readers could not use; they are listed after Apply. */
+const unreadable = (p: ParsedLoadPlan): number =>
+  (p.sof?.rejected.length ?? 0) + (p.ogv?.rejected.length ?? 0) + (p.crane?.rejected.length ?? 0);
+
 const technical = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 /** ImportService drags ExcelJS in; loaded on demand so it stays off the cold path. */
@@ -44,6 +49,19 @@ async function importer() {
     getAutoBackup(),
   ]);
   return new ImportService(db, auto);
+}
+
+/** A row of the log: with its hold when it belongs to one, else sheet and cell only. */
+function rowText(
+  t: ReturnType<typeof useT>,
+  withHold: StringKey,
+  withoutHold: StringKey,
+  r: ImportRowError,
+): string {
+  const reason = describeError(r.error);
+  return r.hold_no === null
+    ? t(withoutHold, { sheet: r.sheet, cell: r.cell, reason })
+    : t(withHold, { sheet: r.sheet, cell: r.cell, hold_no: r.hold_no, reason });
 }
 
 function Tons({ value }: { value: number }) {
@@ -164,27 +182,13 @@ export function ImportPanel() {
             {applied.rejected.map((r) => (
               <div className="banner banner-warning tools-banner" key={`${r.sheet}-${r.cell}-${r.hold_no}`} data-testid="import-rejected">
                 <Icon name="warning" size={14} />
-                <span>
-                  {t('import.rejected_row', {
-                    sheet: r.sheet,
-                    cell: r.cell,
-                    hold_no: r.hold_no,
-                    reason: describeError(r.error),
-                  })}
-                </span>
+                <span>{rowText(t, 'import.rejected_row', 'import.rejected_cell', r)}</span>
               </div>
             ))}
             {applied.warnings.map((w) => (
               <div className="banner banner-warning tools-banner" key={`w-${w.sheet}-${w.cell}-${w.hold_no}-${w.error.code}`} data-testid="import-warning">
                 <Icon name="warning" size={14} />
-                <span>
-                  {t('import.warning_row', {
-                    sheet: w.sheet,
-                    cell: w.cell,
-                    hold_no: w.hold_no,
-                    reason: describeError(w.error),
-                  })}
-                </span>
+                <span>{rowText(t, 'import.warning_row', 'import.warning_cell', w)}</span>
               </div>
             ))}
           </div>
@@ -233,7 +237,22 @@ export function ImportPanel() {
                 <dt>{t('tools.import.sheet')}</dt>
                 <dd className="mono">{parsed.sheet_name}</dd>
               </div>
+              <div>
+                <dt>{t('import.preview.sheets')}</dt>
+                <dd className="mono" data-testid="import-sheet-rows">
+                  {parsed.sheets
+                    .filter((s) => s.kind !== 'other')
+                    .map((s) => t('import.preview.sheet_rows', { sheet: s.name, rows: s.rows }))
+                    .join(' · ')}
+                </dd>
+              </div>
             </dl>
+            {unreadable(parsed) > 0 && (
+              <div className="banner banner-warning tools-banner" data-testid="import-unreadable">
+                <Icon name="warning" size={14} />
+                <span>{t('import.preview.parse_errors', { count: unreadable(parsed) })}</span>
+              </div>
+            )}
 
             {parsed.holds.length === 0 ? (
               <div className="banner banner-warning tools-banner">

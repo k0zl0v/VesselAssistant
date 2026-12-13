@@ -196,9 +196,22 @@ describe('ImportPanel', () => {
     loading_port: 'NOVO',
     discharging_port: null,
     holds: [
-      { hold_no: 1, volume_m3: 10340.5, sf: 1.44, cargo_name: 'SFM', loaded_tons: 4082, discharged_tons: 0, protein_percent: null, protein_cell: 'N4', lots: [] },
-      { hold_no: 2, volume_m3: 11187.3, sf: 1.226, cargo_name: 'WHEAT', loaded_tons: 7073, discharged_tons: 0, protein_percent: 12.0, protein_cell: 'N5', lots: [] },
+      { hold_no: 1, volume_m3: 10340.5, sf: 1.44, cargo_name: 'SFM', loaded_tons: 4082, discharged_tons: 0, protein_percent: null, protein_cell: 'T4', lots: [] },
+      { hold_no: 2, volume_m3: 11187.3, sf: 1.226, cargo_name: 'WHEAT', loaded_tons: 7073, discharged_tons: 0, protein_percent: 12.0, protein_cell: 'T5', lots: [] },
     ],
+    sheets: [
+      { name: 'SOF', kind: 'sof', rows: 31 },
+      { name: 'PLAN', kind: 'load_plan', rows: 38 },
+      { name: 'NOTES', kind: 'other', rows: 2 },
+    ],
+    sof: {
+      sheet_name: 'SOF',
+      events: [],
+      time_sheet: { shipping_company: null, cargo_description: null, charter_party: null },
+      rejected: [{ sheet: 'SOF', cell: 'D24', hold_no: null, error: new AppError('import.sof_row_invalid', { value: '25:99' }) }],
+    },
+    ogv: null,
+    crane: null,
   };
 
   it('previews the holds, warns about the row FR-19 rejects, applies and points the shell at the new voyage', async () => {
@@ -207,8 +220,12 @@ describe('ImportPanel', () => {
     h.parse.mockResolvedValue(parsed);
     h.apply.mockResolvedValue({
       voyage_id: 'v-1',
-      rejected: [{ sheet: 'PLAN', cell: 'N5', hold_no: 2, error: new AppError('protein.invalid', { value: 12 }) }],
+      rejected: [
+        { sheet: 'PLAN', cell: 'T5', hold_no: 2, error: new AppError('protein.invalid', { value: 12 }) },
+        { sheet: 'SOF', cell: 'D24', hold_no: null, error: new AppError('import.sof_row_invalid', { value: '25:99' }) },
+      ],
       warnings: [{ sheet: 'PLAN', cell: 'K25', hold_no: 1, error: new AppError('import.source_unknown', { hold_no: 1 }) }],
+      counts: { lots: 1, discharges: 0, sof_events: 0, ogv_receipts: 0, crane_measurements: 0, crane_shifts: 0 },
     });
     const user = userEvent.setup();
     render(<ImportPanel />);
@@ -217,20 +234,32 @@ describe('ImportPanel', () => {
     expect(await screen.findByTestId('import-preview')).toBeInTheDocument();
     expect(screen.getByTestId('import-hold-1').textContent).toContain(`4${THIN_NBSP}082.000`);
     expect(screen.getByTestId('import-hold-2')).toHaveClass('tools-row-rejected');
-    expect(screen.getByTestId('import-will-reject')).toHaveTextContent('N5');
+    expect(screen.getByTestId('import-will-reject')).toHaveTextContent('T5');
+    // S-12: the preview counts the rows of each sheet it reads and the rows it cannot use.
+    expect(screen.getByTestId('import-sheet-rows')).toHaveTextContent('SOF: 31 · PLAN: 38');
+    expect(screen.getByTestId('import-sheet-rows')).not.toHaveTextContent('NOTES');
+    expect(screen.getByTestId('import-unreadable')).toHaveTextContent(ru['import.preview.parse_errors'].replace('{count}', '1'));
     expect(screen.getByText('plan.xlsx')).toBeInTheDocument();
 
     await user.click(screen.getByTestId('import-apply'));
     await waitFor(() => expect(h.reload).toHaveBeenCalledWith('v-1'));
     expect(await screen.findByTestId('import-applied')).toHaveTextContent('IMP-1');
-    expect(screen.getByTestId('import-rejected')).toHaveTextContent('12');
+    const [holdRow, sofRow] = screen.getAllByTestId('import-rejected');
+    expect(holdRow).toHaveTextContent('12');
     // S-12: the import log names the sheet, the cell and the reason.
-    expect(screen.getByTestId('import-rejected')).toHaveTextContent(
+    expect(holdRow).toHaveTextContent(
       ru['import.rejected_row']
         .replace('{sheet}', 'PLAN')
-        .replace('{cell}', 'N5')
+        .replace('{cell}', 'T5')
         .replace('{hold_no}', '2')
         .replace('{reason}', ru['error.protein.invalid'].replace('{value}', '12')),
+    );
+    // A SOF row belongs to no hold: sheet and cell only.
+    expect(sofRow).toHaveTextContent(
+      ru['import.rejected_cell']
+        .replace('{sheet}', 'SOF')
+        .replace('{cell}', 'D24')
+        .replace('{reason}', ru['error.import.sof_row_invalid'].replace('{value}', '25:99')),
     );
     // P1-6: a hold imported without lot rows says so instead of passing silently.
     expect(screen.getByTestId('import-warning')).toHaveTextContent(

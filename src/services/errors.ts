@@ -72,7 +72,9 @@ export type AppErrorCode =
   | 'import.sof_row_invalid'
   | 'import.ogv_row_invalid'
   | 'import.crane_row_invalid'
-  | 'import.discharge_mismatch';
+  | 'import.discharge_mismatch'
+  | 'import.crane_date_missing'
+  | 'import.ogv_unnamed';
 
 /** Service-layer error with a stable code; the UI renders it via i18n, never via `message`. */
 export class AppError extends Error {
