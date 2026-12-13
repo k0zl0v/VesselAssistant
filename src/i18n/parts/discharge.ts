@@ -186,7 +186,7 @@ export const en = {
   'ogv.empty.text': 'A discharge writes cargo off a hold by LIFO — the top layer first.',
   'ogv.error.title': 'OGV operations could not be read',
   'ogv.note':
-    'A lower layer cannot be picked manually. A correction is a separate operation with a reason and an audit log entry.',
+    'A lower layer cannot be picked manually. A wrong discharge is reversed with a reason on the Cargo layers screen; the audit log keeps the old values.',
 } as const;
 
 export const ru: { [K in keyof typeof en]: string } = {
@@ -376,5 +376,5 @@ export const ru: { [K in keyof typeof en]: string } = {
   'ogv.empty.text': 'Выгрузка списывает груз из трюма по LIFO — начиная с верхнего слоя.',
   'ogv.error.title': 'Не удалось прочитать операции OGV',
   'ogv.note':
-    'Выбрать нижний слой вручную нельзя. Корректировка — отдельной операцией с причиной и записью в журнал аудита.',
+    'Выбрать нижний слой вручную нельзя. Ошибочную выгрузку сторнируют с причиной на экране «Слои груза»; журнал аудита хранит прежние значения.',
 };

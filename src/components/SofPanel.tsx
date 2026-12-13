@@ -17,6 +17,8 @@ interface Props {
   voyageOpen: boolean;
   onEdit: (event: SofEvent) => void;
   onDelete: (id: string) => Promise<void>;
+  /** False on a closed voyage corrected with a reason (S-14): rows are edited, never deleted. */
+  allowDelete?: boolean;
   /** Discharged tons per date (`dailyDischargeTotals`); printed on the day separator rows. */
   discharge?: readonly DailyDischarge[];
 }
@@ -48,7 +50,7 @@ function groupByDay(events: SofEvent[], discharge: readonly DailyDischarge[]): D
 }
 
 /** Events table with an inline delete confirmation under the row (no window.confirm). */
-export function SofPanel({ events, overlapping, voyageOpen, onEdit, onDelete, discharge = [] }: Props) {
+export function SofPanel({ events, overlapping, voyageOpen, onEdit, onDelete, allowDelete = true, discharge = [] }: Props) {
   const t = useT();
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -147,19 +149,21 @@ export function SofPanel({ events, overlapping, voyageOpen, onEdit, onDelete, di
                             >
                               {t('sof.row.edit')}
                             </button>
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-quiet btn-icon"
-                              onClick={() => {
-                                setError(null);
-                                setConfirmId(e.id);
-                              }}
-                              disabled={confirming}
-                              aria-label={t('sof.delete_aria')}
-                              data-testid="sof-row-delete"
-                            >
-                              <Icon name="close" size={14} />
-                            </button>
+                            {allowDelete && (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-quiet btn-icon"
+                                onClick={() => {
+                                  setError(null);
+                                  setConfirmId(e.id);
+                                }}
+                                disabled={confirming}
+                                aria-label={t('sof.delete_aria')}
+                                data-testid="sof-row-delete"
+                              >
+                                <Icon name="close" size={14} />
+                              </button>
+                            )}
                           </div>
                         </td>
                       )}

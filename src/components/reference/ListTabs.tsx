@@ -7,10 +7,12 @@ import { PortService, type Port } from '../../services/PortService';
 import { ReferenceService, type Cargo, type Crane } from '../../services/ReferenceService';
 import { PROTEIN_ALLOWED } from '../../services/types';
 import { useNavigation } from '../../shell/navigation';
+import { useVoyage } from '../../shell/VoyageContext';
 import { formatK, MODE_META, today } from '../cranes/modes';
 import { cargoColor } from '../ui/cargo';
 import type { IconName } from '../ui/Icon';
 import { EmptyState } from '../ui/states';
+import { EditButton, EditCargoDialog, EditCraneDialog } from './EditDialogs';
 import { FormDialog } from './FormDialog';
 
 /** Card with a title, a «+ Add» button and either the table or the empty state. */
@@ -63,7 +65,9 @@ function ListCard({
 
 export function CargoesTab({ cargoes, onChanged }: { cargoes: Cargo[]; onChanged: () => Promise<void> }) {
   const t = useT();
+  const { isViewer } = useVoyage();
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<Cargo | null>(null);
   return (
     <>
       <ListCard
@@ -80,6 +84,7 @@ export function CargoesTab({ cargoes, onChanged }: { cargoes: Cargo[]; onChanged
               <th>{t('refs.cargoes.col.name')}</th>
               <th className="num refs-col-wide">{t('refs.cargoes.col.protein')}</th>
               <th className="refs-col-unit">{t('refs.cargoes.col.unit')}</th>
+              {!isViewer && <th />}
             </tr>
           </thead>
           <tbody>
@@ -95,12 +100,18 @@ export function CargoesTab({ cargoes, onChanged }: { cargoes: Cargo[]; onChanged
                   {c.default_protein === null ? <span className="zero">—</span> : formatPercent(c.default_protein)}
                 </td>
                 <td className="muted">{c.unit === 'tons' ? t('refs.unit_t') : c.unit}</td>
+                {!isViewer && (
+                  <td className="refs-row-actions">
+                    <EditButton name={c.name} onClick={() => setEditing(c)} testId={`refs-edit-cargo-${c.name}`} />
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
         </table>
       </ListCard>
       {open && <NewCargoDialog onClose={() => setOpen(false)} onCreated={onChanged} />}
+      {editing && <EditCargoDialog item={editing} onClose={() => setEditing(null)} onSaved={onChanged} />}
     </>
   );
 }
@@ -155,7 +166,9 @@ export function CranesTab({
 }) {
   const t = useT();
   const { navigate } = useNavigation();
+  const { isViewer } = useVoyage();
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<Crane | null>(null);
   const date = today();
   return (
     <>
@@ -177,6 +190,7 @@ export function CranesTab({
                   {t(MODE_META[m].label)}
                 </th>
               ))}
+              {!isViewer && <th />}
             </tr>
           </thead>
           <tbody>
@@ -192,6 +206,11 @@ export function CranesTab({
                     </td>
                   );
                 })}
+                {!isViewer && (
+                  <td className="refs-row-actions">
+                    <EditButton name={c.name} onClick={() => setEditing(c)} testId={`refs-edit-crane-${c.name}`} />
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -204,6 +223,7 @@ export function CranesTab({
         </div>
       </ListCard>
       {open && <NewCraneDialog onClose={() => setOpen(false)} onCreated={onChanged} />}
+      {editing && <EditCraneDialog item={editing} onClose={() => setEditing(null)} onSaved={onChanged} />}
     </>
   );
 }

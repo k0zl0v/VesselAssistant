@@ -3,6 +3,7 @@
  * so screens can be edited in parallel without touching the shared files.
  */
 import * as addLot from './addLot';
+import * as corrections from './corrections';
 import * as cranes from './cranes';
 import * as discharge from './discharge';
 import * as display from './display';
@@ -26,6 +27,7 @@ export const partsEn = {
   ...tools.en,
   ...cranes.en,
   ...display.en,
+  ...corrections.en,
 } as const;
 
 export const partsRu: { [K in keyof typeof partsEn]: string } = {
@@ -40,4 +42,5 @@ export const partsRu: { [K in keyof typeof partsEn]: string } = {
   ...tools.ru,
   ...cranes.ru,
   ...display.ru,
+  ...corrections.ru,
 };

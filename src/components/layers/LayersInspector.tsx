@@ -24,12 +24,14 @@ interface Props {
   sources: SourceRemain[];
   onBoard: number;
   history: HistoryEntry[];
+  /** Present when the session may correct the voyage: «Сторно» on the last discharge of each hold. */
+  onReverse?: (op: HistoryEntry) => void;
 }
 
 const holdList = (nos: number[]): string => nos.map((n) => `№${n}`).join(', ');
 
 /** Right column: FR-18 remains by source vessel and what each discharge wrote off. */
-export function LayersInspector({ sources, onBoard, history }: Props) {
+export function LayersInspector({ sources, onBoard, history, onReverse }: Props) {
   const t = useT();
   const unit = t('voyage.totals.unit_t');
 
@@ -82,6 +84,17 @@ export function LayersInspector({ sources, onBoard, history }: Props) {
                   {t('layers.history.op', { n: String(op.seq).padStart(4, '0') })}
                 </span>
                 <span className="layers-op-date mono">{formatDate(op.event_date)}</span>
+                {onReverse && op.reversible && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-quiet layers-op-storno"
+                    onClick={() => onReverse(op)}
+                    aria-label={t('corr.op.storno_aria', { n: String(op.seq).padStart(4, '0') })}
+                    data-testid="layers-op-storno"
+                  >
+                    {t('corr.op.storno')}
+                  </button>
+                )}
               </div>
               <div className="layers-op-meta">
                 {t('layers.history.hold', { no: op.hold_no })} ·{' '}

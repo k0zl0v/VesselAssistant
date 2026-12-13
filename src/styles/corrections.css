@@ -1,0 +1,55 @@
+/* Storno and corrections with a reason (PROJ-0021/03). Colours and radii come from tokens.css. */
+
+.correction-reason-input {
+  resize: vertical;
+  min-height: calc(var(--text-body) * 4);
+  font-family: inherit;
+}
+
+.correction-consequence {
+  margin-bottom: var(--space-3);
+}
+
+.correction-ack {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  color: var(--danger-ink);
+  font-size: var(--text-caption);
+}
+
+.hold-lots {
+  margin-top: var(--layers-gap);
+}
+
+.hold-lots-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.hold-lots-locked {
+  font-size: var(--text-caption);
+}
+
+.hold-lots-empty {
+  padding: var(--space-3) var(--space-4);
+  color: var(--ink-muted);
+}
+
+.layers-op-storno {
+  margin-left: auto;
+}
+
+.refs-row-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.refs-hold-voyage {
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}

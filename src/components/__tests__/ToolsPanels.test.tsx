@@ -270,7 +270,8 @@ describe('AuditLogPanel', () => {
     render(<AuditLogPanel />);
 
     const rows = await screen.findAllByTestId('audit-row');
-    expect(rows).toHaveLength(2);
+    // Two voyage rows on top of the vessel, cargo and hold the seed inserted (audited since 0010).
+    expect(rows).toHaveLength(5);
     expect(rows[0]).toHaveTextContent(ru['audit.action.update']);
     expect(rows[0]).toHaveTextContent('AU-1→AU-2');
     expect(rows[0]).toHaveTextContent('11111111');

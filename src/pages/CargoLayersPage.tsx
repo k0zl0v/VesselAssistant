@@ -1,15 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AddLotDialog } from '../components/AddLotDialog';
+import { HoldLotsPanel } from '../components/corrections/HoldLotsPanel';
+import { LotCorrectionDialog } from '../components/corrections/LotCorrectionDialog';
+import { StornoDialog } from '../components/corrections/StornoDialog';
 import { DischargeDialog } from '../components/DischargeDialog';
 import { LayerStacks } from '../components/layers/LayerStacks';
 import { LayersInspector } from '../components/layers/LayersInspector';
-import { buildHistory, buildSources, buildStacks } from '../components/layers/model';
+import { buildHistory, buildSources, buildStacks, type HistoryEntry } from '../components/layers/model';
 import { Icon } from '../components/ui/Icon';
 import { EmptyState, ErrorState, Skeleton } from '../components/ui/states';
 import { getDb } from '../db';
+import { formatTons } from '../calc/round';
 import { useT } from '../i18n';
 import { describeError } from '../i18n/errors';
 import { listDischargeHistory, listLayers, type DischargeOperationView, type LayerView } from '../services/DischargeHistory';
+import { CargoLotService } from '../services/CargoLotService';
 import { OgvService } from '../services/OgvService';
 import type { AvailableBySource } from '../services/types';
 import { PageHeader, voyageEyebrow } from '../shell/PageHeader';
@@ -30,11 +35,17 @@ type Load =
   | { kind: 'error'; message: string; details: string }
   | { kind: 'ready'; data: LayersData };
 
-type Modal = 'discharge' | 'add-lot' | null;
+type Modal =
+  | 'discharge'
+  | 'add-lot'
+  | { kind: 'correct-lot'; lot: LayerView }
+  | { kind: 'reverse-lot'; lot: LayerView }
+  | { kind: 'reverse-op'; op: HistoryEntry }
+  | null;
 
 export function CargoLayersPage() {
   const t = useT();
-  const { data, isOpen, canEdit } = useVoyage();
+  const { data, isOpen, canEdit, canCorrect, refresh } = useVoyage();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [selectedHoldId, setSelectedHoldId] = useState<string | null>(null);
@@ -87,6 +98,7 @@ export function CargoLayersPage() {
   const selectedHold = calc.holds.find((h) => h.hold_id === selectedHoldId) ?? null;
   const canDischarge = selectedHold ? selectedHold.remain_tons > 0 : calc.totals.on_board > 0;
   const hasLayers = (ready?.layers.length ?? 0) > 0;
+  const holdLots = selectedHold && ready ? ready.layers.filter((l) => l.hold_id === selectedHold.hold_id) : [];
 
   return (
     <>
@@ -167,8 +179,21 @@ export function CargoLayersPage() {
               selectedHoldId={selectedHoldId}
               onSelectHold={(id) => setSelectedHoldId((cur) => (cur === id ? null : id))}
             />
-            <LayersInspector sources={view.sources} onBoard={calc.totals.on_board} history={view.history} />
+            <LayersInspector
+              sources={view.sources}
+              onBoard={calc.totals.on_board}
+              history={view.history}
+              onReverse={canCorrect ? (op) => setModal({ kind: 'reverse-op', op }) : undefined}
+            />
           </div>
+        )}
+        {view && hasLayers && canCorrect && selectedHold && (
+          <HoldLotsPanel
+            holdNo={selectedHold.hold_no}
+            lots={holdLots}
+            onCorrect={(lot) => setModal({ kind: 'correct-lot', lot })}
+            onReverse={(lot) => setModal({ kind: 'reverse-lot', lot })}
+          />
         )}
       </div>
 
@@ -176,6 +201,46 @@ export function CargoLayersPage() {
         <DischargeDialog initialHoldId={selectedHoldId ?? undefined} onClose={() => setModal(null)} />
       )}
       {modal === 'add-lot' && <AddLotDialog initialHoldId={selectedHoldId ?? undefined} onClose={() => setModal(null)} />}
+      {typeof modal === 'object' && modal?.kind === 'correct-lot' && (
+        <LotCorrectionDialog
+          lot={modal.lot}
+          onSubmit={async (patch, opts) => {
+            await new CargoLotService(await getDb()).correct(modal.lot.cargo_lot_id, patch, opts);
+            await refresh();
+          }}
+          onClose={() => setModal(null)}
+        />
+      )}
+      {typeof modal === 'object' && modal?.kind === 'reverse-lot' && (
+        <StornoDialog
+          title={t('corr.lot_storno.title', { source: modal.lot.source_vessel, no: modal.lot.hold_no })}
+          onConfirm={async (reason) => {
+            await new CargoLotService(await getDb()).reverse(modal.lot.cargo_lot_id, { reason });
+            await refresh();
+          }}
+          onClose={() => setModal(null)}
+          testId="lot-storno-dialog"
+        >
+          {t('corr.lot_storno.text', {
+            tons: formatTons(modal.lot.loaded_tons),
+            n: modal.lot.load_sequence,
+            after: formatTons((selectedHold?.remain_tons ?? 0) - modal.lot.remaining_tons),
+          })}
+        </StornoDialog>
+      )}
+      {typeof modal === 'object' && modal?.kind === 'reverse-op' && (
+        <StornoDialog
+          title={t('corr.op_storno.title', { n: String(modal.op.seq).padStart(4, '0') })}
+          onConfirm={async (reason) => {
+            await new OgvService(await getDb()).reverse(modal.op.operation_id, { reason });
+            await refresh();
+          }}
+          onClose={() => setModal(null)}
+          testId="op-storno-dialog"
+        >
+          {t('corr.op_storno.text', { tons: formatTons(modal.op.tons), no: modal.op.hold_no })}
+        </StornoDialog>
+      )}
     </>
   );
 }

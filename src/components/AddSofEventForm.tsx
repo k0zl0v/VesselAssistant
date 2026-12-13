@@ -4,6 +4,7 @@ import { useT, type StringKey } from '../i18n';
 import { describeError } from '../i18n/errors';
 import type { CreateSofEventInput, SofEvent } from '../services/SofService';
 import { SOF_CATEGORIES } from '../services/sofCategories';
+import { ReasonField } from './corrections/ReasonField';
 import { Dialog } from './ui/Dialog';
 
 export type SofEventValues = Omit<CreateSofEventInput, 'voyage_id'>;
@@ -13,8 +14,11 @@ interface Props {
   event?: SofEvent;
   /** Date prefilled in add mode (the last logged day, else today). */
   defaultDate: string;
-  onSubmit: (values: SofEventValues) => Promise<void>;
+  /** The second argument is the reason, given only when `requireReason` is set. */
+  onSubmit: (values: SofEventValues, reason?: string) => Promise<void>;
   onClose: () => void;
+  /** A closed voyage corrected by a supervisor (S-14): the form asks for the reason. */
+  requireReason?: boolean;
 }
 
 type FieldError = { field: 'date' | 'from' | 'to'; key: StringKey };
@@ -43,7 +47,7 @@ function validate(date: string, from: string, to: string): FieldError | null {
 }
 
 /** «Добавить событие» / «Изменить событие» dialog. */
-export function AddSofEventForm({ event, defaultDate, onSubmit, onClose }: Props) {
+export function AddSofEventForm({ event, defaultDate, onSubmit, onClose, requireReason }: Props) {
   const t = useT();
   const id = useId();
   const firstKey = SOF_CATEGORIES[0]!.key;
@@ -52,6 +56,7 @@ export function AddSofEventForm({ event, defaultDate, onSubmit, onClose }: Props
   const [timeTo, setTimeTo] = useState(event?.time_to ?? '');
   const [category, setCategory] = useState(event ? (event.category ?? 'other') : firstKey);
   const [description, setDescription] = useState(event ? (event.description ?? '') : defaultDescription(firstKey));
+  const [reason, setReason] = useState('');
   const [fieldError, setFieldError] = useState<FieldError | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -69,15 +74,20 @@ export function AddSofEventForm({ event, defaultDate, onSubmit, onClose }: Props
     setFieldError(invalid);
     setSubmitError(null);
     if (invalid) return;
+    if (requireReason && !reason.trim()) {
+      setSubmitError(t('error.correction.reason_required'));
+      return;
+    }
     setBusy(true);
     try {
-      await onSubmit({
+      const values: SofEventValues = {
         event_date: date,
         time_from: timeFrom.trim() || null,
         time_to: timeTo.trim() || null,
         category,
         description: description.trim() || null,
-      });
+      };
+      await (requireReason ? onSubmit(values, reason.trim()) : onSubmit(values));
       onClose();
     } catch (err) {
       setSubmitError(describeError(err));
@@ -189,7 +199,13 @@ export function AddSofEventForm({ event, defaultDate, onSubmit, onClose }: Props
                 data-testid="sof-form-description"
               />
             </div>
+            {requireReason && <ReasonField value={reason} onChange={setReason} testId="sof-form-reason" />}
           </div>
+          {requireReason && (
+            <p className="field-hint" data-testid="sof-form-closed-note">
+              {t('corr.sof.closed_note')}
+            </p>
+          )}
           {error && (
             <p className="field-error" role="alert" data-testid="sof-form-error">
               {error}

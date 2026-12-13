@@ -67,6 +67,7 @@ export function ReferencePage() {
           <VesselsTab
             vessels={load.data.vessels}
             holdsByVessel={load.data.holdsByVessel}
+            cargoes={load.data.cargoes}
             voyage={voyage}
             onChanged={changed}
           />

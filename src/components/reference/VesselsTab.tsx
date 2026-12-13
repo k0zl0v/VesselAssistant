@@ -2,16 +2,19 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { formatPercent, formatTons } from '../../calc/round';
 import { getDb } from '../../db';
 import { useT } from '../../i18n';
-import { ReferenceService, type Hold, type Vessel } from '../../services/ReferenceService';
-import type { VoyageData } from '../../shell/VoyageContext';
+import { HoldParametersService } from '../../services/HoldParametersService';
+import { ReferenceService, type Cargo, type Hold, type Vessel } from '../../services/ReferenceService';
+import { useVoyage, type VoyageData } from '../../shell/VoyageContext';
 import { cargoColor } from '../ui/cargo';
 import { Icon } from '../ui/Icon';
 import { EmptyState } from '../ui/states';
+import { EditButton, EditHoldDialog, EditVesselDialog, holdParams, HoldVoyageFields } from './EditDialogs';
 import { FormDialog } from './FormDialog';
 
 interface Props {
   vessels: Vessel[];
   holdsByVessel: Record<string, Hold[]>;
+  cargoes: Cargo[];
   voyage: VoyageData | null;
   onChanged: () => Promise<void>;
   /** Rendered under the holds card (crane correction, per the mockup). */
@@ -20,11 +23,12 @@ interface Props {
 
 const totalVolume = (holds: Hold[]): number => holds.reduce((s, h) => s + h.volume_m3, 0);
 
-export function VesselsTab({ vessels, holdsByVessel, voyage, onChanged, children }: Props) {
+export function VesselsTab({ vessels, holdsByVessel, cargoes, voyage, onChanged, children }: Props) {
   const t = useT();
+  const { isViewer } = useVoyage();
   const [query, setQuery] = useState('');
   const [pickedId, setPickedId] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<'vessel' | 'hold' | null>(null);
+  const [dialog, setDialog] = useState<'vessel' | 'hold' | 'edit-vessel' | { hold: Hold } | null>(null);
 
   const mainId = voyage?.vessel?.id ?? null;
   const selected = vessels.find((v) => v.id === pickedId) ?? vessels.find((v) => v.id === mainId) ?? vessels[0] ?? null;
@@ -106,6 +110,8 @@ export function VesselsTab({ vessels, holdsByVessel, voyage, onChanged, children
             holds={holdsByVessel[selected.id] ?? []}
             voyage={voyage && voyage.vessel?.id === selected.id ? voyage : null}
             onAddHold={() => setDialog('hold')}
+            onEdit={isViewer ? undefined : () => setDialog('edit-vessel')}
+            onEditHold={isViewer ? undefined : (hold) => setDialog({ hold })}
           />
         ) : (
           <EmptyState
@@ -128,8 +134,23 @@ export function VesselsTab({ vessels, holdsByVessel, voyage, onChanged, children
         <NewHoldDialog
           vessel={selected}
           holds={holdsByVessel[selected.id] ?? []}
+          voyage={voyage && voyage.vessel?.id === selected.id && voyage.voyage.status === 'open' ? voyage : null}
+          cargoes={cargoes}
           onClose={() => setDialog(null)}
           onCreated={() => created()}
+        />
+      )}
+      {dialog === 'edit-vessel' && selected && (
+        <EditVesselDialog item={selected} onClose={() => setDialog(null)} onSaved={() => created()} />
+      )}
+      {typeof dialog === 'object' && dialog !== null && selected && (
+        <EditHoldDialog
+          item={dialog.hold}
+          holds={holdsByVessel[selected.id] ?? []}
+          voyage={voyage && voyage.vessel?.id === selected.id ? voyage : null}
+          cargoes={cargoes}
+          onClose={() => setDialog(null)}
+          onSaved={() => created()}
         />
       )}
     </div>
@@ -141,12 +162,17 @@ function VesselDetails({
   holds,
   voyage,
   onAddHold,
+  onEdit,
+  onEditHold,
 }: {
   vessel: Vessel;
   holds: Hold[];
   /** Set only when this vessel runs the selected voyage. */
   voyage: VoyageData | null;
   onAddHold: () => void;
+  /** Absent for a viewer. */
+  onEdit?: () => void;
+  onEditHold?: (hold: Hold) => void;
 }) {
   const t = useT();
   const fields: { id: string; label: string; value: string; mono?: boolean }[] = [
@@ -164,6 +190,12 @@ function VesselDetails({
           <h2 className="refs-vessel-title">{vessel.name}</h2>
           {voyage && (
             <span className="refs-role-line">{t('refs.vessels.role_line', { voyage_no: voyage.voyage.voyage_no })}</span>
+          )}
+          {onEdit && (
+            <>
+              <span className="toolbar-spacer" />
+              <EditButton name={vessel.name} onClick={onEdit} testId="refs-edit-vessel" />
+            </>
           )}
         </div>
         <div className="refs-fields">
@@ -217,11 +249,12 @@ function VesselDetails({
                 <th className="refs-col-cargo">{t('refs.holds.col.cargo')}</th>
                 <th className="num refs-col-sf">{t('refs.holds.col.sf')}</th>
                 <th>{t('refs.holds.col.notes')}</th>
+                {onEditHold && <th />}
               </tr>
             </thead>
             <tbody>
               {holds.map((h) => (
-                <HoldRow key={h.id} hold={h} voyage={voyage} />
+                <HoldRow key={h.id} hold={h} voyage={voyage} onEdit={onEditHold} />
               ))}
             </tbody>
           </table>
@@ -240,7 +273,7 @@ function HoldsTotal({ holds }: { holds: Hold[] }) {
   );
 }
 
-function HoldRow({ hold, voyage }: { hold: Hold; voyage: VoyageData | null }) {
+function HoldRow({ hold, voyage, onEdit }: { hold: Hold; voyage: VoyageData | null; onEdit?: (hold: Hold) => void }) {
   const summary = voyage?.overview.holds[hold.id];
   const calc = voyage?.calc.holds.find((c) => c.hold_id === hold.id);
   const names = summary?.cargo_names ?? [];
@@ -264,6 +297,11 @@ function HoldRow({ hold, voyage }: { hold: Hold; voyage: VoyageData | null }) {
       </td>
       <td className="num muted">{calc?.sf != null ? formatTons(calc.sf) : <span className="zero">—</span>}</td>
       <td className="muted refs-small">{hold.notes ?? '—'}</td>
+      {onEdit && (
+        <td className="refs-row-actions">
+          <EditButton name={`№${hold.hold_no}`} onClick={() => onEdit(hold)} testId={`refs-edit-hold-${hold.hold_no}`} />
+        </td>
+      )}
     </tr>
   );
 }
@@ -317,11 +355,16 @@ function NewVesselDialog({ onClose, onCreated }: { onClose: () => void; onCreate
 function NewHoldDialog({
   vessel,
   holds,
+  voyage,
+  cargoes,
   onClose,
   onCreated,
 }: {
   vessel: Vessel;
   holds: Hold[];
+  /** The open voyage of this vessel: the form then also takes the hold's cargo and SF (S-3 step 2). */
+  voyage: VoyageData | null;
+  cargoes: Cargo[];
   onClose: () => void;
   onCreated: () => Promise<void>;
 }) {
@@ -330,6 +373,8 @@ function NewHoldDialog({
   const [no, setNo] = useState(String(nextNo));
   const [volume, setVolume] = useState('');
   const [notes, setNotes] = useState('');
+  const [cargoId, setCargoId] = useState('');
+  const [sf, setSf] = useState('');
   return (
     <FormDialog
       title={t('refs.holds.dialog.title', { vessel: vessel.name })}
@@ -340,15 +385,21 @@ function NewHoldDialog({
         if (!Number.isInteger(n) || n < 1) return t('refs.holds.error.no');
         if (holds.some((h) => h.hold_no === n)) return t('refs.holds.error.no_taken', { no: n });
         if (!(Number(volume) > 0)) return t('refs.holds.error.volume');
+        if (voyage && holdParams(cargoId, sf) === 'invalid') return t('corr.hold.error.sf');
         return null;
       }}
       submit={async () => {
-        await new ReferenceService(await getDb()).createHold({
+        const db = await getDb();
+        const hold = await new ReferenceService(db).createHold({
           vessel_id: vessel.id,
           hold_no: Number(no),
           volume_m3: Number(volume),
           notes: notes.trim() || null,
         });
+        const params = voyage ? holdParams(cargoId, sf) : null;
+        if (params && params !== 'invalid') {
+          await new HoldParametersService(db).set({ voyage_id: voyage!.voyage.id, hold_id: hold.id, ...params });
+        }
         await onCreated();
       }}
     >
@@ -365,6 +416,9 @@ function NewHoldDialog({
           <label className="field-label" htmlFor="refs-nh-notes">{`${t('refs.holds.notes')} (${t('refs.optional')})`}</label>
           <input id="refs-nh-notes" className="input" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
+        {voyage && (
+          <HoldVoyageFields voyage={voyage} cargoes={cargoes} cargoId={cargoId} sf={sf} onCargo={setCargoId} onSf={setSf} />
+        )}
       </div>
     </FormDialog>
   );

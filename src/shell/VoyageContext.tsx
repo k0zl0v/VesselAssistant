@@ -14,7 +14,7 @@ import { describeError } from '../i18n/errors';
 import { reportError } from '../errorReporting';
 import { CalculationService, type VoyageCalcResult } from '../services/CalculationService';
 import { ReferenceService, type Cargo, type Crane, type Hold, type Vessel } from '../services/ReferenceService';
-import { ROLES_READ_ONLY, SessionService } from '../services/SessionService';
+import { ROLES_CAN_EDIT_CLOSED, ROLES_READ_ONLY, SessionService } from '../services/SessionService';
 import { SofService, type SofEvent } from '../services/SofService';
 import {
   listPorts,
@@ -61,6 +61,15 @@ interface VoyageContextValue {
   isOpen: boolean;
   /** Input is offered: the voyage is open and the session role may change data. */
   canEdit: boolean;
+  /**
+   * A correction with a reason is offered (storno, editing a lot or a SOF event): on an open voyage
+   * to any writing role, on a closed one to a supervisor or an administrator (S-14).
+   */
+  canCorrect: boolean;
+  /** The voyage is closed and the role may still correct it with a reason. */
+  canCorrectClosed: boolean;
+  /** The session role only views and exports (NFR-10), whatever voyage is selected. */
+  isViewer: boolean;
   /** Why input is hidden; a closed voyage wins over a view-only role. */
   lock: 'closed' | 'viewer' | null;
   select: (voyage_id: string) => Promise<void>;
@@ -109,6 +118,7 @@ export function VoyageProvider({ children }: { children: ReactNode }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [data, setData] = useState<VoyageData | null>(null);
   const [readOnlyRole, setReadOnlyRole] = useState(false);
+  const [closedEditorRole, setClosedEditorRole] = useState(false);
   // Guards against a slow load of voyage A overwriting a later selection of B.
   const requestSeq = useRef(0);
   const latest = useRef({ voyages, vessels, ports, selectedId });
@@ -153,6 +163,7 @@ export function VoyageProvider({ children }: { children: ReactNode }) {
         setPorts(portList);
         setCranes(craneList);
         setReadOnlyRole(session !== null && ROLES_READ_ONLY.has(session.operator_role));
+        setClosedEditorRole(session !== null && ROLES_CAN_EDIT_CLOSED.has(session.operator_role));
         setSelectedId(target?.id ?? null);
         await loadSelected(target, vesselList, portList);
         setState({ kind: 'ready' });
@@ -193,6 +204,7 @@ export function VoyageProvider({ children }: { children: ReactNode }) {
   }, [reload]);
 
   const isOpen = data?.voyage.status === 'open';
+  const canCorrectClosed = data !== null && !isOpen && closedEditorRole;
   const value = useMemo<VoyageContextValue>(
     () => ({
       state,
@@ -205,12 +217,15 @@ export function VoyageProvider({ children }: { children: ReactNode }) {
       data,
       isOpen,
       canEdit: isOpen && !readOnlyRole,
+      canCorrect: (isOpen && !readOnlyRole) || canCorrectClosed,
+      canCorrectClosed,
+      isViewer: readOnlyRole,
       lock: data && !isOpen ? 'closed' : readOnlyRole ? 'viewer' : null,
       select,
       refresh,
       reload,
     }),
-    [state, voyages, vessels, cargoes, ports, cranes, selectedId, data, isOpen, readOnlyRole, select, refresh, reload],
+    [state, voyages, vessels, cargoes, ports, cranes, selectedId, data, isOpen, readOnlyRole, canCorrectClosed, select, refresh, reload],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

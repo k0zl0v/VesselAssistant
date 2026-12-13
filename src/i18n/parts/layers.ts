@@ -38,7 +38,7 @@ export const en = {
   'layers.history.no_crane': 'no crane recorded',
   'layers.history.ogv_hold': '→ OGV hold №{no}',
   'layers.footnote':
-    'A lower layer cannot be picked by hand. A correction is a separate operation with a reason and an audit log entry.',
+    'A lower layer cannot be picked by hand. A wrong lot or discharge is reversed (storno) with a reason, last discharge of the hold first; the audit log keeps the old values.',
 
   'layers.empty.title': 'No lots loaded yet',
   'layers.empty.text': 'Layers appear after the first lot. Each new lot in a hold becomes its top layer.',
@@ -84,7 +84,7 @@ export const ru: { [K in keyof typeof en]: string } = {
   'layers.history.no_crane': 'кран не указан',
   'layers.history.ogv_hold': '→ трюм OGV №{no}',
   'layers.footnote':
-    'Выбрать нижний слой вручную нельзя. Корректировка — отдельной операцией с причиной и записью в журнал аудита.',
+    'Выбрать нижний слой вручную нельзя. Ошибочную партию или выгрузку сторнируют с причиной, начиная с последней выгрузки трюма; журнал аудита хранит прежние значения.',
 
   'layers.empty.title': 'Партий ещё нет',
   'layers.empty.text': 'Слои появятся после первой партии. Каждая новая партия ложится в трюм верхним слоем.',

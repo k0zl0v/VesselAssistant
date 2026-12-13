@@ -71,7 +71,9 @@ function today(): string {
 export function SofPage() {
   const t = useT();
   const { navigate } = useNavigation();
-  const { data, isOpen, canEdit, refresh } = useVoyage();
+  const { data, isOpen, canEdit, canCorrectClosed, refresh } = useVoyage();
+  // S-14: a supervisor corrects an event of a closed voyage with a reason; nothing is added or deleted.
+  const canEditEvents = canEdit || canCorrectClosed;
   const [editor, setEditor] = useState<Editor>(null);
 
   const events = data?.sofEvents;
@@ -92,9 +94,9 @@ export function SofPage() {
   const openAdd = () => setEditor({ mode: 'add' });
   const openEdit = (event: SofEvent) => setEditor({ mode: 'edit', event });
 
-  async function save(values: SofEventValues): Promise<void> {
+  async function save(values: SofEventValues, reason?: string): Promise<void> {
     const service = new SofService(await getDb());
-    if (editor?.mode === 'edit') await service.update(editor.event.id, values);
+    if (editor?.mode === 'edit') await service.update(editor.event.id, values, { closed_voyage_reason: reason });
     else await service.create({ voyage_id, ...values });
     await refresh();
   }
@@ -182,7 +184,8 @@ export function SofPage() {
             <SofPanel
               events={events}
               overlapping={overlapping}
-              voyageOpen={canEdit}
+              voyageOpen={canEditEvents}
+              allowDelete={canEdit}
               onEdit={openEdit}
               onDelete={remove}
               discharge={sheetData.data?.discharge}
@@ -200,13 +203,14 @@ export function SofPage() {
         />
       )}
 
-      {editor && editor.mode !== 'sheet' && canEdit && (
+      {editor && editor.mode !== 'sheet' && (canEdit || (canCorrectClosed && editor.mode === 'edit')) && (
         <AddSofEventForm
           key={editor.mode === 'edit' ? editor.event.id : 'add'}
           event={editor.mode === 'edit' ? editor.event : undefined}
           defaultDate={events[events.length - 1]?.event_date ?? today()}
           onSubmit={save}
           onClose={() => setEditor(null)}
+          requireReason={canCorrectClosed}
         />
       )}
     </>

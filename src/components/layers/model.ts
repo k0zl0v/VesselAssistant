@@ -145,6 +145,8 @@ export interface HistoryEntry {
   coefficient: number | null;
   corrected_tons: number | null;
   ogv_hold_no: number | null;
+  /** The last discharge of its hold: the one a storno may reverse. */
+  reversible: boolean;
   allocations: HistoryAllocation[];
 }
 
@@ -167,6 +169,7 @@ export function buildHistory(ops: DischargeOperationView[]): HistoryEntry[] {
       coefficient: op.coefficient,
       corrected_tons: op.corrected_tons,
       ogv_hold_no: op.ogv_hold_no,
+      reversible: op.reversible,
       allocations: op.allocations.map((a) => {
         const after = a.layer_remaining_tons + (takenLater.get(a.cargo_layer_id) ?? 0);
         return {
