@@ -75,7 +75,11 @@ The 17 SOF categories live in `src/services/sofCategories.ts` as canonical objec
 
 1. Add it to `sofCategories.ts` with the English fallback label.
 2. Add `sof.category.<key>` to BOTH `en.ts` and `ru.ts`.
-3. The export sheet (DocumentEngine) writes `category` raw (not via `t`) — this is intentional because Excel is locale-agnostic and the raw key is more searchable.
+3. Exported documents (DocumentEngine, XLSX and PDF) print the category as words in the **document** language: `sofCategoryText(lang, key)` → `sof.category.<key>` (a free-text category is printed as stored). A raw key like `nor_tendered` in a signed SOF was a defect (Research/06 H-24).
+
+## Document language (NFR-13, ADR 0009)
+
+Documents are not rendered through the UI store: every `DocumentEngine` method takes `lang: 'en' | 'ru'` and reads keys through `docT(lang, key)` (`src/services/documents/text.ts`). Document-only keys live in `src/i18n/parts/docExport.ts` (`doc.*`); the export controls' keys are at its end. The UI passes the language picked on the Documents screen (default: the UI language, `useLang()`).
 
 ## Strings with embedded HTML
 

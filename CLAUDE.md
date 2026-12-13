@@ -2,7 +2,7 @@
 
 Offline-first desktop-приложение для расчётов погрузки/разгрузки судов и оформления судовой документации (Load/Stowage Plan, OGV, Crane Correction, SOF). Работает автономно на судовом ПК без backend и постоянного интернета.
 
-**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 19 пользовательских сценариев `Requirements/scenarios.md` (S-1..S-19, трассировка — `docs/testing/scenario-traceability.md`). 719 Vitest, 11 e2e (Playwright, ×3 повтора стабильно), 21 Rust — всё зелёное, 0 skipped. По трассировке 12 сценариев покрыты, 7 — частично: у каждого причина — расхождение продукта со сценарием, список в том же файле. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001.
+**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 19 пользовательских сценариев `Requirements/scenarios.md` (S-1..S-19, трассировка — `docs/testing/scenario-traceability.md`). 719 Vitest, 11 e2e (Playwright, ×3 повтора стабильно), 21 Rust — всё зелёное, 0 skipped. По трассировке 14 сценариев покрыты, 5 — частично: у каждого причина — расхождение продукта со сценарием, список в том же файле. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001.
 
 ## Source of truth
 
@@ -17,6 +17,7 @@ Offline-first desktop-приложение для расчётов погруз�
 - **Vitest** для unit + integration-тестов.
 - **ExcelJS** для XLSX генерации/парсинга. **Импортируется лениво через `await import()`** — иначе вешает 940 KB на initial bundle. `exceljs@4.4.0` не обновлялся с 2024; его уязвимые транзитивы (`unzipper`, `tmp`, `uuid`) подняты через `overrides` в `package.json` — `npm audit --omit=dev` без high, остаются moderate по `glob` через `archiver@5` (major-апгрейд `archiver` exceljs не принимает). В приложение попадает собранный `exceljs/dist/exceljs.min.js` (поле `browser`), Node-ветка с `unzipper`/`tmp` работает только в тестах.
 - **Tauri-плагины:** `plugin-sql`, `plugin-dialog`, `plugin-fs`, `plugin-opener`. Capabilities в `src-tauri/capabilities/default.json`: у пользовательских файлов нет статического fs scope — путь открывает `plugin-dialog` в момент выбора; статический scope только `$APPDATA/backups`; opener — только `reveal-item-in-dir`. Строгий CSP в `tauri.conf.json` (`script-src 'self'`, без удалённых источников). Решение и гейты — ADR 0004.
+- **PDF** — `pdf-lib` + `@pdf-lib/fontkit` в webview (чистый JS, без `eval`; гейт — `pdf-csp.test.ts`), шрифт — локальный IBM Plex Sans WOFF (`src/assets/fonts/`, OFL) инлайном base64: CSP не пускает `fetch` ассета. `pdf.ts` и `fonts.ts` — отдельные ленивые чанки, XLSX-экспорт их не грузит. Решение — ADR 0009.
 - **i18n:** свой минимальный store в `src/i18n/` (en + ru, общие ключи в `en.ts`/`ru.ts` + по файлу на экран в `src/i18n/parts/`), без `i18next`.
 
 ## Domain glossary
@@ -59,7 +60,7 @@ Services (src/services/) — TS, бизнес-логика
    - SofService, SofTimeSheetService, CraneShiftService, OgvVesselService, DocumentRevisionService
    - ReferenceService (vessels/holds/cargoes/cranes, правка с причиной), HoldParametersService (SF и груз трюма на рейс)
    - BackupService (JSON envelope), ImportService (XLSX → DB)
-   - DocumentEngine (DB → XLSX), AuditLogService
+   - DocumentEngine (DB → XLSX/PDF, модель чтения — services/documents/), AuditLogService
    ↓
 Db interface (src/services/db.ts)
    ↓                                   ↓
@@ -99,6 +100,8 @@ src/
     BackupService.ts ImportService.ts DocumentEngine.ts
     HoldLotsView.ts
     types.ts sofCategories.ts
+    documents/             # model.ts (одна модель чтения XLSX и PDF), pdf.ts (PdfLayout на pdf-lib),
+                           # fonts.ts (IBM Plex inline), text.ts (docT(lang, key)), localTime.ts
     __tests__/             # 78 integration-тестов в openTestDb
   components/              # AddLotForm, AddSofEventForm, AuditLogPanel,
                            # BackupPanel, CraneCorrectionPanel, DischargeForm,
@@ -111,6 +114,7 @@ src/
   i18n/                    # index.ts (store + useT hook)
                            # en.ts, ru.ts + parts/<screen>.ts (en/ru parity)
                            # errors.ts (describeError), __tests__/
+  assets/fonts/            # IBM Plex Sans Regular/SemiBold WOFF + OFL — шрифт PDF
   fixtures/
     kavkaz-iv.ts           # Appendix C baseline (real xlsx values)
 
@@ -165,7 +169,7 @@ scripts/
 - `npm install` — зависимости.
 - `npm test` / `npm run test:watch` — Vitest (719 тестов). Отдельные уровни и остальные раннеры — «Пирамида тестов» ниже.
 - `npm run typecheck` — три прогона `tsc --noEmit`: корень, `e2e/`, `e2e-smoke/`.
-- `npm run build` — production UI (`tsc && vite build`). Initial bundle ~450 KB / 126 KB gzip (после редизайна UI; рост — код экранов и строки) + шрифты IBM Plex (локально, `@fontsource`) + ленивые ExcelJS/DocumentEngine/ImportService чанки.
+- `npm run build` — production UI (`tsc && vite build`). Initial bundle ~450 KB / 126 KB gzip (после редизайна UI; рост — код экранов и строки) + шрифты IBM Plex (локально, `@fontsource`) + ленивые ExcelJS/DocumentEngine/ImportService чанки; PDF — ещё два ленивых чанка: `pdf-*.js` (pdf-lib + fontkit, ~1.15 MB) и `fonts-*.js` (~236 KB).
 - `npm run dev` — только Vite (без Tauri runtime; `TauriDb` упадёт).
 - `npm run tauri dev` — desktop dev. Требует `. "$HOME/.cargo/env"` в свежем shell.
 - `npm run tauri build` — релиз `.dmg`/`.app` под текущую ОС. Cargo cache держит вторые сборки в ~30 сек.
@@ -228,6 +232,8 @@ git push origin main --tags
 - ❌ **Хардкодить английские строки в UI.** Через `t()` всегда.
 - ❌ **Позволять пользователю выбрать «снять с нижней партии»** — это нарушает LIFO. Корректировка — сторно последней выгрузки трюма или правка/сторно партии без списаний, с причиной в audit trail (ADR-0007).
 - ❌ **Округлять промежуточные расчёты** — только финальное отображение/экспорт.
+- ❌ **Грузить шрифт PDF по URL, через `fetch` или ослаблять CSP ради PDF.** Шрифт — только `?inline` из `src/assets/fonts/` (ADR 0009).
+- ❌ **Писать в документ ключ категории SOF (`nor_tendered`) или время в UTC ISO.** Категория — `sofCategoryText(lang, key)`; время событий — как введено (местное время порта); «Generated» — `formatLocalStamp`.
 - ❌ **Класть SOF первым листом в XLSX-экспорт.** Excel/Numbers открывают первый лист по умолчанию; пустой SOF выглядит как сломанный экспорт. Порядок: vessel-name (Load Plan) → SOF → OGV → CRANE CORR.
 - ❌ **Добавлять свой audit-вызов в сервисы** — триггеры покроют. Дублирование запутает.
 - ❌ **Делать API-вызовы к внешним сервисам** в основных функциях (offline-first).

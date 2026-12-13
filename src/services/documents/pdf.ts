@@ -1,7 +1,7 @@
 /**
  * A small page layout over pdf-lib: A4 pages, a running header per document, tables that repeat
  * their header row after a page break, a footer «Generated … · Page n of N» per document.
- * Pure JS, no eval, fonts embedded from bytes — fits the strict CSP of the webview (ADR 0004, ADR 0008).
+ * Pure JS, no eval, fonts embedded from bytes — fits the strict CSP of the webview (ADR 0004, ADR 0009).
  */
 import fontkit from '@pdf-lib/fontkit';
 import { PDFDocument, rgb, type PDFFont, type PDFPage } from 'pdf-lib';

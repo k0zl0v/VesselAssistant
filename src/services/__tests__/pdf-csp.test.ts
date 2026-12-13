@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 // The PDF is generated inside the webview under the strict CSP of tauri.conf.json (ADR 0004):
 // `script-src 'self'` forbids eval / new Function, `connect-src` is IPC only, no remote font.
-// ADR 0008 picks pdf-lib + @pdf-lib/fontkit for that reason; this gate keeps the choice honest.
+// ADR 0009 picks pdf-lib + @pdf-lib/fontkit for that reason; this gate keeps the choice honest.
 const root = new URL('../../../', import.meta.url).pathname;
 
 function jsFiles(dir: string): string[] {
@@ -17,7 +17,7 @@ function jsFiles(dir: string): string[] {
 
 const DYNAMIC_CODE = /(?<![.\w$])eval\s*\(|new\s+Function\s*\(/;
 
-describe('PDF generation fits the strict CSP (ADR 0008)', () => {
+describe('PDF generation fits the strict CSP (ADR 0009)', () => {
   it.each([
     ['pdf-lib (ES build)', 'node_modules/pdf-lib/es'],
     ['@pdf-lib/fontkit (ES build)', 'node_modules/@pdf-lib/fontkit/dist/fontkit.es.js'],

@@ -75,7 +75,7 @@ type CalcResult = Awaited<ReturnType<CalculationService['calculate']>>;
  * Generates the voyage documents. Output is a byte array that the caller writes to disk
  * (save dialog + plugin-fs) and records as a revision.
  *
- * Rules (TZ §6 FR-09/FR-22, §8 rule 16, excel-export skill, ADR 0008):
+ * Rules (TZ §6 FR-09/FR-22, §8 rule 16, excel-export skill, ADR 0009):
  *  - XLSX: values only, no formulas; tonnage cells `0.000`, Empty Vol % `0.0`, Hold # `0`.
  *  - PDF: the same values as text with the same decimals, generated in the webview by pdf-lib with the
  *    embedded IBM Plex font (strict CSP: no eval, no remote font).

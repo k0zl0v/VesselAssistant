@@ -16,14 +16,14 @@ The acceptance criteria from TZ §12 are encoded as automated tests. They're the
 | AT-03 | `CorrectedWeight = ScaleWeight / coefficient` | `services/__tests__/crane.test.ts` (100 / 0.95 = 105.263) |
 | AT-04 | SOF events with `24:00` crossing midnight | `calc/__tests__/time.test.ts` + `services/__tests__/sof.test.ts` (creates `22:00→24:00` then `00:00→04:00` next day) |
 | AT-05 | Load past 98% → warning/block | `calc/__tests__/capacity.test.ts` (`wouldOverload`) + `services/__tests__/cargo-lot.test.ts` (overshoot throws `OVERLOAD:` JSON) |
-| AT-06 | Export Load Plan, OGV, SOF | `services/__tests__/document-engine.test.ts` — 12 tests verify the 4-sheet workbook |
+| AT-06 | Export Load Plan, OGV, SOF — printable and signable | `services/__tests__/document-engine.test.ts` (the 4-sheet workbook, OGV total); `services/__tests__/document-print.test.ts` (SOF as a Standard Time Sheet with Master / Agent blocks, A4 page setup, PDF of the four documents opened by pdf.js); `e2e/specs/s-09-pdf-export.spec.ts` (PDF under the Tauri CSP) |
 | AT-07 | DIANA MARIA 1600 + VELES 1200, discharge 500 → only VELES drops | `calc/__tests__/discharge.test.ts` (pure) + `services/__tests__/ogv.test.ts` (DB) |
 | AT-08 | Subsequent discharge 900 → VELES=0, DIANA=1400 | same files as AT-07 |
 | AT-09 | Vessel name ≠ KAVKAZ IV everywhere | `services/__tests__/document-engine.test.ts` "uses the actual vessel name…", several integration tests use other vessel names |
-| AT-10 | Wheat protein 10.5/11.5/12.5/13.5 | `services/__tests__/cargo-lot.test.ts` (protein_percent stored on lot), UI dropdown in `AddLotForm` |
+| AT-10 | Wheat protein 10.5/11.5/12.5/13.5 | `services/__tests__/cargo-lot.test.ts` (protein_percent stored on lot), UI dropdown in `AddLotForm`; in documents — `document-print.test.ts` `AT-10: …` (every grade of the hold in «Cargo / Protein», one row per lot in «Cargo lots», XLSX and PDF) |
 | AT-11 | Per-hold SF for same cargo | `services/__tests__/calculation.test.ts` — explicit 'AT-11' test using same WHEAT cargo with sf=1.226 vs 1.30 |
 | AT-12 | OGV reads available cargo from main vessel | `services/__tests__/ogv.test.ts` `availableBySource` |
-| AT-13 | Every numeric export cell shows 3 decimals | `services/__tests__/document-engine.test.ts` — walks every sheet asserting numFmt |
+| AT-13 | Every numeric export cell shows 3 decimals | `services/__tests__/document-engine.test.ts` — walks every sheet asserting numFmt (`0.000`; Empty Vol % `0.0` and Hold # `0` are the two exceptions, owner-default decision of Tasks/05); `document-print.test.ts` — the PDF prints the same totals with three decimals |
 
 ## Vitest template
 
