@@ -19,7 +19,7 @@ src/services/
   errors.ts              # AppError + AppErrorCode
   voyageGuard.ts         # withVoyageGuard — closed-voyage mutation guard
   SessionService.ts      # operator identity (app_session): start/current
-  AutoBackupService.ts   # snapshot/rotate(10)/startTimer — AutoBackupHook
+  AutoBackupService.ts   # snapshot / rotate the timer snapshots to 10 (event snapshots stay) / startTimer — AutoBackupHook
   BackupStore.ts         # BackupStore interface + MemoryBackupStore (tests)
 
   VoyageService.ts       # voyages CRUD + close (idempotent) + copy
@@ -31,7 +31,7 @@ src/services/
   CraneShiftService.ts   # 4 crane modes, measurements (excluded), working k, shift sheet, correct()
   OgvVesselService.ts    # the voyage's OGV: holds + cargo plan, barge receipts, sequence plan
   AuditLogService.ts     # read-only viewer over audit_log (+ user_role/reason)
-  BackupService.ts       # exportToJson / importFromJson (15-table envelope)
+  BackupService.ts       # exportToJson / importFromJson (22-table envelope, audit log carried verbatim — ADR-0004)
   ImportService.ts       # parse KAVKAZ-style xlsx → applyImport
   DocumentEngine.ts      # generateLoadPlan(voyage_id) → 4-sheet xlsx bytes
   HoldLotsView.ts        # joined read for the OGV expansion UI
@@ -55,7 +55,7 @@ export interface Db {
 }
 ```
 
-`executeBatch` is the only multi-table mutation primitive: `TauriDb.executeBatch` calls the Rust `execute_batch` command, which acquires one connection from `tauri-plugin-sql`'s own pool and runs the whole batch inside a single `BEGIN IMMEDIATE`, removing the "two writers" risk that `db.transaction`'s separate IPC calls (`BEGIN`/statements/`COMMIT`) don't fully rule out. Every multi-table write uses it: `OgvService.discharge`, `VoyageService.copy`, `CargoLotService.add`, the voyage skeleton of `ImportService.applyImport`, `BackupService.importFromJson`; see `docs/adr/0002-atomic-writes-execute-batch.md` for the rejected alternatives.
+`executeBatch` is the only multi-table mutation primitive: `TauriDb.executeBatch` calls the Rust `execute_batch` command, which acquires one connection from `tauri-plugin-sql`'s own pool and runs the whole batch inside a single `BEGIN IMMEDIATE`, removing the "two writers" risk that `db.transaction`'s separate IPC calls (`BEGIN`/statements/`COMMIT`) don't fully rule out. Every multi-table write uses it: `OgvService.discharge`, `VoyageService.copy`, `CargoLotService.add`, `ImportService.applyImport` (the whole import), `BackupService.importFromJson`; see `docs/adr/0002-atomic-writes-execute-batch.md` for the rejected alternatives.
 
 All services accept `Db` in their constructor. **Don't import a specific impl** — that breaks test isolation. The two impls:
 
@@ -99,7 +99,7 @@ Parameters use `?` positional placeholders (works for both impls). SQL string id
    Throw `new AppError('voyage.not_found', { voyage_id })` etc. UI never sees the raw error — it calls `describeError(e)` (`src/i18n/errors.ts`), which maps a known `AppError` code to a localized, parameterized string and falls back to `error.unexpected` + `reportError(e)` for anything else. **Never `setError(String(e))`** in new code (see `CLAUDE.md` → What NOT to do). The one legacy exception: `CargoLotService.add`'s `OVERLOAD:<json>` prefix (`AddLotForm` still parses it to show overshoot tons) — inherited, not a pattern to repeat.
 7. **A mutating method on a voyage-scoped service that a closed voyage should reject** goes through `withVoyageGuard(db, voyage_id, opts, fn)` (`src/services/voyageGuard.ts`) — see `CargoLotService.add`, `OgvService.discharge`, `SofService.create/update/delete` for the pattern. It resolves `voyage.not_found` / `voyage.closed` / `voyage.closed_reason_required` and clears `app_session.override_reason` after `fn` runs (even on throw).
    **Every mutating method checks the role** (NFR-10): `withVoyageGuard` calls `assertCanWrite(db)` for an open voyage; a method outside the guard calls `await assertCanWrite(this.db)` before its first write. A `viewer` session gets `AppError('role.read_only')`. Add the new method to `MUTATIONS` in `src/services/__tests__/role-guard.test.ts`.
-8. **A service that mutates data reachable by "close voyage / import Excel / import project file / restore backup"** takes an `AutoBackupHook` as a constructor parameter — not optional, not defaulted to a no-op in production code. `VoyageService`, `ImportService`, `BackupService` are the current three; each snapshots (`hook.snapshot(trigger)`) before the mutation, and a throwing hook aborts the whole action. Tests use `NOOP_AUTO_BACKUP` from `src/services/__tests__/helpers.ts` — never import it outside `__tests__/`.
+8. **A service that mutates data reachable by "close voyage / import Excel / restore backup"** takes an `AutoBackupHook` as a constructor parameter — not optional, not defaulted to a no-op in production code. `VoyageService`, `ImportService`, `BackupService` are the current three; each snapshots (`hook.snapshot(trigger)`) before the mutation, and a throwing hook aborts the whole action. Tests use `NOOP_AUTO_BACKUP` from `src/services/__tests__/helpers.ts` — never import it outside `__tests__/`.
 
 ## Integration tests
 

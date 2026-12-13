@@ -16,6 +16,8 @@ The data model is fixed by TZ §9. Migrations live in `src-tauri/migrations/` an
 | 0003 | `0003_operator_context.sql` | `app_session` (single-row operator identity), `audit_log` += `user_role`/`reason`, all 24 audit triggers rewritten to pull the actor from `app_session` instead of a literal `NULL` (see `docs/adr/0001-operator-identity-app-session.md`). |
 | 0004 | `0004_immutability_guards.sql` | `audit_log_no_update`/`audit_log_no_delete` (immutable log), `voyages_no_reopen` (a closed voyage can never go back to `open`). |
 | 0005 | `0005_protein_percent_guard.sql` | `BEFORE INSERT`/`BEFORE UPDATE` triggers on `cargo_lots`/`hold_cargo_parameters` rejecting `protein_percent` outside `{10.5, 11.5, 12.5, 13.5, NULL}` — schema-level FR-19, a trigger rather than a `CHECK` because SQLite can't `ALTER TABLE ... ADD CONSTRAINT` and a table rebuild under FKs/triggers inside the migration transaction risks data loss (NFR-4). |
+| 0006–0009 | crane model, OGV, document revisions, SOF time sheet | 0006 carries `crane_coefficients` rows over into the new crane tables. |
+| 0010 | `0010_drop_crane_coefficients.sql` | Drops `crane_coefficients` and its three audit triggers (dead since 0006). |
 
 ## How to add a new migration (2 steps — both required)
 
@@ -49,7 +51,6 @@ The data model is fixed by TZ §9. Migrations live in `src-tauri/migrations/` an
 | `cargo_layers` | `id, cargo_lot_id, voyage_id, hold_id, source_vessel, loaded_tons, remaining_tons, load_sequence, layer_status` |
 | `operations` | `id, voyage_id, type, event_date, time_from, time_to, source_hold, target_hold, crane_id, tons, description, created_at` |
 | `discharge_allocations` | `id, operation_id, cargo_layer_id, cargo_lot_id, hold_id, source_vessel, discharged_tons, created_at` |
-| `crane_coefficients` | `id, crane_id, operation_type, side, vessel_name, valid_from, valid_to, coefficient` — legacy since 0006, read by nothing; rows carried over into the two tables below |
 | `crane_measurements` (0006) | `id, crane_id, mode, vessel_name, measured_on, coefficient, excluded, note, created_at` — mode ∈ from_own / direct / into_own_port / into_own_starboard |
 | `crane_working_coefficients` (0006) | `id, crane_id, mode, coefficient, valid_from, note, created_at` — UNIQUE (crane_id, mode, valid_from) |
 | `crane_shift_records` (0006) | `id, voyage_id, shift_date, crane_id, mode, scale_tons, coefficient, corrected_tons, operation_id, note, created_at` |
@@ -85,21 +86,19 @@ The data model is fixed by TZ §9. Migrations live in `src-tauri/migrations/` an
 
 ## Audit triggers (0002/0003) — the actor source
 
-- For each of: `voyages`, `cargo_lots`, `cargo_layers`, `discharge_allocations`, `operations`, `sof_events`, `crane_coefficients`, `hold_cargo_parameters` — and, since 0006–0009, the crane, OGV, `documents` and `sof_time_sheets` tables (17 in all, asserted by `src-tauri/tests/migrations.rs`) — three triggers (insert/update/delete) named `audit_<table>_<action>`.
+- For each of: `voyages`, `cargo_lots`, `cargo_layers`, `discharge_allocations`, `operations`, `sof_events`, `hold_cargo_parameters` — and, since 0006–0009, the crane, OGV, `documents` and `sof_time_sheets` tables (16 in all since 0010 dropped `crane_coefficients`, asserted by `src-tauri/tests/migrations.rs`) — three triggers (insert/update/delete) named `audit_<table>_<action>`.
 - Each writes to `audit_log` with `entity_type` = table name, `entity_id` = `NEW.id` or `OLD.id`, `action` = literal, `old_value` / `new_value` = `json_object(...)` of business columns.
 - `created_at` / `updated_at` are excluded from the JSON snapshot.
 - **Actor columns (`user_id`/`user_role`/`reason`, added `0003_operator_context.sql`)** are subselects against `app_session` — `(SELECT operator_name FROM app_session WHERE id = 1)` and its role/reason siblings — not a bind parameter passed by the caller. `app_session` is a single persistent row that `SessionService.start()` writes at every app launch and that `withVoyageGuard` stamps with `override_reason` around a guarded mutation on a closed voyage. This works from any pooled connection and from a `DELETE` trigger (where `NEW` isn't available) precisely because the actor lives in a table row, not in per-connection or per-process state — rejected alternatives (a TEMP table/`PRAGMA`, a bind parameter per call, full password/server auth) are in `docs/adr/0001-operator-identity-app-session.md`.
 - Services never write to `audit_log` directly. A ninth audited table gets its three triggers in a new migration (not an edit to `0002`/`0003`), reading `app_session` the same way.
 
-### The dedupe trigger — critical
+### The dedupe trigger and the restore
 
-```sql
-CREATE TRIGGER audit_log_dedupe BEFORE INSERT ON audit_log
-WHEN EXISTS (SELECT 1 FROM audit_log WHERE id = NEW.id)
-BEGIN SELECT RAISE(IGNORE); END;
-```
+`audit_log_dedupe_explicit_id` (0002) makes an `INSERT` with an already taken `id` a silent no-op. It used to be the restore's answer to id collisions and silently dropped the snapshot's history rows (P0-1 of the 13.12.2026 review). `BackupService.importFromJson` no longer relies on it: in one batch it audits the wipe, drops every `audit_<table>_<action>` trigger of the business tables, inserts the snapshot (ids kept when the target log is empty, appended otherwise) and recreates the triggers from their `sqlite_master` text — `docs/adr/0004-restore-keeps-the-audit-log.md`. Consequence: **a new audit trigger must be named `audit_<table>_<action>`**, or the restore will not lift it and will write synthetic rows.
 
-Without this, `BackupService.importFromJson` collides on `audit_log.id`: the AFTER triggers on business tables fire as the import inserts cargo_lots / voyages / etc., and the IDs they auto-allocate clash with the audit_log rows that arrive later in the same JSON. **DO NOT remove this dedupe trigger** unless you've also rewritten BackupService.
+## Upgrades: the pre-migration snapshot
+
+`tauri-plugin-sql` applies pending migrations at the first `Database.load` from the webview. The host plugin `src-tauri/src/premigrate.rs`, registered before it, runs in `Builder::build` (before any window) and writes `$APPDATA/backups/pre-migrate-<old>-<new>-<UTC>.sqlite` via `VACUUM INTO` when the applied version is below the latest; a failed copy aborts the start-up. `src-tauri/tests/upgrade.rs` builds a v0.1.0 database (0001–0002) with data, checks the snapshot and the upgrade to the latest version row for row. A migration that changes data gets a case there.
 
 ## Denormalization
 
@@ -126,7 +125,7 @@ HAVING ABS(computed - stored) > 0.001;
 - **Loading a lot** (`CargoLotService.add`): reads and the overload guard first, then one `executeBatch` — INSERT cargo_lots (unique sequence), INSERT cargo_layers, conditional `INSERT … SELECT … WHERE NOT EXISTS` into hold_cargo_parameters (only first lot per (voyage, hold, cargo)).
 - **Discharging** (`OgvService.discharge`): SELECT layers ORDER BY load_sequence DESC (read, outside any transaction), run pure `dischargeFromHold`, then one `Db.executeBatch(BatchStatement[])` — INSERT operations + N discharge_allocations + conditional `UPDATE cargo_layers` (`expectRowsAffected: 1` catches a stale read as `AppError('batch.stale')`). Not `db.transaction` — see `docs/adr/0002-atomic-writes-execute-batch.md` for why.
 
-Every multi-table write in `src/services/` goes through `executeBatch` (`CargoLotService.add`, `OgvService.discharge`, `VoyageService.copy`, `ImportService.applyImport` skeleton, `BackupService.importFromJson`); the rest only read, or each mutating method issues a single `execute`. Re-check with `grep -n '\.transaction(\|executeBatch(' src/services/*.ts` — no service calls `db.transaction`. On `TauriDb` its BEGIN/statements/COMMIT are separate IPC calls the plugin pool may serve from different connections; this was observed in the built app (`cannot rollback - no transaction is active`), see `docs/adr/0002-atomic-writes-execute-batch.md`.
+Every multi-table write in `src/services/` goes through `executeBatch` (`CargoLotService.add`, `OgvService.discharge`, `VoyageService.copy`, `ImportService.applyImport` (the whole import), `BackupService.importFromJson`); the rest only read, or each mutating method issues a single `execute`. Re-check with `grep -n '\.transaction(\|executeBatch(' src/services/*.ts` — no service calls `db.transaction`. On `TauriDb` its BEGIN/statements/COMMIT are separate IPC calls the plugin pool may serve from different connections; this was observed in the built app (`cannot rollback - no transaction is active`), see `docs/adr/0002-atomic-writes-execute-batch.md`.
 
 ## Common pitfalls
 
@@ -135,5 +134,5 @@ Every multi-table write in `src/services/` goes through `executeBatch` (`CargoLo
 - **Using INTEGER for tonnage.** Loses precision.
 - **Bundling schema + seed data in one migration.** Seed via `seedDemo.ts` in app code or `seedReferenceData` in test helpers.
 - **No unique on `(voyage_id, hold_id, load_sequence)` for `cargo_lots`.** Two lots with the same sequence break LIFO ordering silently.
-- **Forgetting the dedupe trigger** when adding new tables to audit.
+- **Naming an audit trigger anything but `audit_<table>_<action>`** — the restore lifts triggers by that name (ADR-0004).
 - **Adding a new audited table but not all 3 triggers.** If only INSERT trigger exists, UPDATE/DELETE silently miss the audit log.

@@ -2,7 +2,7 @@
 
 Offline-first desktop-приложение для расчётов погрузки/разгрузки судов и оформления судовой документации (Load/Stowage Plan, OGV, Crane Correction, SOF). Работает автономно на судовом ПК без backend и постоянного интернета.
 
-**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 19 пользовательских сценариев `Requirements/scenarios.md` (S-1..S-19, трассировка — `docs/testing/scenario-traceability.md`). 632 Vitest, 10 e2e (Playwright, ×3 повтора стабильно), 11 Rust — всё зелёное, 0 skipped. По трассировке 11 сценариев покрыты, 8 — частично: у каждого причина — расхождение продукта со сценарием, список в том же файле. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001.
+**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 19 пользовательских сценариев `Requirements/scenarios.md` (S-1..S-19, трассировка — `docs/testing/scenario-traceability.md`). 624 Vitest, 7 e2e (Playwright, ×3 повтора стабильно), 17 Rust — всё зелёное, 0 skipped. По трассировке 11 сценариев покрыты, 8 — частично: у каждого причина — расхождение продукта со сценарием, список в том же файле. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001.
 
 ## Source of truth
 
@@ -31,7 +31,7 @@ Offline-first desktop-приложение для расчётов погруз�
 - **SF** (Stowage Factor) — удельный погрузочный объём; **разный** для разных трюмов/судов/партий.
 - **Protein** — % протеина в пшенице. Допустимые значения: 10.5, 11.5, 12.5, 13.5.
 - **FillPercent** — допустимый процент заполнения трюма. Для MVP **только 0.98**.
-- **Crane correction** — поправка веса по крану. Четыре режима: `from_own` (ИЗ СЕБЯ), `direct` (ПРЯМОЙ ВАРИАНТ, баржа → OGV), `into_own_port` / `into_own_starboard` (В СЕБЯ, по бортам). История замеров `(судно, дата, k)` с флагом исключения, рабочий коэффициент задаётся вручную (`crane_working_coefficients`), лист смены `crane_shift_records`: скорректированный = вес по весам ÷ k. **В остатки трюмов и Load Plan идёт вес по весам**, скорректированный — только в лист CRANE CORR. (`CraneShiftService`, excel-reference §2). Старая таблица `crane_coefficients` больше ничем не читается.
+- **Crane correction** — поправка веса по крану. Четыре режима: `from_own` (ИЗ СЕБЯ), `direct` (ПРЯМОЙ ВАРИАНТ, баржа → OGV), `into_own_port` / `into_own_starboard` (В СЕБЯ, по бортам). История замеров `(судно, дата, k)` с флагом исключения, рабочий коэффициент задаётся вручную (`crane_working_coefficients`), лист смены `crane_shift_records`: скорректированный = вес по весам ÷ k. **В остатки трюмов и Load Plan идёт вес по весам**, скорректированный — только в лист CRANE CORR. (`CraneShiftService`, excel-reference §2). Старая таблица `crane_coefficients` удалена миграцией `0010` (её строки перенесены в `0006`).
 
 ## Hard business rules (нарушать запрещено)
 
@@ -131,6 +131,7 @@ src-tauri/
   src/main.rs              # vessel_assistant_lib::run()
   src/batch.rs             # run_batch — одна IMMEDIATE-транзакция, typed bind, rollback
   src/commands.rs          # execute_batch Tauri-команда, соединение из пула plugin-sql
+  src/premigrate.rs        # копия файла БД (VACUUM INTO) перед миграциями, плагин до plugin-sql
   migrations/
     0001_initial_schema.sql
     0002_audit_triggers.sql
@@ -141,7 +142,8 @@ src-tauri/
     0007_ogv_vessel.sql           # OGV: судно, трюмы, поступления, sequence plan
     0008_document_revisions.sql   # ревизии экспорта в documents
     0009_sof_time_sheet.sql       # нерасчётные поля шапки Time Sheet
-  tests/                   # common/mod.rs (fresh_db), batch.rs, migrations.rs — 11 тестов
+    0010_drop_crane_coefficients.sql  # удаление мёртвой таблицы и её триггеров
+  tests/                   # common/mod.rs (fresh_db, migrator), batch.rs, migrations.rs, upgrade.rs (апгрейд с v0.1.0) — 17 тестов
   capabilities/default.json
   Cargo.toml tauri.conf.json
   icons/
@@ -159,7 +161,7 @@ scripts/
 ## Commands
 
 - `npm install` — зависимости.
-- `npm test` / `npm run test:watch` — Vitest (632 теста). Отдельные уровни и остальные раннеры — «Пирамида тестов» ниже.
+- `npm test` / `npm run test:watch` — Vitest (624 теста). Отдельные уровни и остальные раннеры — «Пирамида тестов» ниже.
 - `npm run typecheck` — три прогона `tsc --noEmit`: корень, `e2e/`, `e2e-smoke/`.
 - `npm run build` — production UI (`tsc && vite build`). Initial bundle ~450 KB / 126 KB gzip (после редизайна UI; рост — код экранов и строки) + шрифты IBM Plex (локально, `@fontsource`) + ленивые ExcelJS/DocumentEngine/ImportService чанки.
 - `npm run dev` — только Vite (без Tauri runtime; `TauriDb` упадёт).
@@ -198,14 +200,15 @@ git push origin main --tags
 - **TypeScript strict mode**, никаких `any`. Type-only импорты через `import type` где можно.
 - **Расчётные функции (`src/calc/`) pure и детерминированные**. Не читают БД, не зависят от `Date.now()` — время передаётся параметром.
 - **Сервисы (`src/services/`) зависят только от интерфейса `Db`** — не от конкретной импл. Это позволяет интеграционным тестам работать через in-memory better-sqlite3.
-- **Транзакционность мутаций.** Операция, затрагивающая >1 таблицы, собирается как один `Db.executeBatch(BatchStatement[])` (`OgvService.discharge`, `VoyageService.copy`, `CargoLotService.add`, `ImportService.applyImport` (скелет рейса), `BackupService.importFromJson`); чтения и проверки — до пакета, в пакет идут только записи: все statement'ы идут на одно соединение из пула `tauri-plugin-sql`, `BEGIN IMMEDIATE`→`COMMIT`/`ROLLBACK` считает Rust (`src-tauri/src/batch.rs`), а не JS. `db.transaction` в сервисах не используется: на `TauriDb` его `BEGIN`/запросы/`COMMIT` — отдельные IPC-вызовы, которые пул может раздать разным соединениям (см. `docs/adr/0002-atomic-writes-execute-batch.md`).
+- **Транзакционность мутаций.** Операция, затрагивающая >1 таблицы, собирается как один `Db.executeBatch(BatchStatement[])` (`OgvService.discharge`, `VoyageService.copy`, `CargoLotService.add`, `ImportService.applyImport` (весь импорт: справочники, рейс, партии, выгрузки), `BackupService.importFromJson`); чтения и проверки — до пакета, в пакет идут только записи: все statement'ы идут на одно соединение из пула `tauri-plugin-sql`, `BEGIN IMMEDIATE`→`COMMIT`/`ROLLBACK` считает Rust (`src-tauri/src/batch.rs`), а не JS. `db.transaction` в сервисах не используется: на `TauriDb` его `BEGIN`/запросы/`COMMIT` — отдельные IPC-вызовы, которые пул может раздать разным соединениям (см. `docs/adr/0002-atomic-writes-execute-batch.md`).
 - **Guard закрытого рейса — `withVoyageGuard`** (`src/services/voyageGuard.ts`). Оборачивает `CargoLotService.add`, `OgvService.discharge`, `SofService.create/update/delete`: закрытый рейс отклоняет мутацию, если вызывающий не `supervisor`/`admin` с непустой причиной (пишется в `audit_log`, чистится после). Новый мутирующий метод сервиса — тоже через этот guard, если рейс может быть закрыт.
 - **Роль «только просмотр» — `assertCanWrite`** (там же, `voyageGuard.ts`; NFR-10). Сессия с ролью из `ROLES_READ_ONLY` (`viewer`) получает `AppError('role.read_only')` на любой мутации. `withVoyageGuard` вызывает проверку сам; метод вне guard'а (`VoyageService.create/copy/close`, `ReferenceService.create*`, `PortService.create`, замеры и рабочие коэффициенты `CraneShiftService`, `BackupService.importFromJson`, `ImportService.applyImport`) вызывает её первой строкой перед записью. Экспорт и запись ревизии документа (`DocumentRevisionService.record`) открыты всем ролям. Новый мутирующий метод добавляется в список `MUTATIONS` в `role-guard.test.ts`. В UI ввод прячет `canEdit` из `useVoyage()` (рейс открыт и роль пишет), причину показывает `LockNote`.
 - **Ошибки сервисов — `AppError`** (`src/services/errors.ts`), не голый `Error`/строка. UI переводит через `describeError(e)` (`src/i18n/errors.ts`) — никогда `String(e)` (см. «What NOT to do»). Исключение: `CargoLotService.add`'s `OVERLOAD:<json>` (унаследовано, не мигрировано — вне скоупа этой ветки).
-- **Автобэкап — обязательный параметр конструктора.** `VoyageService`/`ImportService`/`BackupService` принимают `AutoBackupHook` последним аргументом; продовый код всегда передаёт реальный `AutoBackupService` (`src/autoBackup.ts`), тесты — `NOOP_AUTO_BACKUP` (`src/services/__tests__/helpers.ts`). Не подставлять no-op в прод-код.
+- **Автобэкап — обязательный параметр конструктора.** `VoyageService`/`ImportService`/`BackupService` принимают `AutoBackupHook` последним аргументом; продовый код всегда передаёт реальный `AutoBackupService` (`src/autoBackup.ts`), тесты — `NOOP_AUTO_BACKUP` (`src/services/__tests__/helpers.ts`). Не подставлять no-op в прод-код. Ротация (`AUTO_BACKUP_KEEP = 10`) касается только снимков по таймеру; снимки перед закрытием рейса, импортом Excel и restore автоматически не удаляются.
 - **ID — `crypto.randomUUID()`**. SQLite `id` колонки — `TEXT PRIMARY KEY`. Исключение: `audit_log.id` — `INTEGER AUTOINCREMENT`.
 - **Округление только на границе UI/экспорта** через `formatTons` (или `numFmt = '0.000'` в ExcelJS). В БД и расчётах храним полную точность IEEE 754 double.
 - **Все публичные функции CalculationService покрыты тестами**, включая Appendix C baseline (`src/fixtures/kavkaz-iv.ts` → On Board = 23683.955, Total Empty 98% = 15881.924).
+- **Перед миграциями — копия файла базы.** `tauri-plugin-sql` мигрирует при первом `Database.load` из webview; плагин `premigrate` (`src-tauri/src/premigrate.rs`) зарегистрирован раньше и в `Builder::build`, до создания окон, пишет `$APPDATA/backups/pre-migrate-<old>-<new>-<UTC>.sqlite`, если применённая версия ниже последней. Сбой копии останавливает запуск. Апгрейд базы v0.1.0 с данными проверяет `src-tauri/tests/upgrade.rs`.
 - **Новая SQL миграция?** Два действия: создать `src-tauri/migrations/NNNN_*.sql`, добавить в `migrations()` (`src-tauri/src/lib.rs`). Мирроить в тестах вручную не нужно — `src/services/__tests__/helpers.ts` `openTestDb` читает каталог `src-tauri/migrations/` по маске `\d{4}_.+\.sql` и применяет по имени файла. Страж — `cargo test` (`src-tauri/tests/migrations.rs`): падает, если число файлов ≠ длине `migrations()` или версии не непрерывны с 1.
 - **Аудит — автоматический, актор — `app_session`.** SQL-триггеры (`0002_audit_triggers.sql`, актор-колонки добавлены `0003_operator_context.sql`) пишут в `audit_log` для каждого `INSERT/UPDATE/DELETE` восьми ключевых таблиц, подставляя `user_id`/`user_role`/`reason` из единственной строки `app_session` (id=1, пишет `SessionService.start()`/`withVoyageGuard`). Сервисы аудит-логирование не вызывают.
 - **i18n:** все user-facing строки — через `t('key')`. Новый ключ → добавить в `src/i18n/en.ts` И `src/i18n/ru.ts` (typecheck заставит). Тесты сервисов пишут английские error-messages — это OK, они не пропускаются в UI без `t()`.
@@ -236,7 +239,7 @@ git push origin main --tags
 ## Lessons from MVP build (для будущих изменений)
 
 - **Параллельные агенты на аддитивном коде работают.** Wave 1 (DocumentEngine extension + BackupService + ImportService) — 3 агента, нулевые конфликты, потому что каждый писал в свои файлы. Конфликтные изменения (i18n, общий tsconfig) — solo.
-- **`audit_log.id` AUTOINCREMENT + триггеры × BackupService.importFromJson коллизия.** Триггеры на бизнес-таблицах генерят rows во время import → ID совпадают с теми, что прилетают из JSON-снимка. Решение в текущем коде: `BEFORE INSERT` дедупликационный триггер на `audit_log` с `RAISE(IGNORE)`. При добавлении новых триггеров — учитывать.
+- **`audit_log.id` AUTOINCREMENT + триггеры × BackupService.importFromJson коллизия.** Триггеры на бизнес-таблицах писали свои строки во время restore, а `audit_log_dedupe_explicit_id` молча отбрасывал строки снимка с теми же `id`: журнал переписывался на оператора принимающего ПК (P0-1 ревью 13.12.2026). Сейчас restore в одном пакете снимает триггеры аудита бизнес-таблиц на время вставки и восстанавливает их из `sqlite_master` (`docs/adr/0004-restore-keeps-the-audit-log.md`). Новый триггер аудита называть `audit_<table>_<action>`, иначе restore его не снимет.
 - **`hold_cargo_parameters.sf` — кеш SF от первого лота в `(voyage, hold, cargo)`.** `CargoLotService.add` авто-создаёт строку при первом лоте; **последующие лоты НЕ перезаписывают** SF (один SF на трюм, как в исходном Excel). При расчётах capacity берётся из `hold_cargo_parameters`, не из `cargo_lots`.
 - **AT-05 SF-источник для guard.** Overload-проверка использует SF *самого нового лота* (`input.sf`), а не уже сохранённый в `hold_cargo_parameters`. Логика: оператор сейчас декларирует физику этого груза — этим и проверяем.
 - **Cross-compile macOS → Windows для Tauri невозможен.** Установщики используют WiX/NSIS — Windows-specific. Решение: GitHub Actions matrix.
