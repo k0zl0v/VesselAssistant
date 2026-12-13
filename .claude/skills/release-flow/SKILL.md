@@ -121,15 +121,15 @@ Useful for personal testing — just remember the user's Mac determines the arch
 ```
 
 `downloadBootstrapper` keeps the .msi small (~7 MB) and downloads WebView2 at install time on machines that don't have it (older Windows 10 builds). Windows 11 ships WebView2 by default. Alternatives:
-- `embedBootstrapper` — same bootstrapper but embedded, slightly larger installer, works offline.
-- `offlineInstaller` — full WebView2 runtime embedded (~150 MB), works on totally offline machines.
+- `embedBootstrapper` — same bootstrapper but embedded (+~1.8 MB). It still downloads the runtime, so it **needs internet** too.
+- `offlineInstaller` — full WebView2 runtime embedded (+~127 MB), works on totally offline machines. Use it for ships and USB delivery.
 - `skip` — assume present; will silently fail to start if not.
 
 ## Database migration on upgrade
 
 When users install a newer .dmg/.msi over an older version, the SQLite DB at:
 - macOS: `~/Library/Application Support/com.vesselassistant.app/vessel_assistant.db`
-- Windows: `%LOCALAPPDATA%\com.vesselassistant.app\vessel_assistant.db`
+- Windows: `%APPDATA%\com.vesselassistant.app\vessel_assistant.db` (Roaming: `tauri-plugin-sql` uses `app_config_dir()`, `wrapper.rs:79-81` in 2.4.0)
 
 is **preserved**. The .app/.exe replace touches only the application bundle, not user data.
 
