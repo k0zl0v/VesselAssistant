@@ -33,23 +33,7 @@ jobs:
         with:
           predicate-quantifier: 'every'
           filters: |
-            # Supply chain: no high npm advisory in the shipped dependency tree, no RustSec
-  # vulnerability in src-tauri/Cargo.lock. cargo-audit comes as a prebuilt binary
-  # (taiki-e/install-action), so nothing is compiled and nothing is installed locally.
-  audit:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version-file: .nvmrc
-      - run: npm audit --omit=dev --audit-level=high
-      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
-        with:
-          tool: cargo-audit
-      - run: cargo audit --file src-tauri/Cargo.lock
-
-  rust:
+            rust:
               - '**'
               - '!**/*.md'
               - '!.claude/**'
@@ -75,6 +59,22 @@ jobs:
         env:
           CI: true
       - run: node scripts/assert-no-skips.mjs reports/unit.json test-results/e2e.json
+
+  # Supply chain: no high npm advisory in the shipped dependency tree, no RustSec
+  # vulnerability in src-tauri/Cargo.lock. cargo-audit comes as a prebuilt binary
+  # (taiki-e/install-action), so nothing is compiled and nothing is installed locally.
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm audit --omit=dev --audit-level=high
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-audit
+      - run: cargo audit --file src-tauri/Cargo.lock
 
   rust:
     needs: changes
