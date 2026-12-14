@@ -22,7 +22,14 @@ export async function loadXlsx(bytes: Uint8Array): Promise<ExcelJS.Workbook> {
  */
 export async function seedAppendixCVoyage(
   db: NodeDb,
-  opts: { vesselName: string; voyageNo: string; sourceVessel: (holdNo: number) => string; dischargeDate: string },
+  opts: {
+    vesselName: string;
+    voyageNo: string;
+    sourceVessel: (holdNo: number) => string;
+    dischargeDate: string;
+    /** Pins `loaded_at` and with it the loading operation's `event_date`; default: the clock. */
+    loadedAt?: string;
+  },
 ): Promise<{ vesselId: string; voyageId: string }> {
   const vesselId = crypto.randomUUID();
   await db.execute(`INSERT INTO vessels (id, name, flag) VALUES (?, ?, ?)`, [vesselId, opts.vesselName, 'PANAMA']);
@@ -55,6 +62,7 @@ export async function seedAppendixCVoyage(
       sf: h.sf,
       planned_tons: h.loaded_tons,
       loaded_tons: h.loaded_tons,
+      ...(opts.loadedAt ? { loaded_at: opts.loadedAt } : {}),
     });
     if (h.discharged_tons > 0) {
       await ogv.discharge({

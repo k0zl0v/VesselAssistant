@@ -23,6 +23,7 @@ import { NOOP_AUTO_BACKUP, openTestDb } from './helpers';
  * drawn in the PDF is the same on every machine; the rest of the tokens — documentShape.ts.
  */
 const NOW = new Date(Date.UTC(2026, 4, 3, 14, 7, 0));
+const LOADED_AT = '2026-04-30T08:00:00.000Z';
 
 /** Appendix C (end of S-4) with ports, a time sheet header, SOF of every shape and two crane shifts. */
 async function seedFullVoyage(db: NodeDb): Promise<string> {
@@ -31,6 +32,9 @@ async function seedFullVoyage(db: NodeDb): Promise<string> {
     voyageNo: 'NS-07',
     sourceVessel: (h) => (h % 2 === 1 ? 'DIANA MARIA' : 'VELES'),
     dischargeDate: '2026-05-01',
+    // The loading operation's event_date is a bare date the shape does not tokenise: without a pinned
+    // loaded_at it is the day of the run, and the audit snapshot broke at midnight (14.12.2026).
+    loadedAt: LOADED_AT,
   });
   await db.execute(`INSERT INTO ports (id, name) VALUES ('p-load', 'KAVKAZ ROAD'), ('p-disch', 'ALEXANDRIA')`);
   await db.execute(`UPDATE voyages SET loading_port_id = 'p-load', discharging_port_id = 'p-disch' WHERE id = ?`, [voyageId]);
@@ -90,8 +94,8 @@ async function seedFullVoyage(db: NodeDb): Promise<string> {
     `SELECT h.id FROM holds h JOIN voyages v ON v.vessel_id = h.vessel_id WHERE v.id = ? AND h.hold_no = 2`,
     [voyageId],
   );
-  await lots.add({ voyage_id: voyageId, source_vessel: 'VELES', cargo_id: cargo.get('SFM')!, hold_id: hold1!.id, sf: 1.44, planned_tons: 50, loaded_tons: 50, bl_no: 'BL-77' });
-  await lots.add({ voyage_id: voyageId, source_vessel: 'DIANA MARIA', cargo_id: cargo.get('WHEAT')!, hold_id: hold2!.id, sf: 1.226, protein_percent: 12.5, planned_tons: 30, loaded_tons: 30 });
+  await lots.add({ voyage_id: voyageId, source_vessel: 'VELES', cargo_id: cargo.get('SFM')!, hold_id: hold1!.id, sf: 1.44, planned_tons: 50, loaded_tons: 50, bl_no: 'BL-77', loaded_at: LOADED_AT });
+  await lots.add({ voyage_id: voyageId, source_vessel: 'DIANA MARIA', cargo_id: cargo.get('WHEAT')!, hold_id: hold2!.id, sf: 1.226, protein_percent: 12.5, planned_tons: 30, loaded_tons: 30, loaded_at: LOADED_AT });
   await crane.recordShift({
     voyage_id: voyageId,
     shift_date: '2026-05-05',

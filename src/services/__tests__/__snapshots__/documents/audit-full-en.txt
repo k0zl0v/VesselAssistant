@@ -147,7 +147,7 @@ row 17
   F17 {"v":"Operator"}
   G17 {"v":""}
   H17 {"v":""}
-  I17 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":4082.0,\"description\":\"DIANA MARIA\",\"cargo_lot_id\":\"<UUID>\"}"}
+  I17 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-04-30\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":4082.0,\"description\":\"DIANA MARIA\",\"cargo_lot_id\":\"<UUID>\"}"}
 row 18
   A18 {"v":"<DB_TIME>"}
   B18 {"v":"Lot"}
@@ -187,7 +187,7 @@ row 21
   F21 {"v":"Operator"}
   G21 {"v":""}
   H21 {"v":""}
-  I21 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":7073.0,\"description\":\"VELES\",\"cargo_lot_id\":\"<UUID>\"}"}
+  I21 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-04-30\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":7073.0,\"description\":\"VELES\",\"cargo_lot_id\":\"<UUID>\"}"}
 row 22
   A22 {"v":"<DB_TIME>"}
   B22 {"v":"Lot"}
@@ -227,7 +227,7 @@ row 25
   F25 {"v":"Operator"}
   G25 {"v":""}
   H25 {"v":""}
-  I25 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":4002.0,\"description\":\"DIANA MARIA\",\"cargo_lot_id\":\"<UUID>\"}"}
+  I25 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-04-30\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":4002.0,\"description\":\"DIANA MARIA\",\"cargo_lot_id\":\"<UUID>\"}"}
 row 26
   A26 {"v":"<DB_TIME>"}
   B26 {"v":"Operation"}
@@ -297,7 +297,7 @@ row 32
   F32 {"v":"Operator"}
   G32 {"v":""}
   H32 {"v":""}
-  I32 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":6365.0,\"description\":\"VELES\",\"cargo_lot_id\":\"<UUID>\"}"}
+  I32 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-04-30\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":6365.0,\"description\":\"VELES\",\"cargo_lot_id\":\"<UUID>\"}"}
 row 33
   A33 {"v":"<DB_TIME>"}
   B33 {"v":"Lot"}
@@ -337,7 +337,7 @@ row 36
   F36 {"v":"Operator"}
   G36 {"v":""}
   H36 {"v":""}
-  I36 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":4162.955,\"description\":\"DIANA MARIA\",\"cargo_lot_id\":\"<UUID>\"}"}
+  I36 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-04-30\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":4162.955,\"description\":\"DIANA MARIA\",\"cargo_lot_id\":\"<UUID>\"}"}
 row 37
   A37 {"v":"<DB_TIME>"}
   B37 {"v":"Operation"}
@@ -597,7 +597,7 @@ row 62
   F62 {"v":"Operator"}
   G62 {"v":""}
   H62 {"v":""}
-  I62 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":50.0,\"description\":\"VELES\",\"cargo_lot_id\":\"<UUID>\"}"}
+  I62 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-04-30\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":50.0,\"description\":\"VELES\",\"cargo_lot_id\":\"<UUID>\"}"}
 row 63
   A63 {"v":"<DB_TIME>"}
   B63 {"v":"Lot"}
@@ -627,7 +627,7 @@ row 65
   F65 {"v":"Operator"}
   G65 {"v":""}
   H65 {"v":""}
-  I65 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-12-13\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":30.0,\"description\":\"DIANA MARIA\",\"cargo_lot_id\":\"<UUID>\"}"}
+  I65 {"v":"{\"id\":\"<UUID>\",\"voyage_id\":\"<UUID>\",\"type\":\"loading\",\"event_date\":\"2026-04-30\",\"time_from\":null,\"time_to\":null,\"source_hold\":null,\"target_hold\":\"<UUID>\",\"crane_id\":null,\"tons\":30.0,\"description\":\"DIANA MARIA\",\"cargo_lot_id\":\"<UUID>\"}"}
 row 66
   A66 {"v":"<DB_TIME>"}
   B66 {"v":"Crane shift record"}
