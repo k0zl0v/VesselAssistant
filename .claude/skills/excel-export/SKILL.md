@@ -12,7 +12,7 @@ The application must reproduce the structure of the original Excel template `Kav
 | `generateLoadPlan(voyage_id, { lang, now })` | four-sheet workbook: Load Plan + SOF + OGV + Crane Correction | `load_plan` |
 | `generatePdf(voyage_id, { lang, now, documents })` | the same four documents in one PDF, each from a new page with its own page numbers; `documents: ['sof']` — the SOF alone for signature | `documents_pdf` / `sof_pdf` |
 | `generateCargoOriginXlsx` / `generateCargoOriginPdf` | FR-18 report: remains by source vessel (+ TOTAL = on board), layers by hold, write-offs per operation | `cargo_origin_xlsx` / `cargo_origin_pdf` |
-| `generateAuditLog(voyage_id, { now })` | the audit trail, one sheet | `audit_log` |
+| `generateAuditLog(voyage_id, { lang, now })` | the audit trail, one sheet; sheet name, title, columns, tables, actions and roles in the document language, reason and operator as typed (ADR-0018) | `audit_log` |
 
 Both formats render from one read model, `src/services/documents/model.ts` — never query the DB twice in two shapes. `lang` defaults to `'en'` in the engine; the UI passes the language picked on the Documents screen (default: UI language). Strings: `docT(lang, key)` over `src/i18n/parts/docExport.ts` + `sof.category.*`, `sof.sheet.field.*`, `cranes.mode.*`.
 
@@ -24,6 +24,8 @@ Both formats render from one read model, `src/services/documents/model.ts` — n
 | 2 | `SOF` | `SofService.list` |
 | 3 | `OGV` | `discharge_allocations` JOIN `operations` |
 | 4 | `CRANE CORR.` | `crane_shift_records` (scale ÷ k = corrected, TOTAL per shift) + `crane_working_coefficients` with the average of included `crane_measurements` |
+
+Sheet names `SOF`, `OGV`, `CRANE CORR.` stay English in a Russian document too: they are the template's names and the import finds those sheets by name (ADR-0018). Only the single-sheet reports nobody imports translate their sheet name — cargo origin and audit log.
 
 ⚠ **Load Plan goes first**, NOT SOF (which the original Excel had as sheet 1). Excel and Numbers open the first sheet by default; an empty SOF (no events recorded yet) makes the file *look* broken to a fresh user. Load Plan always has data, so it's the safe default view. This was a real bug fix — see commit `ebc7f65`.
 

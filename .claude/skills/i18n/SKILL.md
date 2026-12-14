@@ -81,7 +81,7 @@ The typical SOF events are a reference table, `sof_event_types` (migration `0013
 
 ## Document language (NFR-13, ADR 0009)
 
-Documents are not rendered through the UI store: every `DocumentEngine` method takes `lang: 'en' | 'ru'` and reads keys through `docT(lang, key)` (`src/services/documents/text.ts`). Document-only keys live in `src/i18n/parts/docExport.ts` (`doc.*`); the export controls' keys are at its end. The UI passes the language picked on the Documents screen (default: the UI language, `useLang()`).
+Documents are not rendered through the UI store: every `DocumentEngine` method takes `lang: 'en' | 'ru'` and reads keys through `docT(lang, key)` (`src/services/documents/text.ts`). Document-only keys live in `src/i18n/parts/docExport.ts` (`doc.*`); the export controls' keys are at its end. The audit log export prints tables, actions and roles through `auditEntityText`/`auditActionText`/`auditRoleText` over the same `audit.entity.*`, `audit.action.*`, `session.role.*` keys as the audit screen; the map is `src/services/auditLabels.ts` — a new audited table gets its key there and in en + ru. The UI passes the language picked on the Documents screen (default: the UI language, `useLang()`).
 
 ## Strings with embedded HTML
 
@@ -97,7 +97,7 @@ Be cautious — only put plain inline emphasis tags here, never user-derived con
 
 - **Service-layer error messages** — they go to logs and stay in English. UI catches and either shows raw or wraps in a translated header. The old `OVERLOAD:` marker is gone (PROJ-0021/13): the overload is `AppError('lot.add_overload')` with its text in `error.lot.add_overload`.
 - **DB column names, SQL, migration descriptions** — engineering-facing, English only.
-- **XLSX export sheet names** ("SOF", "OGV", "CRANE CORR.") — match the original template, language-neutral.
+- **XLSX export sheet names** ("SOF", "OGV", "CRANE CORR.") — match the original template, language-neutral; the import finds them by name (ADR-0018). The single-sheet cargo origin and audit log exports do translate their sheet name.
 - **Numeric formatting** — uses `formatTons`/`toFixed`, locale-neutral. Localizing decimal/thousands separators is out of scope.
 - **Date format `YYYY-MM-DD`** — ISO, language-neutral.
 
