@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // Which signing a release build does, decided from the secrets that exist (PROJ-0021/09, ADR-0016).
 //
 //   node scripts/ci-signing.mjs <macos|windows> [--release]

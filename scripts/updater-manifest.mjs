@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // latest.json for tauri-plugin-updater from the signed bundles of a release (PROJ-0021/09, ADR-0016).
 //
 //   node scripts/updater-manifest.mjs --dir <assets> --version X.Y.Z --base-url <url> \
