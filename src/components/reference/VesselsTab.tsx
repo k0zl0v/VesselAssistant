@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { parseDecimal } from '../../calc/input';
-import { formatPercent, formatTons } from '../../calc/round';
+import { formatPercent, formatSfs, formatTons } from '../../calc/round';
 import { getDb } from '../../db';
 import { useT } from '../../i18n';
 import { ReferenceService, type Cargo, type Hold, type Vessel } from '../../services/ReferenceService';
@@ -317,7 +317,7 @@ function HoldRow({
           <span className="zero">—</span>
         )}
       </td>
-      <td className="num muted">{calc?.sf != null ? formatTons(calc.sf) : <span className="zero">—</span>}</td>
+      <td className="num muted">{calc && calc.sfs.length > 0 ? formatSfs(calc.sfs) : <span className="zero">—</span>}</td>
       <td className="muted refs-small">{hold.notes ?? '—'}</td>
       {onEdit && (
         <td className="refs-row-actions">

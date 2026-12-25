@@ -22,6 +22,7 @@ const makeHoldCalc = (overrides: Partial<VoyageHoldCalc>): VoyageHoldCalc => ({
   hold_no: 1,
   volume_m3: 5000,
   sf: 1.2,
+  sfs: [1.2],
   planned_sf: 1.2,
   fill_percent: 0.98,
   planned_tons: 100,
@@ -39,6 +40,7 @@ const makeHoldCalc = (overrides: Partial<VoyageHoldCalc>): VoyageHoldCalc => ({
   empty_volume_percent: 95,
   filled_volume_percent: 5,
   free_volume_m3: 5000,
+  free_volume_98_m3: 4900,
   ...overrides,
 });
 
@@ -164,7 +166,7 @@ describe('HoldTable (S-3: free space per hold for the next barge)', () => {
           makeHoldCalc({ hold_no: 1, planned_tons: 1500, loaded_tons: 1200, remain_to_load_tons: 300 }),
           makeHoldCalc({ hold_no: 2 }),
         ]}
-        totals={{ on_board: 1300, total_loaded: 1300, total_remain_to_load: 300, total_discharged: 0, total_empty_100: 0, total_empty_98: 0 }}
+        totals={{ on_board: 1300, total_loaded: 1300, total_remain_to_load: 300, total_discharged: 0, total_empty_100: 0, total_empty_98: 0, mixed_free_100_m3: null, mixed_free_98_m3: null }}
         summaries={{}}
       />,
     );
@@ -179,7 +181,7 @@ describe('HoldTable (S-3: free space per hold for the next barge)', () => {
     render(
       <HoldTable
         holds={[makeHoldCalc({ planned_tons: 100, loaded_tons: 120, remain_to_load_tons: -20 })]}
-        totals={{ on_board: 120, total_loaded: 120, total_remain_to_load: -20, total_discharged: 0, total_empty_100: 0, total_empty_98: 0 }}
+        totals={{ on_board: 120, total_loaded: 120, total_remain_to_load: -20, total_discharged: 0, total_empty_100: 0, total_empty_98: 0, mixed_free_100_m3: null, mixed_free_98_m3: null }}
         summaries={{}}
       />,
     );
@@ -194,7 +196,7 @@ describe('HoldTable (S-3: free space per hold for the next barge)', () => {
           makeHoldCalc({ hold_no: 1, remain_tons: -50 }),
           makeHoldCalc({ hold_no: 2, remain_tons: 100 }),
         ]}
-        totals={{ on_board: 50, total_loaded: 200, total_remain_to_load: 0, total_discharged: 0, total_empty_100: 0, total_empty_98: 0 }}
+        totals={{ on_board: 50, total_loaded: 200, total_remain_to_load: 0, total_discharged: 0, total_empty_100: 0, total_empty_98: 0, mixed_free_100_m3: null, mixed_free_98_m3: null }}
         summaries={{}}
       />,
     );

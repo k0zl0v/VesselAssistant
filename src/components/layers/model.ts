@@ -25,11 +25,12 @@ export interface StackLayer {
 export interface HoldStack {
   hold_id: string;
   hold_no: number;
-  sf: number | null;
+  sfs: number[];
   remain_tons: number;
   empty_space_98: number | null;
+  free_volume_98_m3: number;
   capacity_tons_98: number | null;
-  /** Position of the 98 % line, % of the stack; null without an SF. */
+  /** Position of the 98 % line, % of the stack; null without one SF for the hold. */
   capPct: number | null;
   layers: StackLayer[];
 }
@@ -58,9 +59,10 @@ export function buildStacks(holds: VoyageHoldCalc[], layers: LayerView[]): HoldS
       return {
         hold_id: h.hold_id,
         hold_no: h.hold_no,
-        sf: h.sf,
+        sfs: h.sfs,
         remain_tons: h.remain_tons,
         empty_space_98: h.empty_space_98,
+        free_volume_98_m3: h.free_volume_98_m3,
         capacity_tons_98: h.capacity_tons_98,
         capPct: h.capacity_tons_98 !== null ? h.capacity_tons_98 * unit : null,
         layers: own.map((l) => {

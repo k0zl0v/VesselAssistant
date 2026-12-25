@@ -218,14 +218,14 @@ export function LoadPlanPage() {
             label={t('voyage.totals.total_empty_98')}
             value={formatTons(totals.total_empty_98)}
             unit={unit}
-            note={t('shell.empty98_note')}
+            note={totals.mixed_free_98_m3 === null ? t('shell.empty98_note') : t('shell.mixed_note', { m3: formatTons(totals.mixed_free_98_m3) })}
             testId="metric-total-empty-98"
           />
           <Metric
             label={t('voyage.totals.total_empty_100')}
             value={formatTons(totals.total_empty_100)}
             unit={unit}
-            note={t('shell.empty100_note')}
+            note={totals.mixed_free_100_m3 === null ? t('shell.empty100_note') : t('shell.mixed_note', { m3: formatTons(totals.mixed_free_100_m3) })}
             testId="metric-total-empty-100"
           />
         </div>

@@ -117,6 +117,22 @@ describe('DischargeForm (D6 on the UI: a short hold is reported in the interface
     expect((await screen.findByTestId('discharge-after-empty-98')).textContent).toContain(formatTons(before));
   });
 
+  it('given layers of SF 1.226 and 1.5 in hold 2, when part of the upper one is discharged, then the space left is a volume, before and after', async () => {
+    const { voyageId, holdIdByNo, cargoIds } = await seedEndOfS3(db);
+    const holdId = holdIdByNo.get(2)!;
+    await new CargoLotService(db).add({
+      voyage_id: voyageId, hold_id: holdId, cargo_id: cargoIds.SFM, source_vessel: 'TOP', sf: 1.5, planned_tons: 1000, loaded_tons: 1000,
+    });
+    const free = (await new CalculationService(db).calculate(voyageId)).holds.find((h) => h.hold_no === 2)!.free_volume_98_m3;
+    const user = userEvent.setup();
+    await renderForm(db, voyageId, holdId);
+    expect(screen.getByTestId('discharge-hold-sf').textContent).toContain('1.226 / 1.500');
+    await user.type(screen.getByTestId('discharge-tons'), '400');
+    const tile = (await screen.findByTestId('discharge-after-empty-98')).textContent;
+    expect(tile).toContain(`${formatTons(free + 600)} м³`);
+    expect(tile).toContain(`${formatTons(free)} м³`);
+  });
+
   it('FR-05: given 01:00 of 2 May in the port (UTC+3), when the form opens, then the date offered is 2 May', async () => {
     vi.stubEnv('TZ', 'Europe/Moscow');
     vi.useFakeTimers({ now: new Date('2026-05-01T22:00:00Z'), toFake: ['Date'] });

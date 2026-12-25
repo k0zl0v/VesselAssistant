@@ -119,7 +119,7 @@ export function ShipProfileStrip({ holds, summaries, cranes, error, onOpenCranes
         {sternToBow.map((h) => {
           const names = summaries[h.hold_id]?.cargo_names ?? [];
           // S-19: without an SF the hold is not calculated, so an empty one must not look ready.
-          const noSf = h.sf === null;
+          const noSf = h.sfs.length === 0;
           const filled = noSf ? null : h.filled_volume_percent;
           const free = noSf ? null : h.free_volume_m3;
           const height = filled === null ? 0 : Math.max(0, Math.min(100, filled));

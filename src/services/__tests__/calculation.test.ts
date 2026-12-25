@@ -120,7 +120,7 @@ describe('CalculationService — basic per-hold view', () => {
       total_remain_to_load: 0,
       total_discharged: 0,
       total_empty_100: 0,
-      total_empty_98: 0,
+      total_empty_98: 0, mixed_free_100_m3: null, mixed_free_98_m3: null,
     });
   });
 
@@ -341,20 +341,32 @@ describe('CalculationService — layers with different SF in one hold (FR-05, FR
     expect(h.remain_tons).toBe(2000);
     expect(h.used_volume_m3).toBeCloseTo(2850, 6);
     expect(h.filled_volume_percent).toBeCloseTo(28.5, 6);
-    expect(h.sf).toBeCloseTo(1.425, 9);
-    expect(h.capacity_tons_98).toBeCloseTo(9800 / 1.425, 6);
+    expect(h.sfs).toEqual([1.25, 1.6]);
+    expect(h.capacity_tons_98).toBeNull();
     // (9800 − 2850) m³ at the mean SF of the cargo aboard.
-    expect(h.empty_space_98).toBeCloseTo(6950 / 1.425, 6);
+    expect(h.free_volume_98_m3).toBeCloseTo(6950, 6);
     expect(r.totals).toMatchObject({ on_board: 2000, total_loaded: 2000, total_discharged: 0 });
   });
 
-  it('given one cargo in layers of SF 1.3 and 1.5, when calculated, then each layer takes its own volume and the empty space follows', async () => {
+  it('given one cargo in layers of SF 1.3 and 1.5, when calculated, then the hold has both SF and its free volume, and no tons of capacity', async () => {
     await load('WHEAT', 1.3, 1000);
     await load('WHEAT', 1.5, 1000);
     const h = (await calculate()).holds[0]!;
     expect(h.used_volume_m3).toBeCloseTo(2800, 6);
-    expect(h.sf).toBeCloseTo(1.4, 9);
-    expect(h.empty_space_98).toBeCloseTo(5000, 6);
+    expect(h).toMatchObject({ sf: null, sfs: [1.3, 1.5], capacity_tons_100: null, capacity_tons_98: null, empty_space_100: null, empty_space_98: null });
+    expect(h.free_volume_98_m3).toBeCloseTo(7000, 6);
+    expect(h.empty_volume_percent).toBeCloseTo(72, 9);
+  });
+
+  it('given a mixed hold and one with a single SF, when calculated, then the total has the tons of the second and the free volume of the first', async () => {
+    await load('WHEAT', 1.3, 1000);
+    expect((await calculate()).totals).toMatchObject({ mixed_free_98_m3: null, mixed_free_100_m3: null });
+    const single = (await calculate()).totals.total_empty_98;
+    await load('WHEAT', 1.5, 1000);
+    const { totals } = await calculate();
+    expect(totals.total_empty_98).toBeCloseTo(single - (9800 / 1.3 - 1000), 6);
+    expect(totals.mixed_free_98_m3).toBeCloseTo(7000, 6);
+    expect(totals.mixed_free_100_m3).toBeCloseTo(7200, 6);
   });
 
   it('given the upper layer discharged, when calculated, then the SF is of the layer left, and of the hold parameters once it is empty', async () => {
@@ -373,7 +385,7 @@ describe('CalculationService — layers with different SF in one hold (FR-05, FR
     await load('WHEAT', 1.3, 4000);
     await expect(load('CORN', 1.5, 3067)).rejects.toMatchObject({ code: 'lot.add_overload', params: { overshoot_tons: 0.333 } });
     await load('CORN', 1.5, 3066);
-    expect((await calculate()).holds[0]!.empty_space_98).toBeGreaterThan(0);
+    expect((await calculate()).holds[0]!.free_volume_98_m3).toBeCloseTo(1, 6);
   });
 
   it('given a lot, a discharge and a reversed discharge, when the overview is read, then the daily totals follow the operations that stand', async () => {

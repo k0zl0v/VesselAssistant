@@ -2,7 +2,7 @@ import {
   capacityTons,
   emptySpace,
   emptyVolumePercent,
-  layersSf,
+  layerSfs,
   totalEmpty,
 } from '../calc/capacity';
 import type { Db } from './db';
@@ -11,7 +11,12 @@ export interface VoyageHoldCalc {
   hold_id: string;
   hold_no: number;
   volume_m3: number;
-  /** SF the capacity uses: of the cargo aboard (`layersSf`), of the hold parameters while the hold is empty. */
+  /** SF of the layers aboard; of the hold parameters while the hold is empty; none when that is not set either. */
+  sfs: number[];
+  /**
+   * The only SF of `sfs`. Null when there is none, and when layers differ: such a hold has no capacity in
+   * tons before the next cargo is known, so its room is `free_volume_98_m3`.
+   */
   sf: number | null;
   /** SF set for the hold on this voyage: by the hold form or the first lot. */
   planned_sf: number | null;
@@ -37,6 +42,8 @@ export interface VoyageHoldCalc {
   filled_volume_percent: number | null;
   /** `volume_m3 − used_volume_m3`: room left, whatever the cargo's SF. */
   free_volume_m3: number | null;
+  /** Room left up to the fill limit (98 %); negative when over it. */
+  free_volume_98_m3: number;
 }
 
 export interface VoyageCalcTotals {
@@ -44,8 +51,12 @@ export interface VoyageCalcTotals {
   total_loaded: number;
   total_remain_to_load: number;
   total_discharged: number;
+  /** Tons, over the holds with one SF. */
   total_empty_100: number;
   total_empty_98: number;
+  /** Room in m³ in the holds whose layers differ in SF; null without such holds. */
+  mixed_free_100_m3: number | null;
+  mixed_free_98_m3: number | null;
 }
 
 export interface VoyageCalcResult {
@@ -73,10 +84,10 @@ const DEFAULT_FILL_PERCENT = 0.98;
 
 /**
  * Aggregates a voyage into a per-hold calc + totals view-model.
- * The capacity uses the SF of the cargo aboard, each layer by its own SF
- * (FR-20). An empty hold uses the first row of `hold_cargo_parameters`:
- * the table has a row per cargo, a hold is always one row here. With no SF
- * at all capacity / empty space are null and excluded from totals.
+ * The capacity uses the SF of the cargo aboard (FR-20). An empty hold uses
+ * the first row of `hold_cargo_parameters`: the table has a row per cargo, a
+ * hold is always one row here. With no SF, or with layers of different SF,
+ * capacity / empty space in tons are null and excluded from totals.
  *
  * `remain_tons` is read from the denormalized `cargo_layers` field
  * (TZ — see db-migrations skill); `used_volume_m3` is computed
@@ -154,7 +165,9 @@ export class CalculationService {
 
     const holds: VoyageHoldCalc[] = rows.map((r) => {
       const fill = r.fill_percent ?? DEFAULT_FILL_PERCENT;
-      const sf = layersSf(layers.filter((l) => l.hold_id === r.hold_id)) ?? r.planned_sf;
+      const aboard = layerSfs(layers.filter((l) => l.hold_id === r.hold_id));
+      const sfs = aboard.length > 0 || r.planned_sf === null ? aboard : [r.planned_sf];
+      const sf = sfs.length === 1 ? sfs[0]! : null;
 
       let cap100: number | null = null;
       let cap98: number | null = null;
@@ -185,6 +198,7 @@ export class CalculationService {
         hold_id: r.hold_id,
         hold_no: r.hold_no,
         volume_m3: r.volume_m3,
+        sfs,
         sf,
         planned_sf: r.planned_sf,
         fill_percent: fill,
@@ -203,9 +217,11 @@ export class CalculationService {
         empty_volume_percent: evp,
         filled_volume_percent: evp === null ? null : 100 - evp,
         free_volume_m3: r.volume_m3 > 0 ? r.volume_m3 - r.used_volume_m3 : null,
+        free_volume_98_m3: r.volume_m3 * fill - r.used_volume_m3,
       };
     });
 
+    const mixed = holds.filter((h) => h.sfs.length > 1);
     const totals: VoyageCalcTotals = {
       on_board: holds.reduce((s, h) => s + h.remain_tons, 0),
       total_loaded: holds.reduce((s, h) => s + h.loaded_tons, 0),
@@ -213,6 +229,8 @@ export class CalculationService {
       total_discharged: holds.reduce((s, h) => s + h.discharged_tons, 0),
       total_empty_100: totalEmpty(holds.map((h) => h.empty_space_100 ?? 0)),
       total_empty_98: totalEmpty(holds.map((h) => h.empty_space_98 ?? 0)),
+      mixed_free_100_m3: mixed.length > 0 ? totalEmpty(mixed.map((h) => h.volume_m3 - h.used_volume_m3)) : null,
+      mixed_free_98_m3: mixed.length > 0 ? totalEmpty(mixed.map((h) => h.free_volume_98_m3)) : null,
     };
 
     return { voyage_id, holds, totals };

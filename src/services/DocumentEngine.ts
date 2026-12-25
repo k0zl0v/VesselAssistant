@@ -1,3 +1,4 @@
+import { formatSfs } from '../calc/round';
 import ExcelJS from 'exceljs';
 import { AuditLogService } from './AuditLogService';
 import { CalculationService } from './CalculationService';
@@ -221,6 +222,13 @@ export class DocumentEngine {
       r.getCell(2).value = cargoByHold.get(h.hold_id) ?? none;
       const values = [h.sf, h.volume_m3, h.loaded_tons, h.discharged_tons, h.remain_tons, h.capacity_tons_98, h.empty_space_98];
       values.forEach((v, i) => num(r, 3 + i, v));
+      if (h.sfs.length > 1) {
+        // Text, so that a sum over the column in tons does not take the m³.
+        for (const [col, text] of [[3, formatSfs(h.sfs)], [9, mixedFree(lang, h)]] as const) {
+          r.getCell(col).value = text;
+          r.getCell(col).alignment = { horizontal: 'right' };
+        }
+      }
       num(r, 10, h.empty_volume_percent, '0.0');
       num(r, 11, shiftedNet(h));
       rowNum++;
@@ -570,9 +578,9 @@ export class DocumentEngine {
       cells: [
         `№${h.hold_no}`,
         cargoByHold.get(h.hold_id) ?? none,
-        ...[h.sf, h.volume_m3, h.loaded_tons, h.discharged_tons, h.remain_tons, h.capacity_tons_98, h.empty_space_98].map(
-          (v) => (v === null ? '' : fixed3(v)),
-        ),
+        formatSfs(h.sfs),
+        ...[h.volume_m3, h.loaded_tons, h.discharged_tons, h.remain_tons, h.capacity_tons_98].map((v) => (v === null ? '' : fixed3(v))),
+        h.sfs.length > 1 ? mixedFree(lang, h) : h.empty_space_98 === null ? '' : fixed3(h.empty_space_98),
         h.empty_volume_percent === null ? '' : fixed1(h.empty_volume_percent),
         fixed3(shiftedNet(h)),
       ],
@@ -825,12 +833,19 @@ const originWriteOffCells = (w: CargoOriginDoc['writeOffs'][number]): string[] =
 
 const holdList = (nos: readonly number[]): string => nos.map((n) => `№${n}`).join(', ');
 
+/** Room of a hold with layers of different SF: a volume, tons need the SF of the next cargo. */
+const mixedFree = (lang: DocLang, h: { free_volume_98_m3: number }): string =>
+  docT(lang, 'doc.load_plan.volume', { m3: fixed3(h.free_volume_98_m3) });
+
 function loadPlanAggregates(lang: DocLang, calc: CalcResult): [string, number][] {
   return [
     [docT(lang, 'doc.load_plan.on_board'), calc.totals.on_board],
     [docT(lang, 'doc.load_plan.discharged'), calc.totals.total_discharged],
     [docT(lang, 'doc.load_plan.empty_100'), calc.totals.total_empty_100],
     [docT(lang, 'doc.load_plan.empty_98'), calc.totals.total_empty_98],
+    ...(calc.totals.mixed_free_98_m3 === null
+      ? []
+      : [[docT(lang, 'doc.load_plan.mixed_free_98'), calc.totals.mixed_free_98_m3] as [string, number]]),
   ];
 }
 

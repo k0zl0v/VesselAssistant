@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { formatTons } from '../../calc/round';
+import { formatSfs, formatTons } from '../../calc/round';
 import { useT } from '../../i18n';
 import { cargoColor, cargoInk } from '../ui/cargo';
 import type { HoldStack, StackLayer } from './model';
@@ -79,7 +79,7 @@ function HoldColumn({ hold, selected, onSelect }: { hold: HoldStack; selected: b
         <span className="layers-caption-row">
           <span className="layers-hold-no">{t('layers.hold', { no: hold.hold_no })}</span>
           <span className="layers-hold-sf mono">
-            {hold.sf !== null ? t('layers.hold.sf', { sf: formatTons(hold.sf) }) : t('layers.hold.no_sf')}
+            {hold.sfs.length > 0 ? t('layers.hold.sf', { sf: formatSfs(hold.sfs) }) : t('layers.hold.no_sf')}
           </span>
         </span>
         <span className="layers-caption-line">
@@ -90,7 +90,13 @@ function HoldColumn({ hold, selected, onSelect }: { hold: HoldStack; selected: b
         </span>
         <span className="layers-caption-line">
           <span>{t('layers.hold.free_98')}</span>
-          <span className="num">{hold.empty_space_98 !== null ? formatTons(hold.empty_space_98) : '—'}</span>
+          <span className="num">
+            {hold.sfs.length > 1
+              ? t('holds.volume', { m3: formatTons(hold.free_volume_98_m3) })
+              : hold.empty_space_98 !== null
+                ? formatTons(hold.empty_space_98)
+                : '—'}
+          </span>
         </span>
       </button>
     </div>

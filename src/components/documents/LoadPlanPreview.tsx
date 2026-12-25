@@ -1,4 +1,4 @@
-import { formatTons } from '../../calc/round';
+import { formatSfs, formatTons } from '../../calc/round';
 import { useT, type StringKey } from '../../i18n';
 import type { VoyageCalcResult } from '../../services/CalculationService';
 import type { WorkbookSheet } from './sheets';
@@ -44,6 +44,7 @@ export function LoadPlanPreview({ vessel_name, voyage_no, route, asOf, calc, car
     ['documents.print.discharged', totals.total_discharged],
     ['documents.print.empty_100', totals.total_empty_100],
     ['documents.print.empty_98', totals.total_empty_98],
+    ...(totals.mixed_free_98_m3 === null ? [] : [['documents.print.mixed_free_98', totals.mixed_free_98_m3] as [StringKey, number]]),
   ];
 
   return (
@@ -75,12 +76,14 @@ export function LoadPlanPreview({ vessel_name, voyage_no, route, asOf, calc, car
                 <tr key={h.hold_id} data-testid="documents-preview-row">
                   <td className="mono">№{h.hold_no}</td>
                   <td>{cargoByHold ? (cargoByHold.get(h.hold_id) ?? '—') : ''}</td>
-                  <td className="num">{tons(h.sf)}</td>
+                  <td className="num">{h.sfs.length > 0 ? formatSfs(h.sfs) : '—'}</td>
                   <td className="num">{formatTons(h.volume_m3)}</td>
                   <td className="num">{formatTons(h.loaded_tons)}</td>
                   <td className="num">{formatTons(h.discharged_tons)}</td>
                   <td className={`num ${neg(h.remain_tons) ?? ''}`}>{formatTons(h.remain_tons)}</td>
-                  <td className="num">{tons(h.empty_space_98)}</td>
+                  <td className="num">
+                    {h.sfs.length > 1 ? t('holds.volume', { m3: formatTons(h.free_volume_98_m3) }) : tons(h.empty_space_98)}
+                  </td>
                 </tr>
               ))}
               <tr className="doc-print-total" data-testid="documents-preview-total">

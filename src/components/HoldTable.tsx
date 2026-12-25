@@ -1,4 +1,4 @@
-import { formatPercent, formatTons, roundTo3 } from '../calc/round';
+import { formatPercent, formatSfs, formatTons, roundTo3 } from '../calc/round';
 import { useT } from '../i18n';
 import type { VoyageCalcResult, VoyageHoldCalc } from '../services/CalculationService';
 import type { HoldSummary } from '../services/VoyageOverview';
@@ -10,6 +10,7 @@ const fmtPercent = (x: number | null): string => (x === null ? '—' : formatPer
 
 /** Fill relative to the 98 % capacity limit — the scale the operator loads against. */
 export function fillPercent98(h: VoyageHoldCalc): number | null {
+  if (h.sfs.length > 1) return (h.used_volume_m3 / (h.volume_m3 * h.fill_percent)) * 100;
   return h.capacity_tons_98 === null || h.capacity_tons_98 <= 0
     ? null
     : (h.remain_tons / h.capacity_tons_98) * 100;
@@ -22,6 +23,17 @@ function ToLoad({ tons, testId }: { tons: number; testId: string }) {
   return (
     <span className="cell-sub" data-testid={testId}>
       {tons > 0 ? t('holds.to_load.left', { tons: formatTons(tons) }) : t('holds.to_load.over', { tons: formatTons(-tons) })}
+    </span>
+  );
+}
+
+/** Room in the holds with layers of different SF: a volume, tons need the SF of the next cargo. */
+function MixedFree({ m3, testId }: { m3: number | null; testId: string }) {
+  const t = useT();
+  if (m3 === null) return null;
+  return (
+    <span className="cell-sub mixed-free" data-testid={testId}>
+      {t('holds.mixed_free', { m3: formatTons(m3) })}
     </span>
   );
 }
@@ -60,7 +72,8 @@ export function HoldTable({ holds, totals, summaries, showTotals = true }: Props
           {holds.map((h) => {
             const summary = summaries[h.hold_id];
             const cargo = summary?.cargo_names.join(' · ') ?? '';
-            const empty98Negative = h.empty_space_98 !== null && h.empty_space_98 < 0;
+            const mixed = h.sfs.length > 1;
+            const empty98Negative = (mixed ? h.free_volume_98_m3 : (h.empty_space_98 ?? 0)) < 0;
             return (
               <tr key={h.hold_id} data-testid={`hold-row-${h.hold_no}`}>
                 <td className="mono hold-no">№{h.hold_no}</td>
@@ -82,12 +95,12 @@ export function HoldTable({ holds, totals, summaries, showTotals = true }: Props
                   )}
                 </td>
                 <td className="num muted" data-testid="hold-sf">
-                  {h.sf === null ? (
+                  {h.sfs.length === 0 ? (
                     <span className="sf-missing" data-testid="hold-sf-error">
                       {t('holds.error.no_sf')}
                     </span>
                   ) : (
-                    h.sf.toFixed(3)
+                    h.sfs.length > 1 ? <span className="mixed-value">{formatSfs(h.sfs).replace(/ \//g, '\u00A0/')}</span> : formatSfs(h.sfs)
                   )}
                 </td>
                 <td className="num muted" data-testid="hold-volume">
@@ -107,7 +120,11 @@ export function HoldTable({ holds, totals, summaries, showTotals = true }: Props
                   {fmt(h.capacity_tons_98)}
                 </td>
                 <td className={`num${empty98Negative ? ' negative' : ''}`} data-testid="hold-empty-98">
-                  {fmt(h.empty_space_98)}
+                  {mixed ? (
+                    <span className="mixed-value mixed-free">{t('holds.volume', { m3: formatTons(h.free_volume_98_m3) })}</span>
+                  ) : (
+                    fmt(h.empty_space_98)
+                  )}
                 </td>
                 <td className="num muted" data-testid="hold-empty-vol-pct">
                   {fmtPercent(h.empty_volume_percent)}
@@ -133,9 +150,12 @@ export function HoldTable({ holds, totals, summaries, showTotals = true }: Props
               <td className={`num key-col${totals.on_board < 0 ? ' negative' : ''}`} data-testid="totals-on-board">
                 {formatTons(totals.on_board)}
               </td>
-              <td className="num muted">{formatTons(capacity98)}</td>
+              <td className="num muted" data-testid="totals-capacity-98">
+                {totals.mixed_free_98_m3 === null ? formatTons(capacity98) : '—'}
+              </td>
               <td className="num" data-testid="totals-empty-98">
                 {formatTons(totals.total_empty_98)}
+                <MixedFree m3={totals.mixed_free_98_m3} testId="totals-mixed-98" />
               </td>
               <td colSpan={2} className="totals-aside">
                 {t('holds.totals_empty_100')}{' '}
@@ -143,6 +163,7 @@ export function HoldTable({ holds, totals, summaries, showTotals = true }: Props
                   {formatTons(totals.total_empty_100)}
                 </span>{' '}
                 {t('voyage.totals.unit_t')}
+                <MixedFree m3={totals.mixed_free_100_m3} testId="totals-mixed-100" />
               </td>
             </tr>
           )}

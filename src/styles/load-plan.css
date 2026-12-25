@@ -10,7 +10,7 @@
 }
 
 .hold-table .col-sf {
-  width: 66px;
+  width: 72px;
 }
 
 .hold-table .col-t {
@@ -23,6 +23,16 @@
 
 .hold-table .col-fill {
   min-width: 150px;
+}
+
+/* A hold with layers of different SF: the list and the volume with its unit fit the columns of numbers. */
+.hold-table .mixed-value {
+  font-size: var(--text-caption);
+}
+
+.hold-table .mixed-free {
+  font-family: var(--font-sans);
+  white-space: nowrap;
 }
 
 .hold-table .hold-no {

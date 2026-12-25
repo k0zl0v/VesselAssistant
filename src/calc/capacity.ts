@@ -67,9 +67,14 @@ export function capacityTons({
   return (hold_volume_m3 * fill_percent) / sf;
 }
 
+/** The different SF of the layers aboard one hold, ascending; empty when nothing is left. */
+export function layerSfs(layers: readonly { tons: number; sf: number }[]): number[] {
+  return [...new Set(layers.filter((l) => l.tons > 0).map((l) => l.sf))].sort((a, b) => a - b);
+}
+
 /**
- * SF of the cargo aboard one hold: the volume of its layers over their tonnage, each layer by its
- * own SF. Null when nothing is left. Layers of one SF give that SF exactly, without rounding noise.
+ * One SF for cargo moved from several layers: their volume over their tonnage, to check the room it
+ * needs. Never shown: no cargo has this SF. Null without cargo. Layers of one SF give that SF exactly.
  */
 export function layersSf(layers: readonly { tons: number; sf: number }[]): number | null {
   const aboard = layers.filter((l) => l.tons > 0);

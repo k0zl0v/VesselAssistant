@@ -24,6 +24,9 @@ export const formatTons = (x: number): string => {
   return `${r < 0 ? MINUS : ''}${groupThousands(int)}.${frac}`;
 };
 
+/** SF of the layers of a hold: `1.300 / 1.500`. */
+export const formatSfs = (sfs: readonly number[]): string => [...new Set(sfs.map((sf) => sf.toFixed(3)))].join(' / ');
+
 /** One decimal and a non-breaking space before the sign: `58.0 %`. */
 export const formatPercent = (x: number): string => {
   const r = Math.round(x * 10) / 10;

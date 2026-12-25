@@ -5,6 +5,7 @@ import {
   emptySpace,
   emptyVolumePercent,
   totalEmpty,
+  layerSfs,
   layersSf,
   wouldOverload,
 } from '../capacity';
@@ -180,5 +181,12 @@ describe('layers with different SF in one hold: each counted by its own SF, then
     expect(over.overloads).toBe(true);
     expect(over.overshoot_tons).toBe(0.333);
     expect(wouldOverload({ ...hold, added_tons: 3066 }).overloads).toBe(false);
+  });
+});
+
+describe('layerSfs (FR-20: the SF a hold shows)', () => {
+  it('given layers in loading order, when listed, then each SF aboard is there once, ascending, and an emptied layer is not', () => {
+    expect(layerSfs([{ tons: 10, sf: 1.5 }, { tons: 20, sf: 1.3 }, { tons: 5, sf: 1.4 }, { tons: 7, sf: 1.3 }, { tons: 0, sf: 1.1 }])).toEqual([1.3, 1.4, 1.5]);
+    expect(layerSfs([{ tons: 0, sf: 1.3 }])).toEqual([]);
   });
 });

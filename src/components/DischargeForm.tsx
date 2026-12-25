@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { correctedWeight } from '../calc/capacity';
-import { capacityTons, emptySpace, layersSf } from '../calc/capacity';
+import { capacityTons, emptySpace, layerSfs } from '../calc/capacity';
 import { dischargeFromHold } from '../calc/discharge';
 import { InsufficientCargoError } from '../calc/errors';
 import { parseDecimal, parseTimeInput } from '../calc/input';
-import { formatTons, roundTo3 } from '../calc/round';
+import { formatSfs, formatTons, roundTo3 } from '../calc/round';
 import { reportError } from '../errorReporting';
 import { getLang, useT, type Lang } from '../i18n';
 import { describeError } from '../i18n/errors';
@@ -78,7 +78,7 @@ export const formatCoefficient = (k: number): string => k.toFixed(3);
 type Preview =
   | { kind: 'idle' }
   | { kind: 'short'; short: number }
-  | { kind: 'ok'; qty: number; rows: PreviewRow[]; activeAfter: number; sfAfter: number | null };
+  | { kind: 'ok'; qty: number; rows: PreviewRow[]; activeAfter: number; sfsAfter: number[]; usedAfter: number };
 
 export interface DischargeFormProps {
   db: Db;
@@ -185,12 +185,14 @@ export function DischargeForm({
           isBottom: active.length > 1 && layer.id === active[active.length - 1]!.id,
         };
       });
+      const left = draft.filter((l) => l.hold_id === holdId).map((l) => ({ tons: l.remaining_tons, sf: l.sf }));
       return {
         kind: 'ok',
         qty,
         rows,
         activeAfter: draft.filter((l) => l.remaining_tons > 0).length,
-        sfAfter: layersSf(draft.filter((l) => l.hold_id === holdId).map((l) => ({ tons: l.remaining_tons, sf: l.sf }))),
+        sfsAfter: layerSfs(left),
+        usedAfter: left.reduce((sum, l) => sum + l.tons * l.sf, 0),
       };
     } catch (e) {
       if (e instanceof InsufficientCargoError) return { kind: 'short', short: e.short_tons };
@@ -387,9 +389,9 @@ export function DischargeForm({
         </div>
 
         <div className="discharge-available">
-          {hold?.sf != null && (
+          {hold && hold.sfs.length > 0 && (
             <span className="discharge-hold-sf mono" data-testid="discharge-hold-sf">
-              {t('discharge.hold_sf', { sf: hold.sf.toFixed(3) })}
+              {t('discharge.hold_sf', { sf: formatSfs(hold.sfs) })}
             </span>
           )}
           <span data-testid="discharge-available">
@@ -485,7 +487,8 @@ export function DischargeForm({
               qty={preview.qty}
               activeBefore={active.length}
               activeAfter={preview.activeAfter}
-              sfAfter={preview.sfAfter}
+              sfsAfter={preview.sfsAfter}
+              usedAfter={preview.usedAfter}
               ogvHold={ogvHold}
             />
           )}
@@ -678,24 +681,33 @@ function HoldAfter({
   qty,
   activeBefore,
   activeAfter,
-  sfAfter,
+  sfsAfter,
+  usedAfter,
   ogvHold,
 }: {
   hold: VoyageHoldCalc;
   qty: number;
   activeBefore: number;
   activeAfter: number;
-  /** SF of the layers left; null when the hold is emptied. */
-  sfAfter: number | null;
+  /** SF of the layers left; none when the hold is emptied. */
+  sfsAfter: number[];
+  /** Volume of the layers left, m³. */
+  usedAfter: number;
   ogvHold: OgvHoldView | null;
 }) {
   const t = useT();
   const remainAfter = hold.remain_tons - qty;
-  const sf = sfAfter ?? hold.planned_sf;
-  const emptyAfter =
-    sf === null
-      ? null
-      : emptySpace(capacityTons({ hold_volume_m3: hold.volume_m3, sf, fill_percent: hold.fill_percent }), remainAfter);
+  const sf = sfsAfter[0] ?? hold.planned_sf;
+  // Layers of different SF leave a volume, not tons: those need the SF of the next cargo.
+  const mixedAfter = sfsAfter.length > 1;
+  const volume = (m3: number) => t('holds.volume', { m3: formatTons(m3) });
+  const emptyAfter = mixedAfter
+    ? volume(hold.volume_m3 * hold.fill_percent - usedAfter)
+    : sf === null
+      ? '—'
+      : formatTons(emptySpace(capacityTons({ hold_volume_m3: hold.volume_m3, sf, fill_percent: hold.fill_percent }), remainAfter));
+  const emptyBefore =
+    hold.sfs.length > 1 ? volume(hold.free_volume_98_m3) : hold.empty_space_98 === null ? '—' : formatTons(hold.empty_space_98);
   const tiles: { key: string; label: string; value: string; note: string; tone: string }[] = [
     {
       key: 'remain',
@@ -713,9 +725,9 @@ function HoldAfter({
     },
     {
       key: 'empty-98',
-      label: t('discharge.after.empty_98'),
-      value: emptyAfter === null ? '—' : formatTons(emptyAfter),
-      note: t('discharge.after.was', { value: hold.empty_space_98 === null ? '—' : formatTons(hold.empty_space_98) }),
+      label: t(mixedAfter ? 'discharge.after.free_98' : 'discharge.after.empty_98'),
+      value: emptyAfter,
+      note: t('discharge.after.was', { value: emptyBefore }),
       tone: '',
     },
   ];
