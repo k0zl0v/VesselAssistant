@@ -159,7 +159,8 @@ describe('layers with different SF in one hold: each counted by its own SF, then
   });
 
   it('given layers of one SF, when the SF of the hold is read, then it is that SF without rounding noise', () => {
-    expect(layersSf([{ tons: 0.1, sf: 1.226 }, { tons: 0.7, sf: 1.226 }, { tons: 5213.317, sf: 1.226 }])).toBe(1.226);
+    // The plain average of these layers is 1.2259999999999998.
+    expect(layersSf([{ tons: 1003, sf: 1.226 }, { tons: 1287, sf: 1.226 }, { tons: 1712, sf: 1.226 }])).toBe(1.226);
   });
 
   it('given no cargo left, when the SF of the hold is read, then there is none', () => {

@@ -17,6 +17,11 @@ describe('dailyTotals (FR-05: what a calendar day did to the cargo aboard)', () 
     ]);
   });
 
+  it('given days recorded out of order, when totalled, then the rows go by date', () => {
+    const days = ['2026-05-02', '2026-05-01', '2026-05-04', '2026-05-03'];
+    expect(dailyTotals(days.map((d) => op(d, 'loading', 1))).map((r) => r.date)).toEqual([...days].sort());
+  });
+
   it('given a shifting between holds, when totalled, then it changes nothing aboard and makes no row', () => {
     expect(dailyTotals([op('2026-05-01', 'shifting', 250)])).toEqual([]);
     expect(dailyTotals([])).toEqual([]);
