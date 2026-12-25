@@ -1,6 +1,6 @@
 {
   "domains": {
-    "voyages": { "title": "Рейс: создание, копия, закрытие, правка закрытого", "modules": ["src/services/VoyageService", "src/services/VoyageOverview", "src/services/voyageGuard", "src/shell/VoyageContext", "src/shell/VoyageRequired", "src/shell/NewVoyageDialog", "src/shell/LockNote", "src/shell/StatusChip"] },
+    "voyages": { "title": "Рейс: создание, копия, закрытие, правка закрытого", "modules": ["src/services/VoyageService", "src/services/VoyageOverview", "src/services/voyageGuard", "src/shell/VoyageContext", "src/shell/VoyageRequired", "src/shell/NewVoyageDialog", "src/shell/LockNote", "src/shell/StatusChip", "src/components/VoyageDates"] },
     "reference-data": { "title": "Справочники и жизнь их записей", "modules": ["src/services/ReferenceService", "src/services/PortService", "src/services/SofEventTypeService", "src/components/reference/", "src/pages/ReferencePage"] },
     "cargo": { "title": "Партии, LIFO, перештивка, происхождение груза", "modules": ["src/calc/discharge", "src/services/CargoLotService", "src/services/OperationService", "src/services/DischargeHistory", "src/services/HoldLotsView", "src/services/wheat", "src/components/AddLot", "src/components/corrections/", "src/components/layers/", "src/pages/CargoLayersPage"] },
     "load-plan": { "title": "Расчёт трюмов и рейса", "modules": ["src/calc/capacity", "src/services/CalculationService", "src/services/HoldParametersService", "src/services/ShipProfileView", "src/components/HoldTable", "src/components/ShipProfile", "src/pages/LoadPlanPage"] },

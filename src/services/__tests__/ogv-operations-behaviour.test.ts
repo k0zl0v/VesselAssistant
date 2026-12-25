@@ -119,12 +119,13 @@ describe('OGV discharge and shifting', () => {
       ]);
     });
 
-    it('given a target hold with its own SF, when 800 t are shifted into 1000 m³, then the target SF decides the 98 % check', async () => {
-      // Target SF 1.0 → 980 t at 98 %; the moved lot's SF 1.25 would give 784 t and refuse 800 t.
+    it('AT-05: given a target hold with SF 1.0, when cargo of SF 1.25 is shifted into its 1000 m³, then the SF of the moved cargo decides the 98 % check', async () => {
+      // 800 t × 1.25 = 1000 m³ over the 980 m³ limit; the SF 1.0 of the hold form would have let 980 t in.
       await new HoldParametersService(db).set({ voyage_id: voyageId, hold_id: smallHold, cargo_id: cargoId, sf: 1.0 });
-      const r = await shift({ target_hold_id: smallHold, tons: 800 });
-      expect(r.allocations.map((a) => [a.source_vessel, a.tons])).toEqual([['VELES', 800]]);
-      await rejects(shift({ target_hold_id: smallHold, tons: 200 }), 'shift.overload');
+      await rejects(shift({ target_hold_id: smallHold, tons: 800 }), 'shift.overload', { hold_no: 9, overshoot_tons: 16 });
+      const r = await shift({ target_hold_id: smallHold, tons: 784 });
+      expect(r.allocations.map((a) => [a.source_vessel, a.tons])).toEqual([['VELES', 784]]);
+      await rejects(shift({ target_hold_id: smallHold, tons: 1 }), 'shift.overload');
     });
 
     it('given an operation with no allocations, when the history is read, then it lists no source vessels', async () => {

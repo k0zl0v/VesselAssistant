@@ -294,9 +294,9 @@ describe('storno and corrections with a reason (PROJ-0021/03)', () => {
       const h3 = calc.holds.find((h) => h.hold_no === 3)!;
       expect(h3.sf).toBe(1.44);
       expect(h3.empty_space_98).toBeCloseTo((10_749.8 / 1.44) * 0.98, 6);
-      // The first lot does not overwrite the SF the hold form set.
+      // The first lot does not overwrite the SF the hold form set, but the cargo aboard is counted by its own SF.
       await lots.add({ voyage_id: voyageId, hold_id: hold3.id, cargo_id: cargoId, source_vessel: 'B', sf: 1.5, planned_tons: 4002, loaded_tons: 4002 });
-      expect((await new CalculationService(db).calculate(voyageId)).holds.find((h) => h.hold_no === 3)!.sf).toBe(1.44);
+      expect((await new CalculationService(db).calculate(voyageId)).holds.find((h) => h.hold_no === 3)!).toMatchObject({ planned_sf: 1.44, sf: 1.5 });
     });
 
     it('changing an SF already set needs a reason; the audit keeps old and new', async () => {

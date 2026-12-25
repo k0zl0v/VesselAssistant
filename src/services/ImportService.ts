@@ -492,7 +492,7 @@ export class ImportService {
         warn(parsed.sheet_name, h.protein_cell ?? loadedCell, h.hold_no, new AppError('import.protein_missing', { hold_no: h.hold_no }));
       }
       const overload = wouldOverload({
-        hold_volume_m3: hold.volume_m3, sf: h.sf, fill_percent: 0.98, current_remain_tons: 0, added_tons: h.loaded_tons,
+        hold_volume_m3: hold.volume_m3, sf: h.sf, fill_percent: 0.98, current_remain_tons: 0, current_volume_m3: 0, added_tons: h.loaded_tons,
       });
       if (overload.overloads) {
         warn(parsed.sheet_name, loadedCell, h.hold_no, new AppError('import.overloaded', { hold_no: h.hold_no, overshoot_tons: overload.overshoot_tons }));

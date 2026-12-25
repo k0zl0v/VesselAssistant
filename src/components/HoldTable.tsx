@@ -1,4 +1,4 @@
-import { formatPercent, formatTons } from '../calc/round';
+import { formatPercent, formatTons, roundTo3 } from '../calc/round';
 import { useT } from '../i18n';
 import type { VoyageCalcResult, VoyageHoldCalc } from '../services/CalculationService';
 import type { HoldSummary } from '../services/VoyageOverview';
@@ -13,6 +13,17 @@ export function fillPercent98(h: VoyageHoldCalc): number | null {
   return h.capacity_tons_98 === null || h.capacity_tons_98 <= 0
     ? null
     : (h.remain_tons / h.capacity_tons_98) * 100;
+}
+
+/** What the lots of a hold still miss to their plan (FR-05), or have over it; nothing when loaded as planned. */
+function ToLoad({ tons, testId }: { tons: number; testId: string }) {
+  const t = useT();
+  if (roundTo3(tons) === 0) return null;
+  return (
+    <span className="cell-sub" data-testid={testId}>
+      {tons > 0 ? t('holds.to_load.left', { tons: formatTons(tons) }) : t('holds.to_load.over', { tons: formatTons(-tons) })}
+    </span>
+  );
 }
 
 interface Props {
@@ -84,6 +95,7 @@ export function HoldTable({ holds, totals, summaries, showTotals = true }: Props
                 </td>
                 <td className="num" data-testid="hold-loaded">
                   {formatTons(h.loaded_tons)}
+                  <ToLoad tons={h.remain_to_load_tons} testId="hold-to-load" />
                 </td>
                 <td className={`num${h.discharged_tons === 0 ? ' zero' : ''}`} data-testid="hold-discharged">
                   {h.discharged_tons === 0 ? '—' : formatTons(h.discharged_tons)}
@@ -113,6 +125,7 @@ export function HoldTable({ holds, totals, summaries, showTotals = true }: Props
               </td>
               <td className="num" data-testid="totals-loaded">
                 {formatTons(totals.total_loaded)}
+                <ToLoad tons={totals.total_remain_to_load} testId="totals-to-load" />
               </td>
               <td className="num" data-testid="totals-discharged">
                 {formatTons(totals.total_discharged)}

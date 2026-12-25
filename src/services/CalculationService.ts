@@ -2,6 +2,7 @@ import {
   capacityTons,
   emptySpace,
   emptyVolumePercent,
+  layersSf,
   totalEmpty,
 } from '../calc/capacity';
 import type { Db } from './db';
@@ -10,9 +11,16 @@ export interface VoyageHoldCalc {
   hold_id: string;
   hold_no: number;
   volume_m3: number;
+  /** SF the capacity uses: of the cargo aboard (`layersSf`), of the hold parameters while the hold is empty. */
   sf: number | null;
+  /** SF set for the hold on this voyage: by the hold form or the first lot. */
+  planned_sf: number | null;
   fill_percent: number;
+  /** Planned tonnage of the lots of the hold. */
+  planned_tons: number;
   loaded_tons: number;
+  /** `planned − loaded` (FR-05 RemainToLoadByHold); negative when more was loaded than planned. */
+  remain_to_load_tons: number;
   discharged_tons: number;
   /** Shifted to another hold of the vessel (FR-04): not a discharge, so `total_discharged` does not count it. */
   shifted_out_tons: number;
@@ -34,6 +42,7 @@ export interface VoyageHoldCalc {
 export interface VoyageCalcTotals {
   on_board: number;
   total_loaded: number;
+  total_remain_to_load: number;
   total_discharged: number;
   total_empty_100: number;
   total_empty_98: number;
@@ -49,8 +58,9 @@ interface HoldRow {
   hold_id: string;
   hold_no: number;
   volume_m3: number;
-  sf: number | null;
+  planned_sf: number | null;
   fill_percent: number | null;
+  planned_tons: number;
   loaded_tons: number;
   discharged_tons: number;
   shifted_out_tons: number;
@@ -63,9 +73,10 @@ const DEFAULT_FILL_PERCENT = 0.98;
 
 /**
  * Aggregates a voyage into a per-hold calc + totals view-model.
- * Reads SF and fill_percent from `hold_cargo_parameters` (per-hold,
- * per-cargo — TZ FR-20). When SF is missing, capacity / empty space
- * for that hold are returned as null and excluded from totals.
+ * The capacity uses the SF of the cargo aboard, each layer by its own SF
+ * (FR-20). An empty hold uses the first row of `hold_cargo_parameters`:
+ * the table has a row per cargo, a hold is always one row here. With no SF
+ * at all capacity / empty space are null and excluded from totals.
  *
  * `remain_tons` is read from the denormalized `cargo_layers` field
  * (TZ — see db-migrations skill); `used_volume_m3` is computed
@@ -75,13 +86,20 @@ export class CalculationService {
   constructor(private readonly db: Db) {}
 
   async calculate(voyage_id: string): Promise<VoyageCalcResult> {
+    const layers = await this.db.select<{ hold_id: string; tons: number; sf: number }>(
+      `SELECT cl.hold_id AS hold_id, cl.remaining_tons AS tons, lot.sf AS sf
+         FROM cargo_layers cl JOIN cargo_lots lot ON lot.id = cl.cargo_lot_id
+        WHERE cl.voyage_id = ?`,
+      [voyage_id],
+    );
     const rows = await this.db.select<HoldRow>(
       `SELECT
          h.id          AS hold_id,
          h.hold_no     AS hold_no,
          h.volume_m3   AS volume_m3,
-         hp.sf         AS sf,
+         hp.sf         AS planned_sf,
          hp.fill_percent AS fill_percent,
+         COALESCE(loaded.planned_tons, 0)    AS planned_tons,
          COALESCE(loaded.loaded_tons, 0)     AS loaded_tons,
          COALESCE(disc.discharged_tons, 0)   AS discharged_tons,
          COALESCE(sout.tons, 0)              AS shifted_out_tons,
@@ -91,9 +109,10 @@ export class CalculationService {
        FROM holds h
        JOIN voyages v ON v.vessel_id = h.vessel_id
        LEFT JOIN hold_cargo_parameters hp
-              ON hp.voyage_id = v.id AND hp.hold_id = h.id
+              ON hp.rowid = (SELECT MIN(p.rowid) FROM hold_cargo_parameters p
+                              WHERE p.voyage_id = v.id AND p.hold_id = h.id)
        LEFT JOIN (
-         SELECT hold_id, SUM(loaded_tons) AS loaded_tons
+         SELECT hold_id, SUM(planned_tons) AS planned_tons, SUM(loaded_tons) AS loaded_tons
            FROM cargo_lots
           WHERE voyage_id = ?
           GROUP BY hold_id
@@ -135,7 +154,7 @@ export class CalculationService {
 
     const holds: VoyageHoldCalc[] = rows.map((r) => {
       const fill = r.fill_percent ?? DEFAULT_FILL_PERCENT;
-      const sf = r.sf;
+      const sf = layersSf(layers.filter((l) => l.hold_id === r.hold_id)) ?? r.planned_sf;
 
       let cap100: number | null = null;
       let cap98: number | null = null;
@@ -167,8 +186,11 @@ export class CalculationService {
         hold_no: r.hold_no,
         volume_m3: r.volume_m3,
         sf,
+        planned_sf: r.planned_sf,
         fill_percent: fill,
+        planned_tons: r.planned_tons,
         loaded_tons: r.loaded_tons,
+        remain_to_load_tons: r.planned_tons - r.loaded_tons,
         discharged_tons: r.discharged_tons,
         shifted_out_tons: r.shifted_out_tons,
         shifted_in_tons: r.shifted_in_tons,
@@ -187,6 +209,7 @@ export class CalculationService {
     const totals: VoyageCalcTotals = {
       on_board: holds.reduce((s, h) => s + h.remain_tons, 0),
       total_loaded: holds.reduce((s, h) => s + h.loaded_tons, 0),
+      total_remain_to_load: holds.reduce((s, h) => s + h.remain_to_load_tons, 0),
       total_discharged: holds.reduce((s, h) => s + h.discharged_tons, 0),
       total_empty_100: totalEmpty(holds.map((h) => h.empty_space_100 ?? 0)),
       total_empty_98: totalEmpty(holds.map((h) => h.empty_space_98 ?? 0)),

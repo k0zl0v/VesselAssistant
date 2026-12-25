@@ -22,7 +22,9 @@ export interface AddLotHold {
   volume_m3: number;
   /** Sum of the hold's layer remainders — what CargoLotService.add sums too. */
   remain_tons: number;
-  /** SF fixed in hold_cargo_parameters by the first lot; null for an empty hold. */
+  /** Volume that cargo takes, each layer by its own SF. */
+  used_volume_m3: number;
+  /** SF of the hold parameters, offered for the lot; null when the hold has none yet. */
   sf: number | null;
   /** Cargo already in the hold — colours the «on board» part of the scale. */
   cargo_name: string | null;
@@ -131,7 +133,7 @@ export function AddLotForm({
   const cargoId = pickedCargoId ?? defaultCargoId ?? cargoes[0]?.id ?? '';
   const cargo = cargoes.find((c) => c.id === cargoId);
   const wheat = isWheat(cargo);
-  // Untouched SF follows the hold's fixed SF; untouched plan mirrors the actual tonnage.
+  // Untouched SF follows the SF of the hold parameters; untouched plan mirrors the actual tonnage.
   const sfStr = sf ?? holdSf;
   const planStr = plan ?? tons;
   const sfNum = parseDecimal(sfStr);
@@ -164,6 +166,7 @@ export function AddLotForm({
       sf: sfNum,
       fill_percent: FILL_PERCENT,
       current_remain_tons: hold.remain_tons,
+      current_volume_m3: hold.used_volume_m3,
       added_tons: adding,
     });
     check = {
@@ -495,12 +498,6 @@ export function AddLotForm({
           </div>
         ) : (
           <div className="field-hint">{t('addlot.check.no_sf')}</div>
-        )}
-
-        {check && hold.sf != null && !serviceOverload && Math.abs(sfNum - hold.sf) > 1e-9 && (
-          <div className="field-hint" data-testid="lot-check-sf-hint">
-            {t('addlot.check.by_lot_sf', { lot_sf: sfNum.toFixed(3), hold_sf: hold.sf.toFixed(3) })}
-          </div>
         )}
 
         {check && overload && (

@@ -412,6 +412,7 @@ a:hover {
 }
 
 .page-body {
+  position: relative; /* hidden labels scroll with the page; without it they stretch the window */
   flex-grow: 1;
   min-height: 0;
   overflow: auto;

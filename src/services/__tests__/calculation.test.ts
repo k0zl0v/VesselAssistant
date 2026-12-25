@@ -116,6 +116,7 @@ describe('CalculationService — basic per-hold view', () => {
     expect(result.totals).toEqual({
       on_board: 0,
       total_loaded: 0,
+      total_remain_to_load: 0,
       total_discharged: 0,
       total_empty_100: 0,
       total_empty_98: 0,
@@ -309,5 +310,76 @@ describe('CalculationService — Appendix C regression baseline (KAVKAZ IV)', as
       expect(actual.empty_space_100!).toBeCloseTo(expected.expected.empty_space_100, DIGITS);
       expect(actual.empty_space_98!).toBeCloseTo(expected.expected.empty_space_98, DIGITS);
     }
+  });
+});
+
+describe('CalculationService — layers with different SF in one hold (FR-05, FR-20)', () => {
+  let db: NodeDb;
+  let ids: Awaited<ReturnType<typeof setupVoyage>>;
+  const calculate = () => new CalculationService(db).calculate(ids.voyageId);
+  const load = (cargo: string, sf: number, tons: number, planned = tons) =>
+    new CargoLotService(db).add({
+      voyage_id: ids.voyageId, hold_id: ids.holdIds[0]!, cargo_id: ids.cargoIds[cargo]!, source_vessel: 'BARGE',
+      sf, planned_tons: planned, loaded_tons: tons,
+    });
+
+  beforeEach(async () => {
+    db = await openTestDb();
+    ids = await setupVoyage(db, {
+      vesselName: 'NORD STAR', voyageNo: 'MIX', holds: [{ hold_no: 1, volume_m3: 10_000 }], cargoes: ['WHEAT', 'CORN'],
+    });
+  });
+  afterEach(() => db.close());
+
+  it('given 1000 t of SF 1.25 and 1000 t of another cargo of SF 1.6, when calculated, then hold 1 is one row and every tonne counts once', async () => {
+    await load('WHEAT', 1.25, 1000);
+    await load('CORN', 1.6, 1000);
+    const r = await calculate();
+    expect(r.holds).toHaveLength(1);
+    const h = r.holds[0]!;
+    expect(h.remain_tons).toBe(2000);
+    expect(h.used_volume_m3).toBeCloseTo(2850, 6);
+    expect(h.filled_volume_percent).toBeCloseTo(28.5, 6);
+    expect(h.sf).toBeCloseTo(1.425, 9);
+    expect(h.capacity_tons_98).toBeCloseTo(9800 / 1.425, 6);
+    // (9800 − 2850) m³ at the mean SF of the cargo aboard.
+    expect(h.empty_space_98).toBeCloseTo(6950 / 1.425, 6);
+    expect(r.totals).toMatchObject({ on_board: 2000, total_loaded: 2000, total_discharged: 0 });
+  });
+
+  it('given one cargo in layers of SF 1.3 and 1.5, when calculated, then each layer takes its own volume and the empty space follows', async () => {
+    await load('WHEAT', 1.3, 1000);
+    await load('WHEAT', 1.5, 1000);
+    const h = (await calculate()).holds[0]!;
+    expect(h.used_volume_m3).toBeCloseTo(2800, 6);
+    expect(h.sf).toBeCloseTo(1.4, 9);
+    expect(h.empty_space_98).toBeCloseTo(5000, 6);
+  });
+
+  it('given the upper layer discharged, when calculated, then the SF is of the layer left, and of the hold parameters once it is empty', async () => {
+    await load('WHEAT', 1.3, 1000);
+    await load('CORN', 1.5, 1000);
+    const ogv = new OgvService(db);
+    await ogv.discharge({ voyage_id: ids.voyageId, hold_id: ids.holdIds[0]!, tons: 1000, event_date: '2026-05-01' });
+    expect((await calculate()).holds[0]!.sf).toBe(1.3);
+    await ogv.discharge({ voyage_id: ids.voyageId, hold_id: ids.holdIds[0]!, tons: 1000, event_date: '2026-05-02' });
+    const r = await calculate();
+    expect(r.holds).toHaveLength(1);
+    expect(r.holds[0]).toMatchObject({ sf: 1.3, planned_sf: 1.3, remain_tons: 0, discharged_tons: 2000 });
+  });
+
+  it('AT-05: given 4000 t of SF 1.3 aboard, when a lot of SF 1.5 is added, then the free volume decides: 3066 t fit, 3067 t do not', async () => {
+    await load('WHEAT', 1.3, 4000);
+    await expect(load('CORN', 1.5, 3067)).rejects.toMatchObject({ code: 'lot.add_overload', params: { overshoot_tons: 0.333 } });
+    await load('CORN', 1.5, 3066);
+    expect((await calculate()).holds[0]!.empty_space_98).toBeGreaterThan(0);
+  });
+
+  it('given 1500 t planned and 1200 t loaded, when calculated, then 300 t are left to load in the hold and in the voyage', async () => {
+    await load('WHEAT', 1.3, 1200, 1500);
+    await load('CORN', 1.5, 100);
+    const r = await calculate();
+    expect(r.holds[0]).toMatchObject({ planned_tons: 1600, remain_to_load_tons: 300 });
+    expect(r.totals.total_remain_to_load).toBe(300);
   });
 });

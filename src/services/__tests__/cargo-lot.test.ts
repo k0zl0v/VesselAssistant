@@ -241,30 +241,26 @@ describe('CargoLotService — integration', () => {
     });
 
     it("uses the lot's incoming SF, not hold_cargo_parameters.sf", async () => {
-      // First lot uses sf=1.25 → records hold_cargo_parameters.sf=1.25.
-      // capacity at sf=1.25 → 784 t. After 500 t we have 284 t headroom.
+      // Lot A takes 500 × 1.25 = 625 m³ of the 980 m³ limit; 355 m³ are left for whatever comes next.
       await lots.add({
         voyage_id: smallVoyageId, source_vessel: 'A', cargo_id: smallCargoId,
         hold_id: smallHoldIds[0]!, sf: 1.25, planned_tons: 500, loaded_tons: 500,
       });
 
-      // Second lot declares a denser sf=2.0 → capacity at sf=2.0 = 490 t.
-      // Adding ANY tons would overshoot since current remain (500) already
-      // exceeds 490 — proves the guard reads the lot's SF, not the stored one.
+      // At SF 2.0 they take 177.5 t, though by the stored SF 1.25 it would be 284 t.
       await expect(
         lots.add({
           voyage_id: smallVoyageId, source_vessel: 'B', cargo_id: smallCargoId,
-          hold_id: smallHoldIds[0]!, sf: 2.0, planned_tons: 1, loaded_tons: 1,
+          hold_id: smallHoldIds[0]!, sf: 2.0, planned_tons: 178, loaded_tons: 178,
         }),
-      ).rejects.toMatchObject({ code: 'lot.add_overload' });
+      ).rejects.toMatchObject({ code: 'lot.add_overload', params: { overshoot_tons: 0.5 } });
 
-      // And conversely with sf=0.5 (capacity 1960 t) the same 1 t fits even
-      // though hold_cargo_parameters.sf is 1.25.
+      // At SF 0.5 the same space takes 710 t.
       const ok = await lots.add({
         voyage_id: smallVoyageId, source_vessel: 'C', cargo_id: smallCargoId,
-        hold_id: smallHoldIds[0]!, sf: 0.5, planned_tons: 1, loaded_tons: 1,
+        hold_id: smallHoldIds[0]!, sf: 0.5, planned_tons: 710, loaded_tons: 710,
       });
-      expect(ok.loaded_tons).toBe(1);
+      expect(ok.loaded_tons).toBe(710);
     });
   });
 

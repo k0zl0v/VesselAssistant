@@ -66,7 +66,8 @@ export function AddLotDialog({ initialHoldId, onClose }: Props) {
         hold_no: calcHold.hold_no,
         volume_m3: calcHold.volume_m3,
         remain_tons: calcHold.remain_tons,
-        sf: calcHold.sf,
+        used_volume_m3: calcHold.used_volume_m3,
+        sf: calcHold.planned_sf,
         cargo_name: holdLayers[0]?.cargo_name ?? summary?.cargo_names[0] ?? null,
       }
     : null;

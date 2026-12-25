@@ -22,8 +22,11 @@ const makeHoldCalc = (overrides: Partial<VoyageHoldCalc>): VoyageHoldCalc => ({
   hold_no: 1,
   volume_m3: 5000,
   sf: 1.2,
+  planned_sf: 1.2,
   fill_percent: 0.98,
+  planned_tons: 100,
   loaded_tons: 100,
+  remain_to_load_tons: 0,
   discharged_tons: 0,
   shifted_out_tons: 0,
   shifted_in_tons: 0,
@@ -153,6 +156,37 @@ describe('HoldTable (S-3: free space per hold for the next barge)', () => {
     expect(totalsCell('totals-empty-98')).toBe('13\u202F880.924');
   });
 
+  it('given 1500 t planned and 1200 t loaded in hold 1, when the table is shown, then hold 1 and the totals read 300.000 t left to load', () => {
+    setLang('ru');
+    render(
+      <HoldTable
+        holds={[
+          makeHoldCalc({ hold_no: 1, planned_tons: 1500, loaded_tons: 1200, remain_to_load_tons: 300 }),
+          makeHoldCalc({ hold_no: 2 }),
+        ]}
+        totals={{ on_board: 1300, total_loaded: 1300, total_remain_to_load: 300, total_discharged: 0, total_empty_100: 0, total_empty_98: 0 }}
+        summaries={{}}
+      />,
+    );
+    expect(cell(1, 'hold-to-load')).toBe('ещё 300.000');
+    expect(totalsCell('totals-to-load')).toBe('ещё 300.000');
+    // Loaded as planned: nothing to say.
+    expect(within(screen.getByTestId('hold-row-2')).queryByTestId('hold-to-load')).toBeNull();
+  });
+
+  it('given a hold loaded over its plan, when the table is shown, then the difference is named as over the plan', () => {
+    setLang('ru');
+    render(
+      <HoldTable
+        holds={[makeHoldCalc({ planned_tons: 100, loaded_tons: 120, remain_to_load_tons: -20 })]}
+        totals={{ on_board: 120, total_loaded: 120, total_remain_to_load: -20, total_discharged: 0, total_empty_100: 0, total_empty_98: 0 }}
+        summaries={{}}
+      />,
+    );
+    expect(cell(1, 'hold-to-load')).toBe('сверх плана 20.000');
+    expect(totalsCell('totals-to-load')).toBe('сверх плана 20.000');
+  });
+
   it('FR-08: a negative RemainHold[h] is highlighted with the "negative" class on the remainder cell itself; a non-negative one is not', () => {
     render(
       <HoldTable
@@ -160,7 +194,7 @@ describe('HoldTable (S-3: free space per hold for the next barge)', () => {
           makeHoldCalc({ hold_no: 1, remain_tons: -50 }),
           makeHoldCalc({ hold_no: 2, remain_tons: 100 }),
         ]}
-        totals={{ on_board: 50, total_loaded: 200, total_discharged: 0, total_empty_100: 0, total_empty_98: 0 }}
+        totals={{ on_board: 50, total_loaded: 200, total_remain_to_load: 0, total_discharged: 0, total_empty_100: 0, total_empty_98: 0 }}
         summaries={{}}
       />,
     );

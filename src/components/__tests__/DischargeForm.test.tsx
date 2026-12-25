@@ -4,6 +4,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DischargeForm } from '../DischargeForm';
 import { KAVKAZ_IV_HOLDS } from '../../fixtures/kavkaz-iv';
+import { formatTons } from '../../calc/round';
 import { __resetForTests, setLang } from '../../i18n';
 import { ru } from '../../i18n/ru';
 import { CalculationService } from '../../services/CalculationService';
@@ -101,6 +102,27 @@ describe('DischargeForm (D6 on the UI: a short hold is reported in the interface
     cleanup();
     __resetForTests();
     db.close();
+  });
+
+  it('given layers of SF 1.226 and 1.5 in hold 2, when the upper one is discharged, then the empty space after it is of the layer left', async () => {
+    const { voyageId, holdIdByNo, cargoIds } = await seedEndOfS3(db);
+    const holdId = holdIdByNo.get(2)!;
+    const before = (await new CalculationService(db).calculate(voyageId)).holds.find((h) => h.hold_no === 2)!.empty_space_98!;
+    await new CargoLotService(db).add({
+      voyage_id: voyageId, hold_id: holdId, cargo_id: cargoIds.SFM, source_vessel: 'TOP', sf: 1.5, planned_tons: 1000, loaded_tons: 1000,
+    });
+    const user = userEvent.setup();
+    await renderForm(db, voyageId, holdId);
+    await user.type(screen.getByTestId('discharge-tons'), '1000');
+    expect((await screen.findByTestId('discharge-after-empty-98')).textContent).toContain(formatTons(before));
+  });
+
+  it('given hold 2 emptied in full, when previewed, then the empty space after it is its whole capacity', async () => {
+    const { voyageId, holdIdByNo } = await seedEndOfS3(db);
+    const user = userEvent.setup();
+    await renderForm(db, voyageId, holdIdByNo.get(2)!);
+    await user.type(screen.getByTestId('discharge-tons'), '7073');
+    expect((await screen.findByTestId('discharge-after-empty-98')).textContent).toContain(formatTons(8942.539967));
   });
 
   it('4003 t from hold 3 (4002 t aboard) → inline shortage in Russian, submit disabled, layers unchanged', async () => {

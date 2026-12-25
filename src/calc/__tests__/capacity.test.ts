@@ -5,6 +5,7 @@ import {
   emptySpace,
   emptyVolumePercent,
   totalEmpty,
+  layersSf,
   wouldOverload,
 } from '../capacity';
 
@@ -57,6 +58,7 @@ describe('wouldOverload', () => {
     const r = wouldOverload({
       ...HOLD,
       current_remain_tons: 2825,
+      current_volume_m3: 2825 * 1.44,
       added_tons: 4490,
     });
     expect(r.overloads).toBe(false);
@@ -68,6 +70,7 @@ describe('wouldOverload', () => {
     const r = wouldOverload({
       ...HOLD,
       current_remain_tons: 2825,
+      current_volume_m3: 2825 * 1.44,
       added_tons: 4491,
     });
     expect(r.overloads).toBe(true);
@@ -82,6 +85,7 @@ describe('wouldOverload', () => {
         sf: 0,
         fill_percent: 0.98,
         current_remain_tons: 0,
+        current_volume_m3: 0 * 0,
         added_tons: 100,
       }),
     ).toThrow(/SF must be > 0/);
@@ -91,6 +95,7 @@ describe('wouldOverload', () => {
     const r = wouldOverload({
       ...HOLD,
       current_remain_tons: 7315.836,
+      current_volume_m3: 7315.836 * 1.44,
       added_tons: 0,
     });
     expect(r.overloads).toBe(false);
@@ -103,6 +108,7 @@ describe('wouldOverload', () => {
       sf: 1.25,
       fill_percent: 0.98,
       current_remain_tons: 784,
+      current_volume_m3: 784 * 1.25,
       added_tons: 0.0000001,
     });
     expect(r.overloads).toBe(false);
@@ -117,6 +123,7 @@ describe('S-2 scenario: TIGHT BARGE hold 1 (1000 m³, SF 1.25), lot A 500 t + lo
       sf: 1.25,
       fill_percent: 0.98,
       current_remain_tons: 500,
+      current_volume_m3: 500 * 1.25,
       added_tons: 285,
     });
     expect(r.capacity_tons).toBeCloseTo(784, 3);
@@ -139,5 +146,38 @@ describe('correctedWeight', () => {
 
   it('throws on non-positive coefficient', () => {
     expect(() => correctedWeight(100, 0)).toThrow(/crane coefficient/);
+  });
+});
+
+describe('layers with different SF in one hold: each counted by its own SF, then summed', () => {
+  it('given 1000 t of SF 1.3 and 1000 t of SF 1.5, when the SF of the hold is read, then it is 2800 m³ over 2000 t = 1.4', () => {
+    expect(layersSf([{ tons: 1000, sf: 1.3 }, { tons: 1000, sf: 1.5 }])).toBeCloseTo(1.4, 12);
+  });
+
+  it('given different tonnage per layer, when the SF of the hold is read, then the layers weigh by tonnage', () => {
+    expect(layersSf([{ tons: 3000, sf: 1.3 }, { tons: 1000, sf: 1.5 }])).toBeCloseTo(1.35, 12);
+  });
+
+  it('given layers of one SF, when the SF of the hold is read, then it is that SF without rounding noise', () => {
+    expect(layersSf([{ tons: 0.1, sf: 1.226 }, { tons: 0.7, sf: 1.226 }, { tons: 5213.317, sf: 1.226 }])).toBe(1.226);
+  });
+
+  it('given no cargo left, when the SF of the hold is read, then there is none', () => {
+    expect(layersSf([])).toBeNull();
+    expect(layersSf([{ tons: 0, sf: 1.3 }])).toBeNull();
+  });
+
+  it('given an emptied layer of another SF, when the SF of the hold is read, then it does not count', () => {
+    expect(layersSf([{ tons: 0, sf: 1.3 }, { tons: 500, sf: 1.5 }])).toBe(1.5);
+  });
+
+  it('AT-05: given 4000 t of SF 1.3 in 10 000 m³, when a lot of SF 1.5 is added, then 3066.667 t of it fit', () => {
+    const hold = { hold_volume_m3: 10_000, sf: 1.5, fill_percent: 0.98, current_remain_tons: 4000, current_volume_m3: 5200 };
+    const over = wouldOverload({ ...hold, added_tons: 3067 });
+    expect(over.capacity_tons).toBeCloseTo(7066.667, 3);
+    expect(over.projected_remain_tons).toBe(7067);
+    expect(over.overloads).toBe(true);
+    expect(over.overshoot_tons).toBe(0.333);
+    expect(wouldOverload({ ...hold, added_tons: 3066 }).overloads).toBe(false);
   });
 });

@@ -119,6 +119,18 @@ describe('Ship profile strip (README step 3, excel-reference §3)', () => {
     });
   });
 
+  it('S-19: given a hold without an SF, when the ship profile is shown in Russian, then it is marked «не задан SF» with no share and no free volume', async () => {
+    const [vessel] = await db.select<{ vessel_id: string }>(`SELECT vessel_id FROM voyages WHERE id = ?`, [seeded.voyageId]);
+    await db.execute(`INSERT INTO holds (id, vessel_id, hold_no, volume_m3) VALUES ('h6', ?, 6, 5000)`, [vessel!.vessel_id]);
+    calc = await new CalculationService(db).calculate(seeded.voyageId);
+    render(<ShipProfileStrip holds={calc.holds} summaries={overview.holds} cranes={null} onOpenCranes={() => {}} />);
+    const h6 = screen.getByTestId('profile-hold-6');
+    expect(within(h6).getByTestId('profile-no-sf')).toHaveTextContent('не задан SF');
+    expect(within(h6).getByTestId('profile-filled')).toHaveTextContent('V = —');
+    expect(within(h6).getByTestId('profile-free').textContent).toBe('—');
+    expect(within(screen.getByTestId('profile-hold-5')).queryByTestId('profile-no-sf')).toBeNull();
+  });
+
   it('renders holds and no crane markers when the voyage has no cranes', async () => {
     const view = await loadShipProfileCranes(db, seeded.voyageId, [], '2026-05-01');
     render(<ShipProfileStrip holds={calc.holds} summaries={overview.holds} cranes={view} onOpenCranes={() => {}} />);

@@ -2,13 +2,17 @@ import type { HoldCapacityInput } from './types';
 
 export interface OverloadCheckInput {
   hold_volume_m3: number;
+  /** SF of the cargo being added. */
   sf: number;
   fill_percent: number;
   current_remain_tons: number;
+  /** Volume the cargo aboard takes: Σ tons × SF of each layer, not tons × the SF being added. */
+  current_volume_m3: number;
   added_tons: number;
 }
 
 export interface OverloadCheckResult {
+  /** Tons aboard plus what still fits of the cargo being added; `volume × fill ÷ SF` when the SF is the same. */
   capacity_tons: number;
   projected_remain_tons: number;
   overshoot_tons: number;
@@ -18,16 +22,19 @@ export interface OverloadCheckResult {
 /**
  * Predicate: would adding `added_tons` to a hold's existing remaining tonnage
  * push the hold beyond its FillPercent capacity? (TZ §8 rule 2, AT-05.)
+ * Layers with different SF are counted each by its own (FR-20): the volume they
+ * leave free is what the added cargo has, at its own SF.
  *
  * Floating-point tolerance: an overshoot below 1e-6 is treated as no overload
  * (so adding exactly the remaining capacity does not trip the guard).
  */
 export function wouldOverload(input: OverloadCheckInput): OverloadCheckResult {
-  const capacity_tons = capacityTons({
+  const whole = capacityTons({
     hold_volume_m3: input.hold_volume_m3,
     sf: input.sf,
     fill_percent: input.fill_percent,
   });
+  const capacity_tons = whole - input.current_volume_m3 / input.sf + input.current_remain_tons;
   const projected_remain_tons = input.current_remain_tons + input.added_tons;
   const rawOvershoot = projected_remain_tons - capacity_tons;
   const overloads = rawOvershoot > 1e-6;
@@ -58,6 +65,19 @@ export function capacityTons({
     throw new Error(`fill_percent must be in [0, 1], got ${fill_percent}`);
   }
   return (hold_volume_m3 * fill_percent) / sf;
+}
+
+/**
+ * SF of the cargo aboard one hold: the volume of its layers over their tonnage, each layer by its
+ * own SF. Null when nothing is left. Layers of one SF give that SF exactly, without rounding noise.
+ */
+export function layersSf(layers: readonly { tons: number; sf: number }[]): number | null {
+  const aboard = layers.filter((l) => l.tons > 0);
+  const first = aboard[0];
+  if (!first) return null;
+  if (aboard.every((l) => l.sf === first.sf)) return first.sf;
+  const volume = aboard.reduce((s, l) => s + l.tons * l.sf, 0);
+  return volume / aboard.reduce((s, l) => s + l.tons, 0);
 }
 
 /**

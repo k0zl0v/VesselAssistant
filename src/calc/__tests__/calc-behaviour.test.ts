@@ -40,9 +40,9 @@ describe('capacity and the overload guard', () => {
   });
 
   it('given an overshoot of exactly the 1e-6 t tolerance, when checked, then it is not an overload', () => {
-    const r = wouldOverload({ hold_volume_m3: 1000, sf: 1, fill_percent: 0, current_remain_tons: 0, added_tons: 1e-6 });
+    const r = wouldOverload({ hold_volume_m3: 1000, sf: 1, fill_percent: 0, current_remain_tons: 0, current_volume_m3: 0, added_tons: 1e-6 });
     expect(r).toMatchObject({ overloads: false, overshoot_tons: 0 });
-    expect(wouldOverload({ hold_volume_m3: 1000, sf: 1, fill_percent: 0, current_remain_tons: 0, added_tons: 2e-6 }).overloads).toBe(true);
+    expect(wouldOverload({ hold_volume_m3: 1000, sf: 1, fill_percent: 0, current_remain_tons: 0, current_volume_m3: 0, added_tons: 2e-6 }).overloads).toBe(true);
   });
 });
 

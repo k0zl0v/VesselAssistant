@@ -1,7 +1,8 @@
-import { wouldOverload } from '../calc/capacity';
+import { layersSf, wouldOverload } from '../calc/capacity';
 import { dischargeFromHold } from '../calc/discharge';
 import { InsufficientCargoError } from '../calc/errors';
 import type { Layer } from '../calc/types';
+import { holdAboard } from './CargoLotService';
 import type { BatchStatement, Db } from './db';
 import { AppError } from './errors';
 import type { CargoLayerRow } from './types';
@@ -63,7 +64,7 @@ export class OperationService {
    * (`dischargeFromHold`, the top layer first), each part a new layer of the same lot on top of the
    * target. Not a discharge — it writes `shift_allocations`, never `discharge_allocations`, so the
    * voyage totals stay; the hold calculation shows it as shifted out / in. The target is checked
-   * against 98 % with its SF (or the moved lot's when it has none yet) like `CargoLotService.add`.
+   * against 98 % by volume like `CargoLotService.add`: its cargo and the moved one, each by its own SF.
    */
   async shift(input: ShiftInput, opts?: MutationOptions): Promise<ShiftResult> {
     if (input.source_hold_id === input.target_hold_id) throw new AppError('shift.same_hold');
@@ -98,24 +99,21 @@ export class OperationService {
       }
       const lotOf = (layerId: string) => before.find((b) => b.id === layerId)!;
 
-      const [targetState] = await this.db.select<{ remain: number; next_seq: number }>(
+      const [targetState] = await this.db.select<{ next_seq: number }>(
         `SELECT
-           (SELECT COALESCE(SUM(remaining_tons), 0) FROM cargo_layers WHERE voyage_id = ? AND hold_id = ?) AS remain,
            (SELECT COALESCE(MAX(seq), 0) + 1 FROM (
               SELECT load_sequence AS seq FROM cargo_lots WHERE voyage_id = ? AND hold_id = ?
               UNION ALL SELECT load_sequence FROM cargo_layers WHERE voyage_id = ? AND hold_id = ?)) AS next_seq`,
-        [input.voyage_id, target.id, input.voyage_id, target.id, input.voyage_id, target.id],
+        [input.voyage_id, target.id, input.voyage_id, target.id],
       );
-      const firstLot = lotOf(allocations[0]!.cargo_layer_id);
-      const [targetParams] = await this.db.select<{ sf: number }>(
-        `SELECT sf FROM hold_cargo_parameters WHERE voyage_id = ? AND hold_id = ? ORDER BY rowid LIMIT 1`,
-        [input.voyage_id, target.id],
-      );
+      const aboard = await holdAboard(this.db, input.voyage_id, target.id);
+      const movedSf = layersSf(allocations.map((a) => ({ tons: a.discharged_tons, sf: lotOf(a.cargo_layer_id).sf })))!;
       const overload = wouldOverload({
         hold_volume_m3: target.volume_m3,
-        sf: targetParams?.sf ?? firstLot.sf,
+        sf: movedSf,
         fill_percent: 0.98,
-        current_remain_tons: Number(targetState?.remain ?? 0),
+        current_remain_tons: aboard.tons,
+        current_volume_m3: aboard.volume_m3,
         added_tons: input.tons,
       });
       if (overload.overloads && !input.acknowledge_overload) {
@@ -155,7 +153,7 @@ export class OperationService {
             params: [crypto.randomUUID(), operation_id, a.cargo_lot_id, a.cargo_layer_id, to_layer_id, source.id, target.id, a.source_vessel, a.discharged_tons],
           },
           {
-            // The target gets the SF of the cargo it receives when it has none for it yet (one SF per hold).
+            // The target gets parameters for the cargo it receives when it has none for it yet.
             sql: `INSERT INTO hold_cargo_parameters (id, voyage_id, vessel_id, hold_id, cargo_id, protein_percent, sf, fill_percent)
                   SELECT ?, ?, ?, ?, ?, ?, ?, 0.98
                    WHERE NOT EXISTS (SELECT 1 FROM hold_cargo_parameters WHERE voyage_id = ? AND hold_id = ? AND cargo_id = ?)`,

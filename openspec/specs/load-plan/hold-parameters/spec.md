@@ -9,7 +9,8 @@ The cargo and the stowage factor a hold has for one voyage.
 ### Requirement: SF belongs to the hold and the lot
 
 The operator MUST be able to set the cargo and SF of a hold before the first lot. Without that, the first lot of a
-cargo in the hold MUST set them. Later lots MUST keep their own SF without changing that of the hold.
+cargo in the hold MUST set them. Later lots MUST keep their own SF without changing the parameters. The
+parameters serve the hold while it is empty; the cargo aboard is counted by the SF of its lots.
 
 Sources: FR-20, AT-11, S-3
 

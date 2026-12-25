@@ -162,6 +162,7 @@ export function HoldVoyageFields({
         </div>
         <TextField id={`${id}-sf`} label={t('corr.hold.sf')} value={sf} onChange={onSf} mono decimals={3} testId="refs-hold-sf" />
       </div>
+      <p className="field-hint">{t('corr.hold.sf_hint')}</p>
     </fieldset>
   );
 }

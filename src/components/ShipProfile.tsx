@@ -118,9 +118,12 @@ export function ShipProfileStrip({ holds, summaries, cranes, error, onOpenCranes
       <div className="ship-profile-holds">
         {sternToBow.map((h) => {
           const names = summaries[h.hold_id]?.cargo_names ?? [];
-          const filled = h.filled_volume_percent;
+          // S-19: without an SF the hold is not calculated, so an empty one must not look ready.
+          const noSf = h.sf === null;
+          const filled = noSf ? null : h.filled_volume_percent;
+          const free = noSf ? null : h.free_volume_m3;
           const height = filled === null ? 0 : Math.max(0, Math.min(100, filled));
-          const overfilled = h.free_volume_m3 !== null && h.free_volume_m3 < 0;
+          const overfilled = free !== null && free < 0;
           return (
             <div key={h.hold_id} className="ship-profile-hold" data-testid={`profile-hold-${h.hold_no}`}>
               <div className="ship-profile-hold-box">
@@ -133,13 +136,18 @@ export function ShipProfileStrip({ holds, summaries, cranes, error, onOpenCranes
               </div>
               <div className="ship-profile-hold-foot">
                 <span className="mono ship-profile-hold-no">№{h.hold_no}</span>
+                {noSf && (
+                  <span className="ship-profile-no-sf" data-testid="profile-no-sf">
+                    {t('holds.error.no_sf')}
+                  </span>
+                )}
                 <span className="mono ship-profile-filled" data-testid="profile-filled">
                   {t('profile.filled', { percent: filled === null ? '—' : formatPercent(filled) })}
                 </span>
                 <span className={`ship-profile-free${overfilled ? ' negative' : ''}`}>
                   {t('profile.free')}{' '}
                   <span className="mono" data-testid="profile-free">
-                    {h.free_volume_m3 === null ? '—' : formatTons(h.free_volume_m3)}
+                    {free === null ? '—' : formatTons(free)}
                   </span>{' '}
                   {t('profile.unit_m3')}
                 </span>

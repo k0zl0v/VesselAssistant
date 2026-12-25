@@ -5,6 +5,7 @@ import { DischargeDialog } from '../components/DischargeDialog';
 import { ExportButton } from '../components/ExportButton';
 import { HoldTable } from '../components/HoldTable';
 import { ShipProfile } from '../components/ShipProfile';
+import { VoyageDates } from '../components/VoyageDates';
 import { ConfirmPanel } from '../components/ui/ConfirmPanel';
 import { Dialog } from '../components/ui/Dialog';
 import { Icon } from '../components/ui/Icon';
@@ -316,6 +317,7 @@ export function LoadPlanPage() {
             </div>
           </>
         )}
+        <VoyageDates events={data.sofEvents} />
       </div>
 
       {modal === 'add-lot' && <AddLotDialog onClose={() => setModal(null)} />}

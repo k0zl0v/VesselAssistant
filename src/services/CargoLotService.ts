@@ -37,6 +37,17 @@ function assertUntouched(lot: LotState): void {
   if (lot.shifts > 0) throw new AppError('lot.shifted', { hold_no: lot.hold_no });
 }
 
+/** Tons left in a hold and the volume they take, every layer by the SF of its lot (FR-20). */
+export async function holdAboard(db: Db, voyage_id: string, hold_id: string): Promise<{ tons: number; volume_m3: number }> {
+  const [row] = await db.select<{ tons: number; volume_m3: number }>(
+    `SELECT COALESCE(SUM(cl.remaining_tons), 0) AS tons, COALESCE(SUM(cl.remaining_tons * lot.sf), 0) AS volume_m3
+       FROM cargo_layers cl JOIN cargo_lots lot ON lot.id = cl.cargo_lot_id
+      WHERE cl.voyage_id = ? AND cl.hold_id = ?`,
+    [voyage_id, hold_id],
+  );
+  return row!;
+}
+
 export class CargoLotService {
   constructor(private readonly db: Db) {}
 
@@ -48,9 +59,8 @@ export class CargoLotService {
    * When this is the first lot in a hold for the given cargo (no row in
    * `hold_cargo_parameters` for the (voyage, hold, cargo) triple), the
    * lot's SF is also written there so CalculationService has an SF to
-   * compute capacity. Subsequent lots in the same hold leave the existing
-   * parameter row untouched — matching the original Excel which stores
-   * one SF per hold.
+   * compute the capacity of the hold once it is empty again. Subsequent lots
+   * leave the row untouched; the cargo aboard is counted by the SF of its lots.
    *
    * Reads and the overload check run before the batch; a JS-level `db.transaction`
    * is not atomic on TauriDb (BEGIN/INSERT/COMMIT may land on different pool connections).
@@ -71,10 +81,8 @@ export class CargoLotService {
       if (!vesselId) throw new AppError('voyage.not_found', { voyage_id: input.voyage_id });
 
       // Overload guard (TZ §8 rule 2, AT-05). We check BEFORE inserting so a
-      // refused lot doesn't pollute the layer table. The SF used here is the
-      // SF the operator is recording on THIS lot — even if a different SF was
-      // saved earlier in `hold_cargo_parameters`, what matters for the check
-      // is the cargo physics being declared right now.
+      // refused lot doesn't pollute the layer table. The cargo aboard takes its
+      // volume by its own SF, this lot by the SF recorded on it.
       const holdRows = await this.db.select<{ volume_m3: number; hold_no: number }>(
         `SELECT volume_m3, hold_no FROM holds WHERE id = ?`,
         [input.hold_id],
@@ -83,18 +91,13 @@ export class CargoLotService {
       if (hold_volume_m3 == null) {
         throw new AppError('hold.not_found', { hold_id: input.hold_id });
       }
-      const remainRows = await this.db.select<{ remain: number | null }>(
-        `SELECT COALESCE(SUM(remaining_tons), 0) AS remain
-           FROM cargo_layers
-          WHERE voyage_id = ? AND hold_id = ?`,
-        [input.voyage_id, input.hold_id],
-      );
-      const current_remain_tons = Number(remainRows[0]?.remain ?? 0);
+      const aboard = await holdAboard(this.db, input.voyage_id, input.hold_id);
       const overload = wouldOverload({
         hold_volume_m3,
         sf: input.sf,
         fill_percent: 0.98,
-        current_remain_tons,
+        current_remain_tons: aboard.tons,
+        current_volume_m3: aboard.volume_m3,
         added_tons: input.loaded_tons,
       });
       if (overload.overloads && !input.acknowledge_overload) {
@@ -232,15 +235,13 @@ export class CargoLotService {
 
     return withVoyageGuard(this.db, lot.voyage_id, { closed_voyage_reason: reason }, async (db) => {
       assertUntouched(lot);
-      const [remain] = await this.db.select<{ remain: number }>(
-        `SELECT COALESCE(SUM(remaining_tons), 0) AS remain FROM cargo_layers WHERE voyage_id = ? AND hold_id = ?`,
-        [lot.voyage_id, lot.hold_id],
-      );
+      const aboard = await holdAboard(this.db, lot.voyage_id, lot.hold_id);
       const overload = wouldOverload({
         hold_volume_m3: lot.hold_volume_m3,
         sf: next.sf,
         fill_percent: 0.98,
-        current_remain_tons: Number(remain?.remain ?? 0) - lot.layer_remaining_tons,
+        current_remain_tons: aboard.tons - lot.layer_remaining_tons,
+        current_volume_m3: aboard.volume_m3 - lot.layer_remaining_tons * lot.sf,
         added_tons: next.loaded_tons,
       });
       if (overload.overloads && !opts.acknowledge_overload) {
