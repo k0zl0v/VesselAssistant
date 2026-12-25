@@ -1,3 +1,4 @@
+import { dailyTotals, type DailyOperation, type DailyTotal } from '../calc/dailyTotals';
 import type { Db } from './db';
 
 export interface Port {
@@ -28,6 +29,8 @@ export interface VoyageOverview {
   discharge_operation_count: number;
   first_lot_at: string | null;
   last_activity_at: string | null;
+  /** Loaded, discharged and net tons per calendar day (FR-05). */
+  daily: DailyTotal[];
 }
 
 interface LotRow {
@@ -43,7 +46,7 @@ export async function listPorts(db: Db): Promise<Port[]> {
 }
 
 export async function loadVoyageOverview(db: Db, voyage_id: string): Promise<VoyageOverview> {
-  const [lots, discharged, ops] = await Promise.all([
+  const [lots, discharged, ops, moves] = await Promise.all([
     db.select<LotRow>(
       `SELECT l.hold_id, c.name AS cargo_name, l.source_vessel,
               l.protein_percent, l.loaded_at
@@ -68,6 +71,7 @@ export async function loadVoyageOverview(db: Db, voyage_id: string): Promise<Voy
         WHERE voyage_id = ? AND type = 'discharge'`,
       [voyage_id],
     ),
+    db.select<DailyOperation>(`SELECT event_date, type, tons FROM operations WHERE voyage_id = ?`, [voyage_id]),
   ]);
 
   const holds: Record<string, HoldSummary> = {};
@@ -102,5 +106,6 @@ export async function loadVoyageOverview(db: Db, voyage_id: string): Promise<Voy
     discharge_operation_count: ops[0]?.n ?? 0,
     first_lot_at: loadedDates[0] ?? null,
     last_activity_at: [lastLot, lastOp].filter((d): d is string => d !== null).sort().pop() ?? null,
+    daily: dailyTotals(moves),
   };
 }

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CalculationService } from '../CalculationService';
 import { CargoLotService } from '../CargoLotService';
 import { OgvService } from '../OgvService';
+import { loadVoyageOverview } from '../VoyageOverview';
 import { VoyageService } from '../VoyageService';
 import { NOOP_AUTO_BACKUP, openTestDb } from './helpers';
 import type { NodeDb } from '../db-node';
@@ -373,6 +374,19 @@ describe('CalculationService — layers with different SF in one hold (FR-05, FR
     await expect(load('CORN', 1.5, 3067)).rejects.toMatchObject({ code: 'lot.add_overload', params: { overshoot_tons: 0.333 } });
     await load('CORN', 1.5, 3066);
     expect((await calculate()).holds[0]!.empty_space_98).toBeGreaterThan(0);
+  });
+
+  it('given a lot, a discharge and a reversed discharge, when the overview is read, then the daily totals follow the operations that stand', async () => {
+    await load('WHEAT', 1.3, 1200);
+    const ogv = new OgvService(db);
+    const [day] = (await loadVoyageOverview(db, ids.voyageId)).daily;
+    const date = day!.date;
+    await ogv.discharge({ voyage_id: ids.voyageId, hold_id: ids.holdIds[0]!, tons: 500, event_date: date });
+    const wrong = await ogv.discharge({ voyage_id: ids.voyageId, hold_id: ids.holdIds[0]!, tons: 100, event_date: '2099-01-01' });
+    await ogv.reverse(wrong.operation_id, { reason: 'mistake' });
+    expect((await loadVoyageOverview(db, ids.voyageId)).daily).toEqual([
+      { date, loaded_tons: 1200, discharged_tons: 500, net_tons: 700 },
+    ]);
   });
 
   it('given 1500 t planned and 1200 t loaded, when calculated, then 300 t are left to load in the hold and in the voyage', async () => {

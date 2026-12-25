@@ -22,6 +22,7 @@ import { Icon } from './ui/Icon';
 import { NumericInput } from './ui/NumericInput';
 import { TimeInput } from './ui/TimeInput';
 import { EmptyState, ErrorState, Skeleton } from './ui/states';
+import { todayIsoLocal } from '../shell/format';
 import '../styles/discharge.css';
 
 type Plural = 'one' | 'few' | 'many';
@@ -47,8 +48,6 @@ function withNumber(text: string, slot: string, value: ReactNode): ReactNode {
     </>
   );
 }
-
-const today = (): string => new Date().toISOString().slice(0, 10);
 
 interface PreviewRow {
   layer: LayerView;
@@ -116,7 +115,7 @@ export function DischargeForm({
   const pickable = holds.filter((h) => h.remain_tons > 0 || h.hold_id === initialHoldId);
   const [holdId, setHoldId] = useState(initialHoldId ?? pickable[0]?.hold_id ?? '');
   const [tons, setTons] = useState('');
-  const [date, setDate] = useState(today());
+  const [date, setDate] = useState(todayIsoLocal());
   const [time, setTime] = useState('');
   const [description, setDescription] = useState('');
   const [craneId, setCraneId] = useState(cranes[0]?.id ?? '');

@@ -34,7 +34,7 @@ export function holdRemainText(t: typeof T, hold_no: number, remain: number): st
   return t('discharge.ogv_hold.option_over', { no: hold_no, tons: formatTons(-remain) });
 }
 
-export const today = (): string => new Date().toISOString().slice(0, 10);
+export { todayIsoLocal as today } from '../../shell/format';
 
 /** A translated sentence around a `{slot}`, so the number can be set in mono. */
 export function splitSlot(text: string, slot: string): [string, string] {

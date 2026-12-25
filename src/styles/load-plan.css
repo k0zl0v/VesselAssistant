@@ -301,3 +301,14 @@
   font-style: italic;
   color: var(--ink-faint);
 }
+
+/* ── Daily totals ────────────────────────────────────────────────────── */
+
+.daily-totals {
+  margin-top: var(--space-4);
+}
+
+.daily-totals .table-card {
+  max-width: 720px;
+  margin-top: var(--space-2);
+}

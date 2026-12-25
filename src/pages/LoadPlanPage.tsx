@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { formatTons } from '../calc/round';
 import { AddLotDialog } from '../components/AddLotDialog';
+import { DailyTotals } from '../components/DailyTotals';
 import { DischargeDialog } from '../components/DischargeDialog';
 import { ExportButton } from '../components/ExportButton';
 import { HoldTable } from '../components/HoldTable';
@@ -317,6 +318,7 @@ export function LoadPlanPage() {
             </div>
           </>
         )}
+        <DailyTotals days={overview.daily} />
         <VoyageDates events={data.sofEvents} />
       </div>
 

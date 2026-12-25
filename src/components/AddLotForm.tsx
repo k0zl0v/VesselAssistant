@@ -10,6 +10,7 @@ import { PROTEIN_ALLOWED, type AddLotInput } from '../services/types';
 import { cargoColor } from './ui/cargo';
 import { Icon } from './ui/Icon';
 import { NumericInput } from './ui/NumericInput';
+import { todayIsoLocal } from '../shell/format';
 import '../styles/add-lot.css';
 
 /** The only fill percent of the MVP; CargoLotService checks the same value. */
@@ -53,13 +54,6 @@ interface CheckNumbers {
 }
 
 type FieldKey = 'source' | 'sf' | 'tons' | 'plan' | 'date';
-
-/** Local calendar date as `YYYY-MM-DD` for `<input type="date">`. */
-function todayIso(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
 
 /** The picked date at the current wall-clock time, so lots of one day keep their order. */
 function loadedAt(date: string): string {
@@ -118,7 +112,7 @@ export function AddLotForm({
   const [sf, setSf] = useState<string | null>(null);
   const [tons, setTons] = useState('');
   const [plan, setPlan] = useState<string | null>(null);
-  const [date, setDate] = useState(todayIso);
+  const [date, setDate] = useState(todayIsoLocal);
   const [ack, setAck] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -200,6 +194,7 @@ export function AddLotForm({
       loaded_tons: tonsNum,
       protein_percent: wheat ? protein : null,
       loaded_at: loadedAt(date),
+      event_date: date,
       ...(overload && ack ? { acknowledge_overload: true } : {}),
     };
     try {

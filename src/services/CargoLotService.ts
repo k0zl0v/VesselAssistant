@@ -191,7 +191,7 @@ export class CargoLotService {
           params: [
             crypto.randomUUID(),
             input.voyage_id,
-            loadedAt.slice(0, 10),
+            input.event_date ?? loadedAt.slice(0, 10),
             input.hold_id,
             input.loaded_tons,
             input.source_vessel,

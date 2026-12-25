@@ -53,6 +53,8 @@ export interface AddLotInput {
   loaded_tons: number;
   bl_no?: string | null;
   loaded_at?: string;
+  /** Date of the loading in the local time of the port; `loaded_at` is an instant in UTC and may be of the day before. */
+  event_date?: string;
   /**
    * If true, the operator has confirmed they want to load past the
    * hold's FillPercent capacity (AT-05 / TZ §8 rule 2). Defaults to

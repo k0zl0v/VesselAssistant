@@ -158,6 +158,21 @@ describe('AddLotDialog', () => {
     ]);
   });
 
+  it('FR-05: given 01:00 of 2 May in the port (UTC+3), when a lot dated 2 May is saved, then its loading operation is of 2 May', async () => {
+    vi.stubEnv('TZ', 'Europe/Moscow');
+    vi.useFakeTimers({ now: new Date('2026-05-01T22:00:00Z'), toFake: ['Date'] });
+    try {
+      await mount(seed.holdIds[0]);
+      const user = await enterLot('NIGHT', '10');
+      await user.click(screen.getByTestId('lot-submit'));
+      await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+      expect(await db.select(`SELECT event_date FROM operations WHERE description = 'NIGHT'`)).toEqual([{ event_date: '2026-05-02' }]);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('S-2: after the acknowledged lot B the saved voyage recalculates to RemainHold[1] 785.000, EmptySpace98[1] −1.000, hold 1 adding zero to TotalEmpty98', async () => {
     await mount(seed.holdIds[0]);
     const user = await enterLot('B', '285');

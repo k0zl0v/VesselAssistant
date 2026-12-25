@@ -117,6 +117,19 @@ describe('DischargeForm (D6 on the UI: a short hold is reported in the interface
     expect((await screen.findByTestId('discharge-after-empty-98')).textContent).toContain(formatTons(before));
   });
 
+  it('FR-05: given 01:00 of 2 May in the port (UTC+3), when the form opens, then the date offered is 2 May', async () => {
+    vi.stubEnv('TZ', 'Europe/Moscow');
+    vi.useFakeTimers({ now: new Date('2026-05-01T22:00:00Z'), toFake: ['Date'] });
+    try {
+      const { voyageId, holdIdByNo } = await seedEndOfS3(db);
+      await renderForm(db, voyageId, holdIdByNo.get(2)!);
+      expect(screen.getByTestId<HTMLInputElement>('discharge-date').value).toBe('2026-05-02');
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('given hold 2 emptied in full, when previewed, then the empty space after it is its whole capacity', async () => {
     const { voyageId, holdIdByNo } = await seedEndOfS3(db);
     const user = userEvent.setup();
