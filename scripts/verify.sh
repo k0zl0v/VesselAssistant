@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# npm run verify — runs locally what the CI jobs `web`, `audit` and `rust` of
+# npm run verify — runs locally what the CI jobs `specs`, `web`, `audit` and `rust` of
 # .github/workflows/ci.yml run, with the same commands and flags, plus a lint of the workflow
 # files. Every push to main passes it first (CLAUDE.md § «Перед push в main»).
 #
-#   npm run verify                 all stages: lint, audit, web, rust (npm ci from scratch first)
+#   npm run verify                 all stages: lint, specs, audit, web, rust (npm ci from scratch first)
 #   npm run verify -- --no-install keep node_modules (faster; CI always runs npm ci)
-#   npm run verify -- web rust     only the named stages (lint|audit|web|rust|mutation)
+#   npm run verify -- web rust     only the named stages (lint|specs|audit|web|rust|mutation)
 #   npm run verify -- mutation     opt-in, not in the default set: mutation testing of the files changed
 #                                  against origin/main (Stryker + cargo-mutants), as the CI jobs
 #                                  mutation-ts and mutation-rust do for a push
@@ -20,11 +20,11 @@ stages=()
 for arg in "$@"; do
   case "$arg" in
     --no-install) install=0 ;;
-    lint|audit|web|rust|mutation) stages+=("$arg") ;;
-    *) echo "verify: unknown argument '$arg' (stages: lint audit web rust mutation; flag: --no-install)" >&2; exit 2 ;;
+    lint|specs|audit|web|rust|mutation) stages+=("$arg") ;;
+    *) echo "verify: unknown argument '$arg' (stages: lint specs audit web rust mutation; flag: --no-install)" >&2; exit 2 ;;
   esac
 done
-[ ${#stages[@]} -eq 0 ] && stages=(lint audit web rust)
+[ ${#stages[@]} -eq 0 ] && stages=(lint specs audit web rust)
 has() { local s; for s in "${stages[@]}"; do [ "$s" = "$1" ] && return 0; done; return 1; }
 
 step() { printf '\n\033[1m== verify: %s\033[0m\n' "$*"; }
@@ -45,6 +45,13 @@ if has lint; then
   [ -z "$actionlint_bin" ] && [ -x "$HOME/go/bin/actionlint" ] && actionlint_bin="$HOME/go/bin/actionlint"
   [ -n "$actionlint_bin" ] || die "actionlint is not installed: brew install actionlint"
   "$actionlint_bin" .github/workflows/*.yml
+fi
+
+if has specs; then
+  step "specs: openspec validate --all --strict"
+  OPENSPEC_TELEMETRY=0 npm run openspec:validate
+  step "specs: requirement → scenario → test (scripts/openspec-trace.mjs)"
+  node scripts/openspec-trace.mjs --check
 fi
 
 if has audit; then
@@ -72,6 +79,8 @@ if has web; then
   CI=true npm run test:e2e
   step "web: assert-no-skips (Vitest + Playwright)"
   node scripts/assert-no-skips.mjs reports/unit.json test-results/e2e.json
+  step "web: every test a spec cites ran and passed"
+  node scripts/openspec-trace.mjs --results reports/unit.json test-results/e2e.json
 fi
 
 if has rust; then
@@ -80,6 +89,8 @@ if has rust; then
   cargo test --manifest-path src-tauri/Cargo.toml 2>&1 | tee test-results/rust.log
   step "rust: assert-no-skips (cargo log)"
   node scripts/assert-no-skips.mjs test-results/rust.log
+  step "rust: every test a spec cites ran and passed"
+  node scripts/openspec-trace.mjs --results test-results/rust.log
 fi
 
 if has mutation; then

@@ -1,0 +1,56 @@
+schema: spec-driven
+
+# Shown to an agent that writes an artifact. The binding rules live in the files named below;
+# this file says where they are and what a change has to respect before any of them is read.
+context: |
+  # VesselAssistant
+
+  Offline desktop application for loading and discharging a grain vessel: load plan, LIFO write-off,
+  crane corrections, Statement of Facts, documents. No backend.
+  Stack: Tauri 2 (thin Rust host), React 19, strict TypeScript, SQLite. Vitest, Playwright, cargo test,
+  StrykerJS and cargo-mutants.
+
+  Artifacts under `openspec/` are in English; a quoted UI string keeps its language. `docs/` is in Russian.
+
+  ## Where the rules are
+
+  Precedence: the TZ outranks a spec, a spec outranks `CLAUDE.md`, the code never outranks a spec.
+
+  | Read before | File |
+  |---|---|
+  | any change of behaviour | the specs of its domain, `openspec/specs/<domain>/` |
+  | naming a source of a requirement | `openspec/sources.json`; full text of FR and AT: `TZ_shipping_calculations_offline_v3.md` |
+  | picking a domain | `openspec/domains.json` (which module belongs to which domain) |
+  | business rules, commands, conventions | `CLAUDE.md` |
+  | order of work and tests | `docs/testing/bdd-tdd-mutation.md`, skill `acceptance-tests` |
+  | an architecture decision | `docs/adr/README.md` |
+  | what is proven and what is not | `docs/testing/requirements-traceability.md` (generated) |
+
+  ## Constraints on any change
+
+  - Formulas live in `src/calc/` as pure functions; services depend on the `Db` interface only.
+  - A change of more than one row goes through one `Db.executeBatch` (ADR-0002).
+  - A new writing method checks the role and the closed voyage: `assertCanWrite`, `withVoyageGuard`.
+  - Rounding happens on display and export only. LIFO has no manual choice of a layer.
+  - An applied migration is never edited; a new one is added and registered in `src-tauri/src/lib.rs`.
+  - Every text of the interface exists in Russian and English. No vessel name in code.
+  - No network request besides the update check; the CSP is not loosened.
+
+rules:
+  proposal:
+    - Name the sources (FR, NFR, AT, S) the change serves. A need no source covers is first added to `openspec/sources.json`.
+    - Have a `Non-goals` section.
+    - Put a question only the owner can answer under `Open questions`; tasks do not start while one is open.
+  specs:
+    - The path is `specs/<domain>/<capability>/spec.md`, with a domain of `openspec/domains.json`.
+    - A requirement states observable behaviour with MUST or SHALL and ends with a line `Sources:` followed by ids. No class names or SQL.
+    - A scenario has GIVEN, WHEN and THEN with concrete values, then its proof. The proof is one line per test, `TEST`, a file and a literal part of the test title, or one line `GAP` with the reason.
+    - Every refusal named by a requirement has its own scenario.
+    - In a change that is not implemented yet the proof is `GAP` with the text `not implemented`; it becomes `TEST` when the test is green.
+  design:
+    - Say which existing module changes and why no new one is needed, or why it is.
+    - A decision that outlives the change becomes an ADR in `docs/adr/`.
+  tasks:
+    - The first task of every requirement is its failing test; record the command and the failing title.
+    - Then the minimal code, then `npm run verify -- mutation` for changes of `src/calc`, `src/services` and `src-tauri/src`.
+    - The last tasks replace GAP by TEST, run `npm run openspec:trace` and run `npm run verify`.

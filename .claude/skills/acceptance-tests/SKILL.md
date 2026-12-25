@@ -7,7 +7,9 @@ description: Use when adding or modifying tests, when fixing a defect, when work
 
 ## Order of work: BDD → TDD → mutation (owner rule, 13.12.2026)
 
-Every behaviour and every defect goes through three steps. Details and commands — `docs/testing/bdd-tdd-mutation.md`.
+Every behaviour and every defect goes through these steps. Details and commands — `docs/testing/bdd-tdd-mutation.md`.
+
+0. **OpenSpec — the requirement first (ADR-0019).** Behaviour is specified in `openspec/specs/<domain>/<capability>/spec.md`; new or changed behaviour starts as `openspec/changes/<name>/`. A requirement ends with `Sources:`, a scenario with `TEST` (file and a literal part of the title) or `GAP` (reason). After renaming a test or editing a spec run `npm run openspec:trace`; `docs/testing/requirements-traceability.md` is generated, never edited.
 
 1. **BDD — the scenario first.** User-visible behaviour is a Given/When/Then scenario `S-N` in the vault's `Requirements/scenarios.md` and a row in `docs/testing/scenario-traceability.md`. The test is titled `S-N: given …, when …, then …`; a rule outside scenarios is titled `given …, when …, then …`. No Cucumber: Vitest and Playwright only. `src/__tests__/scenario-traceability.test.ts` fails when a row has no `S-N:` test or an `S-N:` test has no row.
 2. **TDD — the red run first.** Write the test before the code (before the fix), run it, see it fail for the expected reason: `npx vitest run <file> -t '<title>'`. Record the command and the failing title in the task's Result. Then the minimal code to green, then refactor.
@@ -121,7 +123,7 @@ The `appendix-c-voyage.json` fixture should be reconstructed from the original E
 
 ## Adding a scenario and its autotest
 
-`AT-01..AT-13` are the customer-facing acceptance criteria (TZ §12, table above). `S-1..S-19` are a separate, product-facing numbering — user scenarios in `Requirements/scenarios.md` (vault, not this repo) — each with its own automation-level field. Adding one:
+`AT-01..AT-13` are the customer-facing acceptance criteria (TZ §12, table above). `S-1..S-25` are a separate, product-facing numbering — user scenarios in `Requirements/scenarios.md` (vault, not this repo) — each with its own automation-level field. Adding one:
 
 1. **Read the scenario's own `Уровень автоматизации` field** in `Requirements/scenarios.md` — it names the level (`calc`, `service+SQLite`, `UI-компонент`, `e2e`) and the reason. Don't guess a level from the scenario's prose; the field is authoritative.
 2. **File it per that level's convention:**
@@ -130,5 +132,5 @@ The `appendix-c-voyage.json` fixture should be reconstructed from the original E
    - `UI-компонент` → `src/components/__tests__/<Component>.test.tsx`, same `S-N:` prefix, `openTestDb()` + `@testing-library/react`.
    - `e2e` → `e2e/specs/s-NN-<slug>.spec.ts`, one `test('S-N: ...', ...)` per scenario, using `e2e/fixtures.ts`'s `test.extend` (`host`/`db`/`login`).
 3. **Seed via the existing helpers**, don't hand-roll: `openTestDb`/`seedReferenceData` (service/UI levels), `e2e/seeds.ts` (e2e level) — add a new `seedX` there if the scenario needs a precondition no existing seed produces.
-4. **Add a row to `docs/testing/scenario-traceability.md`** (the traceability gate fails until the row and the `S-N:` test both exist) — `Сценарий | Уровень | Покрывает FR/AT | Статус | Тесты | Пробел/причина`. `частично`/`не покрыт` always carry a reason; a reason like "out of this branch's scope" is legitimate, a missing reason is not.
+4. **Cite the test in the spec of its domain** (`- **TEST** …`, source `S-N`), then **add a row to `docs/testing/scenario-traceability.md`** (the traceability gate fails until the row and the `S-N:` test both exist) — `Сценарий | Уровень | Покрывает FR/AT | Статус | Тесты | Пробел/причина`. `частично`/`не покрыт` always carry a reason; a reason like "out of this branch's scope" is legitimate, a missing reason is not.
 5. **CI job it enters** (`.github/workflows/ci.yml`): `calc`/`service+SQLite`/`UI-компонент` all run inside `npm run test:unit` in job `web`; `e2e` runs inside `npm run test:e2e`, same job. Nothing scenario-specific runs in `rust`/`windows-smoke` unless the scenario is Windows-capability-specific (hypothesis 10 style) — those go in `e2e-smoke/specs/`, not here.

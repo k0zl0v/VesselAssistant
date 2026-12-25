@@ -1,0 +1,30 @@
+{
+  "domains": {
+    "voyages": { "title": "Рейс: создание, копия, закрытие, правка закрытого", "modules": ["src/services/VoyageService", "src/services/VoyageOverview", "src/services/voyageGuard", "src/shell/VoyageContext", "src/shell/VoyageRequired", "src/shell/NewVoyageDialog", "src/shell/LockNote", "src/shell/StatusChip"] },
+    "reference-data": { "title": "Справочники и жизнь их записей", "modules": ["src/services/ReferenceService", "src/services/PortService", "src/services/SofEventTypeService", "src/components/reference/", "src/pages/ReferencePage"] },
+    "cargo": { "title": "Партии, LIFO, перештивка, происхождение груза", "modules": ["src/calc/discharge", "src/services/CargoLotService", "src/services/OperationService", "src/services/DischargeHistory", "src/services/HoldLotsView", "src/services/wheat", "src/components/AddLot", "src/components/corrections/", "src/components/layers/", "src/pages/CargoLayersPage"] },
+    "load-plan": { "title": "Расчёт трюмов и рейса", "modules": ["src/calc/capacity", "src/services/CalculationService", "src/services/HoldParametersService", "src/services/ShipProfileView", "src/components/HoldTable", "src/components/ShipProfile", "src/pages/LoadPlanPage"] },
+    "ogv": { "title": "Океанское судно и перевалка", "modules": ["src/services/Ogv", "src/components/ogv/", "src/components/Discharge", "src/pages/OgvPage"] },
+    "cranes": { "title": "Коэффициенты кранов и лист смены", "modules": ["src/services/CraneShiftService", "src/components/cranes/", "src/pages/CraneCorrectionPage"] },
+    "sof": { "title": "Statement of Facts и Time Sheet", "modules": ["src/calc/time", "src/calc/laytime", "src/services/Sof", "src/services/sofCategories", "src/components/sof/", "src/components/SofPanel", "src/components/AddSofEventForm", "src/pages/SofPage"] },
+    "documents": { "title": "XLSX, PDF, ревизии, язык документов", "modules": ["src/services/DocumentEngine", "src/services/DocumentRevisionService", "src/services/documents/", "src/components/documents/", "src/components/ExportButton", "src/pages/DocumentsPage", "src/shell/PrintButton"] },
+    "data-transfer": { "title": "Импорт Excel, файл рейса, копии и восстановление", "modules": ["src/services/ImportService", "src/services/importSheets", "src/services/xlsxLimits", "src/services/BackupService", "src/services/BackupStore", "src/services/AutoBackupService", "src/components/BackupPanel", "src/components/ImportPanel", "src/components/ProjectFilePanel", "src/components/tools/autoBackupInfo", "src/components/tools/backupFile", "src/pages/ToolsPage"] },
+    "access": { "title": "Сессия, роли, PIN, смена вахты", "modules": ["src/services/SessionService", "src/services/sessionTrust", "src/services/RolePinService", "src/services/pinHash", "src/services/ShiftHandoverService", "src/components/SessionGate", "src/components/RolePinsPanel", "src/components/ShiftHandover"] },
+    "audit": { "title": "Журнал изменений и его выгрузка", "modules": ["src/services/AuditLogService", "src/services/auditLabels", "src/components/Audit", "src/components/tools/", "src/pages/AuditPage"] },
+    "workspace": { "title": "Ввод, язык, вид чисел, темы", "modules": ["src/calc/input", "src/calc/round", "src/calc/timeZone", "src/calc/errors", "src/calc/index", "src/calc/types", "src/services/errors", "src/services/types", "src/components/ui/", "src/components/LanguageSwitcher", "src/shell/"] },
+    "platform": { "title": "Хост: офлайн, транзакции, обновления, диагностика, безопасность, первый запуск", "modules": ["src-tauri/src/", "src/services/db", "src/services/schemaGuard", "src/services/UpdateService", "src/services/DiagnosticsService", "src/services/OnboardingService", "src/components/ErrorBoundary", "src/components/UpdatePanel", "src/pages/AboutPage", "src/shell/UpdateNotice", "src/shell/DemoBanner", "src/shell/FirstRunWizard"] },
+    "quality": { "title": "Гейты: что считается доказанным", "modules": [] }
+  },
+  "technicalTests": {
+    "src/__tests__/ci-signing.test.ts": "сборка релиза: подпись по набору секретов (ADR-0016)",
+    "src/__tests__/node-pin.test.ts": "одна версия Node в .nvmrc, mise.toml и engines",
+    "src/__tests__/platform-portability.test.ts": "разница macOS и CI: регистр путей, бинарные пакеты, LF",
+    "src/components/__tests__/jsdom-env.test.tsx": "проверка самого окружения: jsdom рядом с SQLite",
+    "src/components/tools/__tests__/tools-format.test.ts": "вспомогательные функции вывода на экранах «Журнал» и «Инструменты»",
+    "src/services/__tests__/cargo-wheat-migration.test.ts": "разовая миграция 0012",
+    "src/services/__tests__/crane-migration.test.ts": "разовая миграция 0006",
+    "src/services/__tests__/db-batch.test.ts": "тестовая база ведёт себя как Rust execute_batch: те же случаи, что в src-tauri/tests/batch.rs",
+    "src/services/__tests__/import-fixture-freshness.test.ts": "коммиченная XLSX-фикстура совпадает с генератором",
+    "e2e/tauri-bridge/__tests__/bridge-contract.test.ts": "мост e2e повторяет контракт плагинов Tauri (ADR-0003)"
+  }
+}

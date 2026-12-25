@@ -40,6 +40,20 @@ jobs:
               - '!.vscode/**'
               - '!.gitignore'
 
+  # OpenSpec (ADR-0019): the format of every spec and change, then the chain source → requirement →
+  # scenario → test. No path filter: a change of specs alone has to pass it.
+  specs:
+    runs-on: ubuntu-latest
+    env:
+      OPENSPEC_TELEMETRY: '0'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm run openspec:validate
+      - run: node scripts/openspec-trace.mjs --check
+
   web:
     runs-on: ubuntu-latest
     steps:
@@ -62,6 +76,7 @@ jobs:
         env:
           CI: true
       - run: node scripts/assert-no-skips.mjs reports/unit.json test-results/e2e.json
+      - run: node scripts/openspec-trace.mjs --results reports/unit.json test-results/e2e.json
 
   # Supply chain: no high npm advisory in the shipped dependency tree, no RustSec
   # vulnerability in src-tauri/Cargo.lock. cargo-audit comes as a prebuilt binary
@@ -102,6 +117,7 @@ jobs:
         shell: bash
         run: cargo test --manifest-path src-tauri/Cargo.toml 2>&1 | tee test-results/rust.log
       - run: node scripts/assert-no-skips.mjs test-results/rust.log
+      - run: node scripts/openspec-trace.mjs --results test-results/rust.log
 
   # Mutation testing (docs/testing/bdd-tdd-mutation.md). A push to main mutates only the files
   # it changed (incremental, minutes); workflow_dispatch runs everything. Either fails when a

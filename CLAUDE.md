@@ -2,11 +2,13 @@
 
 Offline-first desktop-приложение для расчётов погрузки/разгрузки судов и оформления судовой документации (Load/Stowage Plan, OGV, Crane Correction, SOF). Работает автономно на судовом ПК без backend и постоянного интернета.
 
-**Статус:** MVP закрыт по 23 FR + 13 AT, плюс 25 пользовательских сценариев `Requirements/scenarios.md` (S-1..S-25, трассировка — `docs/testing/scenario-traceability.md`). 1320 Vitest, 19 e2e (Playwright, ×3 повтора стабильно), 40 Rust — всё зелёное, 0 skipped. Mutation score (PROJ-0021/14): `src/calc` 94.85 %, `src/services` 94.92 %, `src-tauri/src` 100 % — пороги 90/90/95. По трассировке 21 сценарий покрыт, 2 — частично: у каждого причина — расхождение продукта со сценарием, список в том же файле. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001; пробный импорт рабочего файла `Kavkaz IV_ Load St Plan+SOF.xlsx` — все четыре листа, ни одной отклонённой строки (PROJ-0021/10).
+**Статус:** MVP; частично реализованы FR-01, FR-05, FR-08, FR-20 (`docs/analysis/06-implementation-check-2026-12-25.md`), остальные FR и 13 AT закрыты, плюс 25 пользовательских сценариев `Requirements/scenarios.md` (S-1..S-25, трассировка — `docs/testing/scenario-traceability.md`). 1331 Vitest, 19 e2e (Playwright, ×3 повтора стабильно), 40 Rust — всё зелёное, 0 skipped. Mutation score (PROJ-0021/14): `src/calc` 94.85 %, `src/services` 94.92 %, `src-tauri/src` 100 % — пороги 90/90/95. По трассировке 22 сценария покрыты, 3 — частично: причины в том же файле. Требования FR, NFR и AT с тестами и пробелами — `docs/testing/requirements-traceability.md`. Регрессия против реального `Kavkaz IV.xlsx` сходится в пределах 0.001; пробный импорт рабочего файла `Kavkaz IV_ Load St Plan+SOF.xlsx` — все четыре листа, ни одной отклонённой строки (PROJ-0021/10).
 
 ## Source of truth
 
 Авторитетный документ — [`TZ_shipping_calculations_offline_v3.md`](./TZ_shipping_calculations_offline_v3.md) (v3.0). При любом противоречии между этим файлом и ТЗ — побеждает ТЗ. Этот файл — короткая выжимка для быстрой ориентации.
+
+**Требования к поведению — в `openspec/`** (ADR-0019): `openspec/specs/<домен>/<возможность>/spec.md`. Перед изменением поведения прочитай спецификации его домена; домен модуля — `openspec/domains.json`. Новое поведение начинается с `openspec/changes/<имя>/`. ТЗ старше спецификации, спецификация старше этого файла. Порядок работы — `docs/testing/bdd-tdd-mutation.md` § 0.
 
 ## Tech stack
 
@@ -15,7 +17,7 @@ Offline-first desktop-приложение для расчётов погруз�
 - **SQLite** через `tauri-plugin-sql` (с feature `sqlite`); миграции в `src-tauri/migrations/` регистрируются в `lib.rs`.
 - **better-sqlite3** — *только* в тестах. **NOT `node:sqlite`** — Vite/Vitest не резолвят `node:` импорты в worker-pool.
 - **Vitest** для unit + integration-тестов.
-- **ExcelJS** для XLSX генерации/парсинга. **Импортируется лениво через `await import()`** — иначе вешает 940 KB на initial bundle. `exceljs@4.4.0` не обновлялся с 2024; его уязвимые транзитивы (`unzipper`, `tmp`, `uuid`) подняты через `overrides` в `package.json` — `npm audit --omit=dev` без high, остаются moderate по `glob` через `archiver@5` (major-апгрейд `archiver` exceljs не принимает). В приложение попадает собранный `exceljs/dist/exceljs.min.js` (поле `browser`), Node-ветка с `unzipper`/`tmp` работает только в тестах.
+- **ExcelJS** для XLSX генерации/парсинга. **Импортируется лениво через `await import()`** — иначе вешает 940 KB на initial bundle. `exceljs@4.4.0` не обновлялся с 2024; его уязвимые транзитивы (`unzipper`, `tmp`, `uuid`) подняты через `overrides` в `package.json` — `npm audit --omit=dev` на 25.12.2026 не находит ничего. В приложение попадает собранный `exceljs/dist/exceljs.min.js` (поле `browser`), Node-ветка с `unzipper`/`tmp` работает только в тестах.
 - **Tauri-плагины:** `plugin-sql`, `plugin-dialog`, `plugin-fs`, `plugin-opener`, `plugin-updater` (обновление из `latest.json` последнего релиза, свой minisign-ключ; права — только `updater:allow-check` и `updater:allow-download-and-install`; ADR-0016). Capabilities в `src-tauri/capabilities/default.json`: у пользовательских файлов нет статического fs scope — путь открывает `plugin-dialog` в момент выбора; статический scope только `$APPDATA/backups`; opener — только `reveal-item-in-dir`. Строгий CSP в `tauri.conf.json` (`script-src 'self'`, без удалённых источников). Решение и гейты — ADR 0004.
 - **PDF** — `pdf-lib` + `@pdf-lib/fontkit` в webview (чистый JS, без `eval`; гейт — `pdf-csp.test.ts`), шрифт — локальный IBM Plex Sans WOFF (`src/assets/fonts/`, OFL) инлайном base64: CSP не пускает `fetch` ассета. `pdf.ts` и `fonts.ts` — отдельные ленивые чанки, XLSX-экспорт их не грузит. Решение — ADR 0009.
 - **i18n:** свой минимальный store в `src/i18n/` (en + ru, общие ключи в `en.ts`/`ru.ts` + по файлу на экран в `src/i18n/parts/`), без `i18next`.
@@ -95,7 +97,7 @@ src/
   calc/                    # CalculationEngine — pure functions
     round.ts capacity.ts discharge.ts time.ts
     types.ts index.ts
-    __tests__/             # 35 unit-тестов
+    __tests__/             # unit-тесты
   services/                # бизнес-логика, зависит от Db
     db.ts db-tauri.ts db-node.ts
     VoyageService.ts CargoLotService.ts OgvService.ts
@@ -111,7 +113,7 @@ src/
     types.ts sofCategories.ts
     documents/             # model.ts (одна модель чтения XLSX и PDF), pdf.ts (PdfLayout на pdf-lib),
                            # fonts.ts (IBM Plex inline), text.ts (docT(lang, key)), localTime.ts
-    __tests__/             # 78 integration-тестов в openTestDb
+    __tests__/             # integration-тесты в openTestDb
   components/              # AddLotForm, AddSofEventForm, AuditLogPanel,
                            # BackupPanel, CraneCorrectionPanel, DischargeForm,
                            # ErrorBoundary, ExportButton, HoldTable,
@@ -139,7 +141,12 @@ e2e-smoke/                 # Windows-only: WebdriverIO + tauri-driver, реал�
 docs/
   adr/                     # README.md (MADR short, нумерация 0001+) + записи
   analysis/                # пост-MVP разбор (У1)
-  testing/                 # scenario-traceability.md (S-1..S-19 → уровень/тесты/статус)
+  testing/                 # scenario-traceability.md (S-1..S-25 → уровень/тесты/статус), requirements-traceability.md (генерируется),
+                           # bdd-tdd-mutation.md (порядок работы)
+
+openspec/                  # требования (ADR-0019): config.yaml, domains.json, sources.json
+  specs/<домен>/<возможность>/spec.md   # действующее поведение: требование → источники → сценарий → тест
+  changes/<имя>/           # предложенные изменения
 
 src-tauri/
   src/lib.rs               # Tauri Builder + plugins + migrations()
@@ -169,7 +176,7 @@ src-tauri/
     0015_operations_loading_shifting.sql  # operations.cargo_lot_id, shift_allocations
     0016_role_pins.sql            # role_pins — хеш PIN супервайзера/администратора (ADR-0012), аудит без хеша
     0017_reference_active.sql     # флаг active у vessels/holds/cranes/ports (FR-02), триггеры аудита с ним
-  tests/                   # common/mod.rs (fresh_db, migrator), batch.rs, migrations.rs, upgrade.rs (апгрейд с v0.1.0, базы старого стека), legacy.rs (копия установки старого identifier), diagnostics.rs (ZIP диагностики, ротация логов), fixtures/ (байты баз от sqlx 0.8.6, контрольные суммы) — 29 тестов
+  tests/                   # common/mod.rs (fresh_db, migrator), batch.rs, migrations.rs, upgrade.rs (апгрейд с v0.1.0, базы старого стека), legacy.rs (копия установки старого identifier), diagnostics.rs (ZIP диагностики, ротация логов), fixtures/ (байты баз от sqlx 0.8.6, контрольные суммы)
   capabilities/default.json
   Cargo.toml tauri.conf.json
   icons/
@@ -177,8 +184,9 @@ src-tauri/
 scripts/
   inspect-xlsx.mjs         # одноразовый дампер xlsx (для разведки)
   generate-import-fixture.ts  # генератор коммитящейся XLSX-фикстуры импорта
+  openspec-trace.mjs       # цепочка источник → требование → сценарий → тест: --check, --write, --results
   assert-no-skips.mjs      # падает при любом skipped/todo/pending/N ignored
-  verify.sh                # npm run verify: локально то же, что CI-джобы web, audit, rust, + actionlint; стадия mutation — по запросу
+  verify.sh                # npm run verify: локально то же, что CI-джобы specs, web, audit, rust, + actionlint; стадия mutation — по запросу
   mutation-gate.mjs        # порог mutation score по модулям (FLOORS) над отчётом Stryker или cargo-mutants
   mutation-changed.mjs     # Stryker только по файлам, изменённым относительно базы
   mutation-rust.mjs        # cargo mutants --in-place (+ --in-diff от базы) и тот же гейт
@@ -199,7 +207,7 @@ src-tauri/.cargo/mutants.toml  # исключения cargo-mutants (Tauri-кл�
 ## Commands
 
 - `npm install` — зависимости.
-- `npm test` / `npm run test:watch` — Vitest (1320 тестов). Отдельные уровни и остальные раннеры — «Пирамида тестов» ниже.
+- `npm test` / `npm run test:watch` — Vitest (1331 тест). Отдельные уровни и остальные раннеры — «Пирамида тестов» ниже.
 - `npm run test:mutation` / `test:mutation:full` / `test:mutation:changed` / `test:mutation:rust` — мутационное тестирование, § «BDD, TDD и мутационное тестирование».
 - `npm run typecheck` — три прогона `tsc --noEmit`: корень, `e2e/`, `e2e-smoke/`.
 - `npm run build` — production UI (`tsc && vite build`). Initial bundle ~450 KB / 126 KB gzip (после редизайна UI; рост — код экранов и строки) + шрифты IBM Plex (локально, `@fontsource`) + ленивые ExcelJS/DocumentEngine/ImportService чанки; PDF — ещё два ленивых чанка: `pdf-*.js` (pdf-lib + fontkit, ~1.15 MB) и `fonts-*.js` (~236 KB).
@@ -223,12 +231,13 @@ git push origin main --tags
 
 В `main` пушат напрямую, без PR, и несколько агентов сразу. Поэтому **каждый push в `main` сначала проходит `npm run verify`** (`scripts/verify.sh`) в своём worktree, после `git rebase origin/main`. Красный verify — не пушить.
 
-`npm run verify` выполняет те же команды с теми же флагами, что CI-джобы `web`, `audit` и `rust` (`.github/workflows/ci.yml`):
+`npm run verify` выполняет те же команды с теми же флагами, что CI-джобы `specs`, `web`, `audit` и `rust` (`.github/workflows/ci.yml`):
 
 - `lint` — `actionlint .github/workflows/*.yml` (`brew install actionlint`). Workflow, который GitHub не разобрал, не запускает ни одной джобы: run 49130431464 — джоба `audit`, вставленная внутрь блока `filters:` у `paths-filter`.
+- `specs` — `npm run openspec:validate` (нужна сеть, если пакета нет в кеше npm) и `node scripts/openspec-trace.mjs --check`.
 - `audit` — `npm audit --omit=dev --audit-level=high` и `cargo audit --file src-tauri/Cargo.lock` (`brew install cargo-audit`; исключения — только `.cargo/audit.toml`).
-- `web` — `npm ci` с нуля, `npm run typecheck`, Vitest с отчётом `reports/unit.json`, `CI=true npm run test:e2e` (отчёт `test-results/e2e.json`), `scripts/assert-no-skips.mjs`.
-- `rust` — `cargo test` с логом `test-results/rust.log` и тот же гейт пропусков.
+- `web` — `npm ci` с нуля, `npm run typecheck`, Vitest с отчётом `reports/unit.json`, `CI=true npm run test:e2e` (отчёт `test-results/e2e.json`), `scripts/assert-no-skips.mjs`, `scripts/openspec-trace.mjs --results`: каждый тест, на который ссылается спецификация, запускался и прошёл.
+- `rust` — `cargo test` с логом `test-results/rust.log` и те же гейты пропусков и спецификаций.
 
 Стадия `mutation` (`npm run verify -- mutation`) в набор по умолчанию не входит: Stryker и cargo-mutants по файлам, изменённым относительно `origin/main`, как CI-джобы `mutation-ts` и `mutation-rust` на push. Изменил `src/calc/**`, `src/services/**` или `src-tauri/src/**` — запусти её перед push: красная джоба после push — это красный `main`.
 
@@ -268,7 +277,7 @@ git push origin main --tags
 
 Правило владельца (13.12.2026): от каждой ошибки — защита тестом, который доказан красным прогоном и мутантами. Подробно — `docs/testing/bdd-tdd-mutation.md`.
 
-1. **BDD.** Поведение сначала записано сценарием Given/When/Then: пользовательское — `S-N` в `Requirements/scenarios.md` (vault) и строка в `docs/testing/scenario-traceability.md`; правило вне сценариев — имя теста. Имя теста: `S-N: given …, when …, then …` или `given …, when …, then …`. Cucumber не используется. Гейт `src/__tests__/scenario-traceability.test.ts`: каждая строка `S-N` имеет тест `S-N:`, каждый тест `S-N:` — строку.
+1. **BDD.** Поведение сначала записано требованием и сценарием Given/When/Then в `openspec/` (гейт `src/__tests__/openspec-traceability.test.ts`). Сквозной путь пользователя ещё и `S-N` в `Requirements/scenarios.md` (vault) и строка в `docs/testing/scenario-traceability.md`; правило вне сценариев — имя теста. Имя теста: `S-N: given …, when …, then …` или `given …, when …, then …`. Cucumber не используется. Гейт `src/__tests__/scenario-traceability.test.ts`: каждая строка `S-N` имеет тест `S-N:`, каждый тест `S-N:` — строку.
 2. **TDD.** Красный прогон первым: тест до кода и до исправления дефекта, запущен и упал; команда и имя упавшего теста — в Result задачи. Потом минимальный код до зелёного, потом рефакторинг.
 3. **Мутанты.** Изменённые файлы `src/calc`, `src/services`, `src-tauri/src` проходят `npm run verify -- mutation`. Выживший мутант — новый тест поведения или запись «эквивалентный: почему» в Result. Пороги по модулям — `FLOORS` в `scripts/mutation-gate.mjs`; ниже порога красные и `npm run test:mutation`, и CI-джобы `mutation-ts`/`mutation-rust`. Порог не опускают без решения владельца.
 4. **Тест проверяет содержимое, а не количество.** Журнал аудита, строки экспорта, порты — поле за полем (Research/05: сравнение `audit_log` по числу строк пропустило P0-1).

@@ -25,6 +25,8 @@
     "fixtures:import": "vite-node scripts/generate-import-fixture.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p e2e/tsconfig.json && tsc --noEmit -p e2e-smoke/tsconfig.json",
     "typecheck:e2e": "tsc --noEmit -p e2e/tsconfig.json",
+    "openspec:trace": "node scripts/openspec-trace.mjs --write",
+    "openspec:validate": "npx --yes @fission-ai/openspec@2.4.2 validate --all --strict",
     "verify": "bash scripts/verify.sh"
   },
   "dependencies": {
